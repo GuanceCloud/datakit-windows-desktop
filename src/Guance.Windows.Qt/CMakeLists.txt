@@ -1,0 +1,192 @@
+if(NOT TARGET guance_windows_native)
+    message(FATAL_ERROR "Guance.Windows.Qt must be built with Guance.Windows.Native")
+endif()
+if(NOT WIN32 OR NOT MSVC OR MSVC_VERSION LESS 1920)
+    message(FATAL_ERROR "Guance.Windows.Qt currently supports Windows with MSVC 2019 or newer")
+endif()
+
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
+if(QT_VERSION_MAJOR EQUAL 5 AND Qt5Core_VERSION VERSION_LESS 5.15)
+    message(FATAL_ERROR "Guance Windows Qt requires Qt 5.15 or Qt 6")
+endif()
+set(GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR "${QT_VERSION_MAJOR}" PARENT_SCOPE)
+
+set(GUANCE_WINDOWS_QT_SOURCES
+    include/guance_qt.hpp
+    include/guance_qt_export.h
+    src/guance_qt.cpp)
+set(GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES Qt${QT_VERSION_MAJOR}::Core)
+set(GUANCE_WINDOWS_QT_COMPONENT_TARGETS)
+set(GUANCE_WINDOWS_QT_DEFINITIONS)
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Widgets)
+    list(APPEND GUANCE_WINDOWS_QT_SOURCES
+        include/guance_qt_widgets.hpp
+        src/guance_qt_widgets.cpp)
+    list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Widgets)
+    list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_WIDGETS=1)
+endif()
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Qml Quick)
+    list(APPEND GUANCE_WINDOWS_QT_SOURCES
+        include/guance_qt_qml.hpp
+        src/guance_qt_qml.cpp)
+    list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Qml
+        Qt${QT_VERSION_MAJOR}::Quick)
+    list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_QML=1)
+endif()
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Network)
+    list(APPEND GUANCE_WINDOWS_QT_SOURCES
+        include/guance_qt_network.hpp
+        src/guance_qt_network.cpp)
+    list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES Qt${QT_VERSION_MAJOR}::Network)
+    list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_NETWORK=1)
+endif()
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS WebChannel Widgets)
+    if(QT_VERSION_MAJOR EQUAL 6)
+        find_package(Qt6 REQUIRED COMPONENTS WebEngineCore WebEngineWidgets)
+        list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES
+            Qt6::WebEngineCore
+            Qt6::WebEngineWidgets)
+    else()
+        find_package(Qt5 REQUIRED COMPONENTS WebEngineWidgets)
+        list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES Qt5::WebEngineWidgets)
+    endif()
+    list(APPEND GUANCE_WINDOWS_QT_SOURCES
+        include/guance_qt_webengine.hpp
+        src/guance_qt_webengine.cpp)
+    list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES
+        Qt${QT_VERSION_MAJOR}::WebChannel
+        Qt${QT_VERSION_MAJOR}::Widgets)
+    list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_WEBENGINE=1)
+endif()
+
+add_library(guance_windows_qt ${GUANCE_WINDOWS_QT_SOURCES})
+add_library(Guance::WindowsQt ALIAS guance_windows_qt)
+set_target_properties(guance_windows_qt PROPERTIES
+    AUTOMOC ON
+    EXPORT_NAME WindowsQt
+    OUTPUT_NAME guance_windows_qt
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    VERSION "${PROJECT_VERSION}"
+    SOVERSION "${PROJECT_VERSION_MAJOR}")
+list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_qt)
+target_compile_features(guance_windows_qt PUBLIC cxx_std_17)
+target_include_directories(guance_windows_qt
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    PRIVATE src)
+target_compile_definitions(guance_windows_qt
+    PRIVATE
+        GUANCE_WINDOWS_QT_BUILDING_DLL=1
+        GUANCE_WINDOWS_QT_WIDGETS_BUILDING_DLL=1
+        GUANCE_WINDOWS_QT_QML_BUILDING_DLL=1
+        GUANCE_WINDOWS_QT_NETWORK_BUILDING_DLL=1
+        GUANCE_WINDOWS_QT_WEBENGINE_BUILDING_DLL=1
+        ${GUANCE_WINDOWS_QT_DEFINITIONS}
+    PUBLIC
+        $<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:GUANCE_WINDOWS_QT_STATIC=1>)
+target_link_libraries(guance_windows_qt
+    PUBLIC
+        guance_windows_native
+        Qt${QT_VERSION_MAJOR}::Core
+    PRIVATE ${GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES})
+
+function(guance_add_qt_component component qt_target)
+    string(TOLOWER "${component}" component_lower)
+    add_library("guance_windows_qt_${component_lower}" INTERFACE)
+    add_library("Guance::WindowsQt${component}" ALIAS "guance_windows_qt_${component_lower}")
+    set_target_properties("guance_windows_qt_${component_lower}" PROPERTIES
+        EXPORT_NAME "WindowsQt${component}")
+    target_link_libraries("guance_windows_qt_${component_lower}" INTERFACE
+        guance_windows_qt
+        "${qt_target}")
+    install(TARGETS "guance_windows_qt_${component_lower}"
+        EXPORT GuanceWindowsNativeTargets)
+endfunction()
+
+guance_add_qt_component(Core "Qt${QT_VERSION_MAJOR}::Core")
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
+    guance_add_qt_component(Widgets "Qt${QT_VERSION_MAJOR}::Widgets")
+endif()
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML)
+    guance_add_qt_component(Qml "Qt${QT_VERSION_MAJOR}::Quick")
+    add_library(guance_windows_qt_quick INTERFACE)
+    add_library(Guance::WindowsQtQuick ALIAS guance_windows_qt_quick)
+    set_target_properties(guance_windows_qt_quick PROPERTIES EXPORT_NAME WindowsQtQuick)
+    target_link_libraries(guance_windows_qt_quick INTERFACE guance_windows_qt_qml)
+    install(TARGETS guance_windows_qt_quick EXPORT GuanceWindowsNativeTargets)
+endif()
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
+    guance_add_qt_component(Network "Qt${QT_VERSION_MAJOR}::Network")
+endif()
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+    if(QT_VERSION_MAJOR EQUAL 6)
+        guance_add_qt_component(WebEngine "Qt6::WebEngineWidgets")
+    else()
+        guance_add_qt_component(WebEngine "Qt5::WebEngineWidgets")
+    endif()
+endif()
+
+install(TARGETS guance_windows_qt
+    EXPORT GuanceWindowsNativeTargets
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+
+if(BUILD_TESTING)
+    add_executable(qt_core_smoke tests/qt_core_smoke.cpp)
+    set_target_properties(qt_core_smoke PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    target_compile_features(qt_core_smoke PRIVATE cxx_std_17)
+    target_link_libraries(qt_core_smoke PRIVATE guance_windows_qt)
+    guance_enable_assertions(qt_core_smoke)
+    add_test(NAME qt_core_smoke COMMAND qt_core_smoke)
+    list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS qt_core_smoke)
+    if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
+        add_executable(qt_modules_smoke tests/qt_modules_smoke.cpp)
+        set_target_properties(qt_modules_smoke PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+        target_compile_features(qt_modules_smoke PRIVATE cxx_std_17)
+        target_compile_definitions(qt_modules_smoke PRIVATE
+            $<$<BOOL:${GUANCE_WINDOWS_NATIVE_BUILD_QT_QML}>:GUANCE_WINDOWS_QT_TEST_QML=1>
+            $<$<BOOL:${GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK}>:GUANCE_WINDOWS_QT_TEST_NETWORK=1>
+            $<$<BOOL:${GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE}>:GUANCE_WINDOWS_QT_TEST_WEBENGINE=1>)
+        target_link_libraries(qt_modules_smoke PRIVATE Guance::WindowsQtWidgets)
+        if(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML)
+            target_link_libraries(qt_modules_smoke PRIVATE Guance::WindowsQtQml)
+        endif()
+        if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
+            target_link_libraries(qt_modules_smoke PRIVATE Guance::WindowsQtNetwork)
+        endif()
+        if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+            target_link_libraries(qt_modules_smoke PRIVATE Guance::WindowsQtWebEngine)
+        endif()
+        guance_enable_assertions(qt_modules_smoke)
+        add_test(NAME qt_modules_smoke COMMAND qt_modules_smoke)
+        set_tests_properties(qt_modules_smoke PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_DISABLE_SANDBOX=1")
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS qt_modules_smoke)
+    endif()
+endif()
+
+set(GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS
+    "${GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS}"
+    PARENT_SCOPE)

@@ -1,0 +1,98 @@
+# Guance Windows Qt adapter
+
+The Qt adapter supports Qt 5.15 and Qt 6 on Windows with C++17. It is split into optional Core, Widgets, QML/Qt Quick, Network, and WebEngine capabilities while shipping one adapter runtime.
+
+## Ownership modes
+
+Standalone mode lets the adapter own the Native SDK Handle:
+
+```cpp
+guance::qt::Config config;
+config.datakitUrl = "http://127.0.0.1:9529";
+config.rumAppId = "my-rum-app";
+config.sessionReplayEnabled = true;
+
+QString error;
+guance::qt::Sdk::instance().initialize(config, &error);
+guance::qt::Sdk::instance().enableAutomaticInstrumentation({}, &error);
+```
+
+Mixed mode borrows a Handle created by application C++ code. Direct C++ and Qt events are both collected into the same Native Session. The adapter never destroys a borrowed Handle:
+
+```cpp
+guance_sdk_handle handle = guance_sdk_init(&nativeConfig);
+guance::qt::Sdk::instance().attach(handle);
+guance::qt::Sdk::instance().enableAutomaticInstrumentation();
+
+// Before the application-owned Handle is destroyed:
+guance::qt::Sdk::instance().detach();
+guance_sdk_shutdown(handle);
+```
+
+The adapter is process-wide. Repeating `initialize`, or attaching the same Handle, is idempotent. Attaching a different Handle while one is active fails. `aboutToQuit` flushes both modes, shuts down an owned Handle, and only detaches a borrowed Handle.
+
+## CMake and vcpkg
+
+The vcpkg features are:
+
+- `qt-core`: lifecycle plus the Qt-style manual API.
+- `qt-widgets`: automatic Widgets Views, Actions, and Replay.
+- `qt-qml`: Qt Quick instrumentation and `Guance.Windows 1.0` QML types.
+- `qt-network`: Resource tracking for existing managers and full pre-send tracing through `GuanceNetworkAccessManager`.
+- `qt-webengine`: trusted-origin Browser RUM and Session Replay bridging.
+- `qt-adapter`: Core, Widgets, QML, and Network; WebEngine remains opt-in.
+
+Link the narrowest exported targets required by the application:
+
+```cmake
+find_package(GuanceWindowsNative CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE
+    Guance::WindowsQtWidgets
+    Guance::WindowsQtQml
+    Guance::WindowsQtNetwork)
+```
+
+Manual source builds use the corresponding `GUANCE_WINDOWS_NATIVE_BUILD_QT_*` CMake options. The aggregate `GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER` option excludes WebEngine.
+
+The source adapter supports MSVC 2019/2022 builds for x64, x86, and ARM64 with either shared or static Qt/native libraries. The first full Qt runtime/CI lane and the current vcpkg port are dynamic x64. UWP, MinGW, Qt 4, and non-Windows targets are not supported.
+
+## Qt Quick and QML
+
+Call `guance::qt::registerQmlTypes()` before loading QML, or enable automatic QML instrumentation. The module exposes a `GuanceRum` singleton and control-level Replay privacy:
+
+```qml
+import Guance.Windows 1.0
+
+TextField {
+    Replay.textPrivacy: Replay.MaskAllInputs
+    onAccepted: GuanceRum.startView("search-results")
+}
+```
+
+Top-level Qt Quick windows are discovered automatically. Business routes remain explicit through `GuanceRum.startView` or `Sdk::startView`; explicit and automatic View calls are both recorded according to Native Core View lifecycle semantics.
+
+## Network instrumentation
+
+`GuanceNetworkAccessManager` starts a Resource before dispatch and injects Trace headers only when they are absent. Attaching or automatically discovering an existing application-thread `QNetworkAccessManager` is best effort: Resources can be observed after dispatch, but request headers cannot reliably be changed at that point. Managers owned by a worker thread should use a `GuanceNetworkAccessManager` created in that thread instead of cross-thread event filtering.
+
+## WebEngine security
+
+WebEngine is disabled by the aggregate feature and must be selected explicitly. Configure trusted top-level hosts before automatic or explicit attachment:
+
+```cpp
+guance::qt::WebEngineOptions web;
+web.allowedHosts = {"app.example.com", "*.trusted.example"};
+web.deniedHosts = {"private.trusted.example"}; // deny always wins
+web.shouldAttach = [](const QUrl& url) { return url.scheme() == "https"; };
+guance::qt::WebEngineInstrumentation::configure(web);
+```
+
+An empty host list with no callback denies attachment. When both are present, the host allow-list and callback must pass; deny rules always win. Explicit and automatic paths enforce the same policy. The bridge uses a random per-page token, a versioned envelope, same-origin/top-frame checks, message size and rate limits, and one-way reporting. A page without a Channel gets an adapter-owned `QWebChannel`; an existing business Channel is reused for random object registration. In both cases its JavaScript transport handler is left untouched, and the adapter drains a bounded one-way page queue instead of creating a competing Channel client.
+
+`WebEngineInstrumentation::attach(page)` pins an explicit integration. Disabling automatic instrumentation removes automatically discovered pages but leaves pinned pages active until `detach(page)` is called.
+
+## Session Replay and privacy
+
+Widgets and Qt Quick use control-level mappers. Defaults mask all text and images while retaining touch locations. Per-object overrides inherit down the QObject tree; text, touch, and hidden-window policies are also synchronized to Native Replay for Qt windows collected by both paths. Full snapshots default to 2,000 nodes, depth 64, 256 text characters, 512 attribute characters, a 10-second interval, 512 KiB per allowed image, and 1,024 pixels per image dimension. The UI tree is read on the application thread, then serialized in the global thread pool. Resize and input updates use stable coalescing keys.
+
+Qt Replay, WebEngine bridging, and their wire formats are experimental in this first release. The common Qt API and ownership contract are stable.

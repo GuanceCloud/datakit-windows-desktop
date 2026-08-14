@@ -158,6 +158,14 @@ public:
         std::size_t record_json_length,
         int64_t timestamp_ms,
         bool is_full_snapshot);
+    bool capture_framework_replay_record(
+        const char* source,
+        const char* view_id,
+        const char* record_json,
+        std::size_t record_json_length,
+        int64_t timestamp_ms,
+        bool is_full_snapshot,
+        const char* coalesce_key);
     void set_session_replay_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy);
     void set_session_replay_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy privacy);
     void set_session_replay_hidden(uintptr_t hwnd, bool hidden);

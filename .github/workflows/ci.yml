@@ -42,6 +42,53 @@ jobs:
             src/Guance.Windows.Native/bin/win-${{ matrix.arch }}/guance_windows_native.dll
             src/Guance.Windows.Native/bin/win-${{ matrix.arch }}/guance_windows_electron_bridge.exe
 
+  qt:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: qt5
+            version: 5.15.2
+            arch: win64_msvc2019_64
+          - id: qt6
+            version: 6.8.*
+            arch: win64_msvc2022_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt ${{ matrix.version }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.version }}
+          arch: ${{ matrix.arch }}
+          modules: qtwebengine qtwebchannel
+          cache: true
+          cache-key-prefix: guance-windows-${{ matrix.id }}
+      - name: Configure Qt adapter
+        shell: pwsh
+        run: >-
+          cmake
+          -S src/Guance.Windows.Native
+          -B .build/${{ matrix.id }}
+          -A x64
+          -DBUILD_TESTING=ON
+          -DGUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER=ON
+          -DGUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE=ON
+      - name: Build Qt adapter
+        run: cmake --build .build/${{ matrix.id }} --config Release --parallel
+      - name: Test Qt adapter
+        run: ctest --test-dir .build/${{ matrix.id }} -C Release --output-on-failure
+      - name: Verify installed CMake package and samples
+        shell: pwsh
+        run: |
+          cmake --install .build/${{ matrix.id }} --config Release --prefix .build/${{ matrix.id }}-install
+          cmake `
+            -S samples/QtSample `
+            -B .build/${{ matrix.id }}-samples `
+            -A x64 `
+            -DCMAKE_PREFIX_PATH="$pwd/.build/${{ matrix.id }}-install"
+          cmake --build .build/${{ matrix.id }}-samples --config Release --parallel
+
   managed:
     runs-on: windows-2022
     needs: native

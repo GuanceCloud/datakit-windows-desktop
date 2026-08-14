@@ -21,6 +21,78 @@
           ]
         }
       ]
+    },
+    "qt-core": {
+      "description": "Build the Qt Core adapter and manual Qt-style RUM APIs",
+      "dependencies": [
+        "qtbase"
+      ]
+    },
+    "qt-widgets": {
+      "description": "Add automatic Qt Widgets View, Action, and Replay instrumentation",
+      "dependencies": [
+        {
+          "name": "guance-windows-native",
+          "default-features": false,
+          "features": [
+            "qt-core"
+          ]
+        }
+      ]
+    },
+    "qt-qml": {
+      "description": "Add Qt Quick/QML instrumentation and the Guance.Windows QML module",
+      "dependencies": [
+        "qtdeclarative",
+        {
+          "name": "guance-windows-native",
+          "default-features": false,
+          "features": [
+            "qt-core"
+          ]
+        }
+      ]
+    },
+    "qt-network": {
+      "description": "Add QNetworkAccessManager Resource and Trace instrumentation",
+      "dependencies": [
+        {
+          "name": "guance-windows-native",
+          "default-features": false,
+          "features": [
+            "qt-core"
+          ]
+        }
+      ]
+    },
+    "qt-webengine": {
+      "description": "Add trusted-origin Qt WebEngine Browser RUM and Replay bridging",
+      "dependencies": [
+        "qtwebengine",
+        {
+          "name": "guance-windows-native",
+          "default-features": false,
+          "features": [
+            "qt-core",
+            "qt-widgets"
+          ]
+        }
+      ]
+    },
+    "qt-adapter": {
+      "description": "Build the Qt Core, Widgets, QML, and Network modules (excluding WebEngine)",
+      "dependencies": [
+        {
+          "name": "guance-windows-native",
+          "default-features": false,
+          "features": [
+            "qt-core",
+            "qt-widgets",
+            "qt-qml",
+            "qt-network"
+          ]
+        }
+      ]
     }
   },
   "dependencies": [

@@ -144,6 +144,17 @@ void guance_log_diagnostics_init(guance_log_diagnostics* diagnostics) {
     diagnostics->version = GUANCE_LOG_DIAGNOSTICS_VERSION;
 }
 
+void guance_rum_framework_replay_record_init(
+    guance_rum_framework_replay_record* record) {
+    if (record == nullptr) {
+        return;
+    }
+    *record = guance_rum_framework_replay_record{};
+    record->struct_size = sizeof(guance_rum_framework_replay_record);
+    record->version = GUANCE_RUM_FRAMEWORK_REPLAY_RECORD_VERSION;
+    record->source = "qt";
+}
+
 guance_sdk_handle guance_sdk_init(const guance_sdk_config* config) {
     try {
         return new RumCore(guance::rum::from_c_config(config));
@@ -638,6 +649,28 @@ int guance_rum_capture_browser_replay_record(
             record_json_length,
             timestamp_ms,
             is_full_snapshot != 0) ? 1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
+int guance_rum_capture_framework_replay_record(
+    guance_sdk_handle handle,
+    const guance_rum_framework_replay_record* record) {
+    if (handle == nullptr || record == nullptr ||
+        record->struct_size < sizeof(guance_rum_framework_replay_record) ||
+        record->version != GUANCE_RUM_FRAMEWORK_REPLAY_RECORD_VERSION) {
+        return 0;
+    }
+    try {
+        return static_cast<RumCore*>(handle)->capture_framework_replay_record(
+            record->source,
+            record->view_id,
+            record->record_json,
+            record->record_json_length,
+            record->timestamp_ms,
+            record->is_full_snapshot != 0,
+            record->coalesce_key) ? 1 : 0;
     } catch (...) {
         return 0;
     }

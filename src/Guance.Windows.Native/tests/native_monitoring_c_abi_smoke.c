@@ -88,5 +88,15 @@ int main(void) {
     assert(log_diagnostics.struct_size == sizeof(log_diagnostics));
     assert(log_diagnostics.version == GUANCE_LOG_DIAGNOSTICS_VERSION);
     assert(guance_log_get_diagnostics(NULL, &log_diagnostics) == 0);
+
+    guance_rum_framework_replay_record replay;
+    guance_rum_framework_replay_record_init(&replay);
+    assert(replay.struct_size == sizeof(replay));
+    assert(replay.version == GUANCE_RUM_FRAMEWORK_REPLAY_RECORD_VERSION);
+    assert(replay.source != NULL);
+    replay.record_json = "{}";
+    replay.record_json_length = 2;
+    replay.timestamp_ms = 1;
+    assert(guance_rum_capture_framework_replay_record(NULL, &replay) == 0);
     return 0;
 }

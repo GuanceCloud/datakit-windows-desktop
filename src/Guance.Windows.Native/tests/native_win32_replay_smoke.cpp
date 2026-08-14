@@ -274,7 +274,7 @@ int main() {
     HWND button = nullptr;
     HWND window = create_smoke_window(edit, button);
 
-    SmokeServer server(4);
+    SmokeServer server(5);
     const auto datakit_url = "http://127.0.0.1:" + std::to_string(server.port());
 
     guance_sdk_config config{};
@@ -328,6 +328,20 @@ int main() {
     guance_rum_capture_replay_resize(handle, reinterpret_cast<uintptr_t>(window), "Native RUM Smoke", 480, 280);
     guance_sdk_flush(handle);
 
+    const std::string framework_record =
+        "{\"type\":10,\"timestamp\":1722300000223,\"data\":{\"wireframes\":[{\"id\":1,\"type\":\"text\",\"text\":\"Qt framework replay\"}]}}";
+    guance_rum_framework_replay_record framework{};
+    guance_rum_framework_replay_record_init(&framework);
+    framework.source = "qt_widgets";
+    framework.record_json = framework_record.data();
+    framework.record_json_length = framework_record.size();
+    framework.timestamp_ms = 1722300000223;
+    framework.is_full_snapshot = 1;
+    assert(guance_rum_capture_framework_replay_record(handle, &framework) == 1);
+    framework.version = 99;
+    assert(guance_rum_capture_framework_replay_record(handle, &framework) == 0);
+    guance_sdk_flush(handle);
+
     const char* action_id = guance_rum_start_action_ext(handle, "Native Action", "click", 1);
     assert(action_id != nullptr && action_id[0] != '\0');
     const char* resource_id = guance_rum_start_resource(handle, "https://example.com/api/42", "GET");
@@ -339,7 +353,7 @@ int main() {
     guance_sdk_flush(handle);
 
     const auto requests = server.wait_for_requests();
-    assert(requests.size() == 4);
+    assert(requests.size() == 5);
     for (const auto& replay_request : requests) {
         if (contains(replay_request, "POST /v1/write/rum/replay")) {
             if (!contains(replay_request, "name=\"view_id\"\r\n\r\n") ||
@@ -385,9 +399,14 @@ int main() {
     assert(!contains(interaction_segment, "secret-value"));
     assert(contains(interaction_segment, "\"source\":4"));
     assert(contains(interaction_segment, "Native RUM Smoke"));
-    assert(contains(requests[3], "POST /v1/write/rum"));
-    assert(contains(requests[3], "Content-Encoding: deflate"));
-    const auto rum_body = guance::test::inflate_http_request_body(requests[3]);
+    assert(contains(requests[2], "POST /v1/write/rum/replay"));
+    assert(contains(requests[3], "POST /v1/write/rum/replay"));
+    const auto framework_segment = inflate_stored_zlib(multipart_segment(requests[3]));
+    assert(contains(framework_segment, "Qt framework replay"));
+    assert(!contains(requests[3], "browser-native-view"));
+    assert(contains(requests[4], "POST /v1/write/rum"));
+    assert(contains(requests[4], "Content-Encoding: deflate"));
+    const auto rum_body = guance::test::inflate_http_request_body(requests[4]);
     assert(contains(rum_body, "sdk_name=df_windows_rum_sdk"));
     assert(!contains(rum_body, "df_android_rum_sdk"));
     assert(contains(rum_body, "resource_request_size=64i"));

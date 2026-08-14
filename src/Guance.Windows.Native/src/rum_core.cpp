@@ -2078,6 +2078,73 @@ bool RumCore::capture_browser_replay_record(
     return true;
 }
 
+bool RumCore::capture_framework_replay_record(
+    const char* source,
+    const char* view_id,
+    const char* record_json,
+    std::size_t record_json_length,
+    int64_t timestamp_ms,
+    bool is_full_snapshot,
+    const char* coalesce_key) {
+    if (source == nullptr || record_json == nullptr || timestamp_ms <= 0 ||
+        record_json_length < 2 || record_json_length > kMaxBrowserReplayRecordBytes) {
+        return false;
+    }
+
+    const std::string framework_source(source);
+    if (framework_source.empty() || framework_source.size() > 32 ||
+        std::any_of(framework_source.begin(), framework_source.end(), [](unsigned char character) {
+            return !(std::isalnum(character) != 0 || character == '_' || character == '-');
+        })) {
+        return false;
+    }
+
+    const std::string framework_view_id = str_or_empty(view_id);
+    if (framework_view_id.size() > 128 ||
+        std::any_of(framework_view_id.begin(), framework_view_id.end(), [](unsigned char character) {
+            return std::iscntrl(character) != 0;
+        })) {
+        return false;
+    }
+
+    std::string key = str_or_empty(coalesce_key);
+    if (key.size() > 256 ||
+        std::any_of(key.begin(), key.end(), [](unsigned char character) {
+            return std::iscntrl(character) != 0;
+        }) ||
+        std::find(record_json, record_json + record_json_length, '\0') !=
+            record_json + record_json_length) {
+        return false;
+    }
+
+    std::string record(record_json, record_json_length);
+    const auto first = std::find_if_not(record.begin(), record.end(), [](unsigned char character) {
+        return std::isspace(character) != 0;
+    });
+    const auto last = std::find_if_not(record.rbegin(), record.rend(), [](unsigned char character) {
+        return std::isspace(character) != 0;
+    });
+    if (first == record.end() || last == record.rend() || *first != '{' || *last != '}') {
+        return false;
+    }
+
+    std::lock_guard lock(mutex_);
+    if (!session_replay_recording_) {
+        return false;
+    }
+    if (!key.empty()) {
+        key = framework_source + ":" + key;
+    }
+    add_replay_record(
+        std::move(record),
+        is_full_snapshot,
+        framework_source + (is_full_snapshot ? "_full_snapshot" : "_incremental"),
+        timestamp_ms,
+        std::move(key),
+        framework_view_id);
+    return true;
+}
+
 void RumCore::set_session_replay_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy) {
     if (hwnd == 0) {
         return;

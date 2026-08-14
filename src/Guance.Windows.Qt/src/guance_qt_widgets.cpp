@@ -1,0 +1,618 @@
+#include "guance_qt_widgets.hpp"
+
+#include "guance_qt_internal.hpp"
+
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QBuffer>
+#include <QComboBox>
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QEvent>
+#include <QGroupBox>
+#include <QGuiApplication>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPlainTextEdit>
+#include <QPixmap>
+#include <QResizeEvent>
+#include <QShortcutEvent>
+#include <QTextEdit>
+#include <QThread>
+#include <QTimer>
+#include <QTouchEvent>
+#include <QWidget>
+#include <QWindow>
+
+#if defined(GUANCE_WINDOWS_QT_HAS_QML)
+#include <QQuickWindow>
+#endif
+
+#include <algorithm>
+#include <type_traits>
+
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
+namespace guance::qt {
+namespace {
+
+template <typename WindowId>
+uintptr_t replayWindowId(WindowId value) {
+    if constexpr (std::is_pointer_v<WindowId>) {
+        return reinterpret_cast<uintptr_t>(value);
+    }
+    return static_cast<uintptr_t>(value);
+}
+
+QString widgetName(const QWidget* widget) {
+    if (widget == nullptr) return QStringLiteral("QWidget");
+    const QString custom = widget->property("guance.action.name").toString().trimmed();
+    if (!custom.isEmpty()) return custom;
+    if (!widget->accessibleName().trimmed().isEmpty()) return widget->accessibleName().trimmed();
+    if (!widget->objectName().trimmed().isEmpty()) return widget->objectName().trimmed();
+    if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
+        const QString text = button->text().remove(QLatin1Char('&')).trimmed();
+        if (!text.isEmpty()) return text;
+    }
+    if (const auto* box = qobject_cast<const QGroupBox*>(widget)) {
+        if (!box->title().trimmed().isEmpty()) return box->title().trimmed();
+    }
+    if (widget->isWindow() && !widget->windowTitle().trimmed().isEmpty()) return widget->windowTitle().trimmed();
+    return QString::fromLatin1(widget->metaObject()->className());
+}
+
+QString viewName(const QWidget* widget) {
+    if (widget == nullptr) return QStringLiteral("QWidget");
+    const QString custom = widget->property("guance.view.name").toString().trimmed();
+    if (!custom.isEmpty()) return custom;
+    if (!widget->windowTitle().trimmed().isEmpty()) return widget->windowTitle().trimmed();
+    if (!widget->objectName().trimmed().isEmpty()) return widget->objectName().trimmed();
+    return QString::fromLatin1(widget->metaObject()->className());
+}
+
+bool isRawQtWindow(const QWindow* window) {
+    if (window == nullptr) return false;
+#if defined(GUANCE_WINDOWS_QT_HAS_QML)
+    if (qobject_cast<const QQuickWindow*>(window) != nullptr) return false;
+#endif
+    const QString type = QString::fromLatin1(window->metaObject()->className());
+    return !type.contains(QStringLiteral("QWidgetWindow"));
+}
+
+QString viewName(const QWindow* window) {
+    if (window == nullptr) return QStringLiteral("QWindow");
+    const QString custom = window->property("guance.view.name").toString().trimmed();
+    if (!custom.isEmpty()) return custom;
+    if (!window->title().trimmed().isEmpty()) return window->title().trimmed();
+    if (!window->objectName().trimmed().isEmpty()) return window->objectName().trimmed();
+    return QString::fromLatin1(window->metaObject()->className());
+}
+
+void registerReplayWindow(QWindow* window) {
+#if defined(_WIN32)
+    if (window != nullptr) {
+        detail::syncNativeReplayPrivacy(window);
+        guance_rum_register_replay_window(
+            Sdk::instance().nativeHandle(),
+            replayWindowId(window->winId()));
+    }
+#else
+    Q_UNUSED(window)
+#endif
+}
+
+void captureRawWindowSnapshot(QWindow* window) {
+    if (window == nullptr || !window->isVisible()) return;
+    const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
+    QJsonObject frame;
+    frame.insert(QStringLiteral("id"), 1);
+    frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+    frame.insert(QStringLiteral("x"), window->x());
+    frame.insert(QStringLiteral("y"), window->y());
+    frame.insert(QStringLiteral("width"), std::max(0, window->width()));
+    frame.insert(QStringLiteral("height"), std::max(0, window->height()));
+    frame.insert(
+        QStringLiteral("label"),
+        privacy.hidden ? QStringLiteral("Hidden") : viewName(window).left(256));
+    const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+    detail::submitReplaySnapshot(
+        QStringLiteral("qt_window"), QJsonArray{frame}, timestamp);
+}
+
+bool isInputWidget(const QWidget* widget) {
+    return qobject_cast<const QLineEdit*>(widget) != nullptr ||
+           qobject_cast<const QTextEdit*>(widget) != nullptr ||
+           qobject_cast<const QPlainTextEdit*>(widget) != nullptr ||
+           qobject_cast<const QAbstractSpinBox*>(widget) != nullptr ||
+           qobject_cast<const QComboBox*>(widget) != nullptr;
+}
+
+QString actionType(const QWidget* widget) {
+    if (qobject_cast<const QComboBox*>(widget)) return QStringLiteral("selection");
+    if (isInputWidget(widget)) return QStringLiteral("input");
+    if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
+        if (button->isCheckable()) return QStringLiteral("toggle");
+    }
+    if (qobject_cast<const QMenu*>(widget)) return QStringLiteral("menu");
+    return QStringLiteral("click");
+}
+
+QString visibleText(const QWidget* widget) {
+    if (const auto* label = qobject_cast<const QLabel*>(widget)) return label->text();
+    if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) return button->text().remove(QLatin1Char('&'));
+    if (const auto* box = qobject_cast<const QGroupBox*>(widget)) return box->title();
+    if (const auto* line = qobject_cast<const QLineEdit*>(widget)) return line->text();
+    if (const auto* text = qobject_cast<const QTextEdit*>(widget)) return text->toPlainText();
+    if (const auto* text = qobject_cast<const QPlainTextEdit*>(widget)) return text->toPlainText();
+    if (const auto* combo = qobject_cast<const QComboBox*>(widget)) return combo->currentText();
+    return {};
+}
+
+QString applyTextPrivacy(const QWidget* widget, QString text, const ReplayPrivacy& privacy) {
+    if (text.isEmpty()) return text;
+    const bool input = isInputWidget(widget);
+    const bool password = qobject_cast<const QLineEdit*>(widget) != nullptr &&
+        qobject_cast<const QLineEdit*>(widget)->echoMode() != QLineEdit::Normal;
+    if (privacy.text == ReplayTextPrivacy::maskAll ||
+        (privacy.text == ReplayTextPrivacy::maskAllInputs && input) ||
+        (privacy.text == ReplayTextPrivacy::maskSensitiveInputs && (input || password))) {
+        return detail::maskedText(text);
+    }
+    return text;
+}
+
+bool appendWidget(
+    QWidget* widget,
+    int depth,
+    int& nextId,
+    int& nodeCount,
+    QElapsedTimer& elapsed,
+    const ReplayOptions& options,
+    QJsonArray& wireframes) {
+    if (widget == nullptr || !widget->isVisible() ||
+        depth > options.maxTreeDepth || nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50) {
+        return false;
+    }
+    ++nodeCount;
+    const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
+    const QPoint global = widget->mapToGlobal(QPoint(0, 0));
+    QJsonObject frame;
+    frame.insert(QStringLiteral("id"), nextId++);
+    frame.insert(QStringLiteral("x"), global.x());
+    frame.insert(QStringLiteral("y"), global.y());
+    frame.insert(QStringLiteral("width"), std::max(0, widget->width()));
+    frame.insert(QStringLiteral("height"), std::max(0, widget->height()));
+    if (privacy.hidden) {
+        frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+        frame.insert(QStringLiteral("label"), QStringLiteral("Hidden"));
+        wireframes.append(frame);
+        return true;
+    }
+
+    QString text = applyTextPrivacy(widget, visibleText(widget), privacy).left(options.maxTextLength);
+    const auto* imageLabel = qobject_cast<const QLabel*>(widget);
+    bool emittedImage = false;
+    QPixmap sourcePixmap;
+    if (imageLabel != nullptr) {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+        sourcePixmap = imageLabel->pixmap(Qt::ReturnByValue);
+#else
+        if (imageLabel->pixmap() != nullptr) sourcePixmap = *imageLabel->pixmap();
+#endif
+    }
+    if (!sourcePixmap.isNull()) {
+        const bool large = widget->width() * widget->height() >
+            options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+        const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||
+            (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large);
+        if (allowImage) {
+            QPixmap pixmap = sourcePixmap;
+            if (pixmap.width() > options.maxImageDimension || pixmap.height() > options.maxImageDimension) {
+                pixmap = pixmap.scaled(
+                    options.maxImageDimension,
+                    options.maxImageDimension,
+                    Qt::KeepAspectRatio,
+                    Qt::SmoothTransformation);
+            }
+            QByteArray encoded;
+            QBuffer buffer(&encoded);
+            buffer.open(QIODevice::WriteOnly);
+            pixmap.save(&buffer, "PNG");
+            if (encoded.size() <= options.maxImageBytes) {
+                frame.insert(QStringLiteral("type"), QStringLiteral("image"));
+                frame.insert(QStringLiteral("mimeType"), QStringLiteral("png"));
+                frame.insert(QStringLiteral("base64"), QString::fromLatin1(encoded.toBase64()));
+                frame.insert(QStringLiteral("isEmpty"), false);
+                emittedImage = true;
+            }
+        }
+        if (!emittedImage) {
+            frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+            frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
+            emittedImage = true;
+        }
+    }
+    if (!emittedImage && !text.isEmpty()) {
+        frame.insert(QStringLiteral("type"), QStringLiteral("text"));
+        frame.insert(QStringLiteral("text"), text);
+    } else if (!emittedImage) {
+        frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
+    }
+    QJsonObject style;
+    style.insert(QStringLiteral("backgroundColor"), widget->palette().color(widget->backgroundRole()).name(QColor::HexArgb));
+    style.insert(QStringLiteral("opacity"), widget->windowOpacity());
+    style.insert(QStringLiteral("cornerRadius"), 0);
+    frame.insert(QStringLiteral("shapeStyle"), style);
+    wireframes.append(frame);
+
+    const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
+    for (QWidget* child : children) {
+        if (!appendWidget(child, depth + 1, nextId, nodeCount, elapsed, options, wireframes) &&
+            (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
+            break;
+        }
+    }
+    return true;
+}
+
+class WidgetsMonitor final : public QObject {
+public:
+    static WidgetsMonitor& instance() {
+        static WidgetsMonitor value;
+        return value;
+    }
+
+    bool install(const AutomaticInstrumentationOptions& value) {
+        auto* app = qobject_cast<QApplication*>(QCoreApplication::instance());
+        if (app == nullptr) return false;
+        options = value;
+        options.replay.snapshotIntervalMs = std::clamp(options.replay.snapshotIntervalMs, 1'000, 10'000);
+        options.replay.maxNodeCount = std::clamp(options.replay.maxNodeCount, 1, 2'000);
+        options.replay.maxTreeDepth = std::clamp(options.replay.maxTreeDepth, 0, 64);
+        options.replay.maxTextLength = std::clamp(options.replay.maxTextLength, 0, 256);
+        options.replay.maxAttributeValueLength = std::clamp(options.replay.maxAttributeValueLength, 0, 512);
+        options.replay.maxImageBytes = std::clamp(options.replay.maxImageBytes, 0, 512 * 1024);
+        options.replay.maxImageDimension = std::clamp(options.replay.maxImageDimension, 1, 1'024);
+        if (!installed) {
+            app->installEventFilter(this);
+            snapshotTimer.setParent(this);
+            QObject::connect(&snapshotTimer, &QTimer::timeout, this, [this]() { captureAll(); });
+            installed = true;
+        }
+        snapshotTimer.start(std::max(1, options.replay.snapshotIntervalMs));
+        for (QWidget* widget : app->topLevelWidgets()) {
+            if (!widget->isVisible()) continue;
+            registerWindow(widget);
+            if (widget->isActiveWindow()) {
+                detail::activateAutomaticView(widget, viewName(widget));
+            }
+        }
+        for (QWindow* window : QGuiApplication::topLevelWindows()) {
+            if (!isRawQtWindow(window) || !window->isVisible()) continue;
+            registerReplayWindow(window);
+            if (window->isActive()) {
+                detail::activateAutomaticView(window, viewName(window));
+            }
+        }
+        return true;
+    }
+
+    void uninstall() {
+        if (!installed) return;
+        if (auto* app = qobject_cast<QApplication*>(QCoreApplication::instance())) {
+            for (QWidget* widget : app->topLevelWidgets()) {
+                detail::deactivateAutomaticView(widget);
+            }
+            for (QWindow* window : QGuiApplication::topLevelWindows()) {
+                if (isRawQtWindow(window)) detail::deactivateAutomaticView(window);
+            }
+            app->removeEventFilter(this);
+        }
+        snapshotTimer.stop();
+        installed = false;
+    }
+
+    void capture(QWidget* window) {
+        if (!installed || window == nullptr || !window->isVisible()) return;
+        QElapsedTimer elapsed;
+        elapsed.start();
+        QJsonArray wireframes;
+        int nextId = 1;
+        int nodes = 0;
+        appendWidget(window, 0, nextId, nodes, elapsed, options.replay, wireframes);
+        const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+        if (!wireframes.isEmpty()) {
+            detail::submitReplaySnapshot(
+                QStringLiteral("qt_widgets"),
+                wireframes,
+                timestamp);
+        }
+        if (elapsed.elapsed() > 50 || nodes >= options.replay.maxNodeCount) {
+            emit Sdk::instance().diagnosticMessage(
+                QStringLiteral("qt_replay"),
+                QStringLiteral("Qt Widgets Replay snapshot was truncated at %1 nodes after %2 ms.")
+                    .arg(nodes).arg(elapsed.elapsed()));
+        }
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Shortcut) {
+            const auto* shortcut = static_cast<QShortcutEvent*>(event);
+            (void)Sdk::instance().startAction(
+                shortcut->key().toString(QKeySequence::PortableText),
+                QStringLiteral("shortcut"));
+            return false;
+        }
+        if (auto* window = qobject_cast<QWindow*>(watched); isRawQtWindow(window)) {
+            switch (event->type()) {
+            case QEvent::Show:
+            case QEvent::Expose:
+                if (window->isVisible()) {
+                    registerReplayWindow(window);
+                    detail::activateAutomaticView(window, viewName(window));
+                }
+                break;
+            case QEvent::WindowActivate:
+                detail::activateAutomaticView(window, viewName(window));
+                break;
+            case QEvent::Close:
+                detail::deactivateAutomaticView(window);
+                break;
+            case QEvent::MouseButtonRelease: {
+                const auto* mouse = static_cast<QMouseEvent*>(event);
+                QString name = viewName(window);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+                QPointF position = mouse->globalPosition();
+#else
+                QPointF position = mouse->screenPos();
+#endif
+                const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
+                if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
+                    name = QStringLiteral("hidden");
+                    position = {};
+                }
+                (void)Sdk::instance().startAction(name, QStringLiteral("click"));
+                const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+                Sdk::instance().writeFrameworkReplayRecord(
+                    QStringLiteral("qt_window"),
+                    detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                    timestamp,
+                    false);
+                break;
+            }
+            case QEvent::TouchEnd: {
+                const auto* touch = static_cast<QTouchEvent*>(event);
+                QPointF position;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+                if (!touch->points().isEmpty()) position = touch->points().constFirst().globalPosition();
+#else
+                if (!touch->touchPoints().isEmpty()) position = touch->touchPoints().constFirst().screenPos();
+#endif
+                QString name = viewName(window);
+                const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
+                if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
+                    name = QStringLiteral("hidden");
+                    position = {};
+                }
+                (void)Sdk::instance().startAction(name, QStringLiteral("touch"));
+                const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+                Sdk::instance().writeFrameworkReplayRecord(
+                    QStringLiteral("qt_window"),
+                    detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                    timestamp,
+                    false);
+                break;
+            }
+            case QEvent::KeyRelease: {
+                const auto* key = static_cast<QKeyEvent*>(event);
+                if (!key->isAutoRepeat() &&
+                    (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter ||
+                     key->key() == Qt::Key_Space)) {
+                    (void)Sdk::instance().startAction(viewName(window), QStringLiteral("key"));
+                }
+                break;
+            }
+            case QEvent::Resize: {
+                const auto* resize = static_cast<QResizeEvent*>(event);
+                const QString name = viewName(window);
+                const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+                Sdk::instance().writeFrameworkReplayRecord(
+                    QStringLiteral("qt_window"),
+                    detail::replayIncrementalRecord(
+                        QStringLiteral("resize"), name, {}, timestamp, resize->size()),
+                    timestamp,
+                    false,
+                    QStringLiteral("resize:%1").arg(name));
+                break;
+            }
+            default:
+                break;
+            }
+            return false;
+        }
+        auto* widget = qobject_cast<QWidget*>(watched);
+        if (widget == nullptr) return false;
+        switch (event->type()) {
+        case QEvent::Show:
+            if (widget->isWindow()) {
+                registerWindow(widget);
+                detail::activateAutomaticView(widget, viewName(widget));
+            }
+            break;
+        case QEvent::WindowActivate:
+            if (widget->isWindow()) detail::activateAutomaticView(widget, viewName(widget));
+            break;
+        case QEvent::Close:
+            if (widget->isWindow()) detail::deactivateAutomaticView(widget);
+            break;
+        case QEvent::MouseButtonRelease: {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            QString name = widgetName(widget);
+            QString type = actionType(widget);
+            if (auto* menu = qobject_cast<QMenu*>(widget)) {
+                if (QAction* action = menu->actionAt(mouse->pos())) name = action->text().remove(QLatin1Char('&'));
+                type = QStringLiteral("menu");
+            }
+            (void)Sdk::instance().startAction(name, type);
+            ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+            QPointF position = mouse->globalPosition();
+#else
+            QPointF position = mouse->globalPos();
+#endif
+            if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
+                name = QStringLiteral("hidden");
+                position = {};
+            }
+            const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+            Sdk::instance().writeFrameworkReplayRecord(
+                QStringLiteral("qt_widgets"),
+                detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                timestamp,
+                false);
+            break;
+        }
+        case QEvent::FocusIn:
+            if (isInputWidget(widget)) {
+                const QString name = widgetName(widget);
+                (void)Sdk::instance().startAction(name, QStringLiteral("input"));
+                const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+                Sdk::instance().writeFrameworkReplayRecord(
+                    QStringLiteral("qt_widgets"),
+                    detail::replayIncrementalRecord(QStringLiteral("input"), name, {}, timestamp),
+                    timestamp,
+                    false,
+                    QStringLiteral("input:%1").arg(name));
+            }
+            break;
+        case QEvent::KeyPress: {
+            const auto* key = static_cast<QKeyEvent*>(event);
+            if ((key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) != 0) {
+                const QString name = QKeySequence(static_cast<int>(key->modifiers()) | key->key()).toString(QKeySequence::PortableText);
+                (void)Sdk::instance().startAction(name, QStringLiteral("key"));
+            }
+            break;
+        }
+        case QEvent::KeyRelease: {
+            const auto* key = static_cast<QKeyEvent*>(event);
+            if (!key->isAutoRepeat() &&
+                (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter ||
+                 key->key() == Qt::Key_Space) &&
+                (qobject_cast<QAbstractButton*>(widget) != nullptr ||
+                 qobject_cast<QComboBox*>(widget) != nullptr)) {
+                (void)Sdk::instance().startAction(widgetName(widget), QStringLiteral("key"));
+            }
+            break;
+        }
+        case QEvent::TouchEnd: {
+            const auto* touch = static_cast<QTouchEvent*>(event);
+            QPointF position;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+            if (!touch->points().isEmpty()) position = touch->points().constFirst().globalPosition();
+#else
+            if (!touch->touchPoints().isEmpty()) position = touch->touchPoints().constFirst().screenPos();
+#endif
+            QString name = widgetName(widget);
+            const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
+            if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
+                name = QStringLiteral("hidden");
+                position = {};
+            }
+            (void)Sdk::instance().startAction(name, QStringLiteral("touch"));
+            const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+            Sdk::instance().writeFrameworkReplayRecord(
+                QStringLiteral("qt_widgets"),
+                detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                timestamp,
+                false);
+            break;
+        }
+        case QEvent::Resize:
+            if (widget->isWindow()) {
+                const auto* resize = static_cast<QResizeEvent*>(event);
+                const QString name = viewName(widget);
+                const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+                Sdk::instance().writeFrameworkReplayRecord(
+                    QStringLiteral("qt_widgets"),
+                    detail::replayIncrementalRecord(
+                        QStringLiteral("resize"), name, {}, timestamp, resize->size()),
+                    timestamp,
+                    false,
+                    QStringLiteral("resize:%1").arg(name));
+            }
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
+    bool installed = false;
+
+private:
+    void registerWindow(QWidget* widget) {
+        if (widget == nullptr) return;
+#if defined(_WIN32)
+        detail::syncNativeReplayPrivacy(widget);
+        guance_rum_register_replay_window(
+            Sdk::instance().nativeHandle(),
+            replayWindowId(widget->winId()));
+#endif
+    }
+
+    void captureAll() {
+        auto* app = qobject_cast<QApplication*>(QCoreApplication::instance());
+        if (app == nullptr) return;
+        for (QWidget* widget : app->topLevelWidgets()) {
+            if (widget->isVisible()) capture(widget);
+        }
+        for (QWindow* window : QGuiApplication::topLevelWindows()) {
+            if (isRawQtWindow(window) && window->isVisible()) {
+                captureRawWindowSnapshot(window);
+            }
+        }
+    }
+
+    AutomaticInstrumentationOptions options;
+    QTimer snapshotTimer;
+};
+
+} // namespace
+
+bool WidgetsInstrumentation::install(const AutomaticInstrumentationOptions& options) {
+    if (QCoreApplication::instance() == nullptr ||
+        QThread::currentThread() != QCoreApplication::instance()->thread()) return false;
+    return WidgetsMonitor::instance().install(options);
+}
+void WidgetsInstrumentation::uninstall() { WidgetsMonitor::instance().uninstall(); }
+bool WidgetsInstrumentation::isInstalled() { return WidgetsMonitor::instance().installed; }
+void WidgetsInstrumentation::captureSnapshot(QWidget* window) { WidgetsMonitor::instance().capture(window); }
+
+namespace detail {
+void setWidgetsInstrumentationEnabled(bool enabled, const AutomaticInstrumentationOptions& options) {
+    if (enabled) WidgetsInstrumentation::install(options);
+    else WidgetsInstrumentation::uninstall();
+}
+void captureWidgetsReplaySnapshot() {
+    auto* app = qobject_cast<QApplication*>(QCoreApplication::instance());
+    if (app == nullptr) return;
+    for (QWidget* widget : app->topLevelWidgets()) {
+        if (widget->isVisible()) WidgetsInstrumentation::captureSnapshot(widget);
+    }
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (isRawQtWindow(window) && window->isVisible()) captureRawWindowSnapshot(window);
+    }
+}
+} // namespace detail
+
+} // namespace guance::qt

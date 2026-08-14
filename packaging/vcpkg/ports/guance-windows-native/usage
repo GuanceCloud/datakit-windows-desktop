@@ -3,6 +3,25 @@ Guance.Windows.Native provides the CMake package GuanceWindowsNative:
     find_package(GuanceWindowsNative CONFIG REQUIRED)
     target_link_libraries(main PRIVATE Guance::WindowsNative)
 
+Qt features add optional targets without changing the native-only dependency set:
+
+    # vcpkg feature: qt-adapter
+    find_package(GuanceWindowsNative CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE
+        Guance::WindowsQtCore
+        Guance::WindowsQtWidgets
+        Guance::WindowsQtQml
+        Guance::WindowsQtNetwork)
+
+    # vcpkg feature: qt-webengine
+    target_link_libraries(main PRIVATE Guance::WindowsQtWebEngine)
+
+Qt standalone mode calls guance::qt::Sdk::initialize() and lets the adapter
+flush and shut down the Native Handle. Qt mixed mode calls
+guance::qt::Sdk::attach(existing_handle), then detach() before the application
+destroys that Handle. Both modes must explicitly call
+enableAutomaticInstrumentation() when automatic collection is wanted.
+
 Mixed Mode reuses an SDK Handle owned by the application. Install the adapter:
 
     vcpkg install "guance-windows-native[electron-adapter]:x64-windows"

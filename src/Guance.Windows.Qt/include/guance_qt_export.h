@@ -1,0 +1,41 @@
+#pragma once
+
+#if defined(_WIN32) && defined(GUANCE_WINDOWS_QT_STATIC)
+#define GUANCE_WINDOWS_QT_EXPORT
+#define GUANCE_WINDOWS_QT_WIDGETS_EXPORT
+#define GUANCE_WINDOWS_QT_QML_EXPORT
+#define GUANCE_WINDOWS_QT_NETWORK_EXPORT
+#define GUANCE_WINDOWS_QT_WEBENGINE_EXPORT
+#elif defined(_WIN32)
+#if defined(GUANCE_WINDOWS_QT_BUILDING_DLL)
+#define GUANCE_WINDOWS_QT_EXPORT __declspec(dllexport)
+#else
+#define GUANCE_WINDOWS_QT_EXPORT __declspec(dllimport)
+#endif
+#if defined(GUANCE_WINDOWS_QT_WIDGETS_BUILDING_DLL)
+#define GUANCE_WINDOWS_QT_WIDGETS_EXPORT __declspec(dllexport)
+#else
+#define GUANCE_WINDOWS_QT_WIDGETS_EXPORT __declspec(dllimport)
+#endif
+#if defined(GUANCE_WINDOWS_QT_QML_BUILDING_DLL)
+#define GUANCE_WINDOWS_QT_QML_EXPORT __declspec(dllexport)
+#else
+#define GUANCE_WINDOWS_QT_QML_EXPORT __declspec(dllimport)
+#endif
+#if defined(GUANCE_WINDOWS_QT_NETWORK_BUILDING_DLL)
+#define GUANCE_WINDOWS_QT_NETWORK_EXPORT __declspec(dllexport)
+#else
+#define GUANCE_WINDOWS_QT_NETWORK_EXPORT __declspec(dllimport)
+#endif
+#if defined(GUANCE_WINDOWS_QT_WEBENGINE_BUILDING_DLL)
+#define GUANCE_WINDOWS_QT_WEBENGINE_EXPORT __declspec(dllexport)
+#else
+#define GUANCE_WINDOWS_QT_WEBENGINE_EXPORT __declspec(dllimport)
+#endif
+#else
+#define GUANCE_WINDOWS_QT_EXPORT
+#define GUANCE_WINDOWS_QT_WIDGETS_EXPORT
+#define GUANCE_WINDOWS_QT_QML_EXPORT
+#define GUANCE_WINDOWS_QT_NETWORK_EXPORT
+#define GUANCE_WINDOWS_QT_WEBENGINE_EXPORT
+#endif

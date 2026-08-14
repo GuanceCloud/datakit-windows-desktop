@@ -378,6 +378,28 @@ typedef enum guance_rum_session_replay_touch_privacy {
     GUANCE_RUM_REPLAY_TOUCH_HIDE = 1 /**< Suppress pointer and touch details. */
 } guance_rum_session_replay_touch_privacy;
 
+/** Version written to guance_rum_framework_replay_record::version. */
+#define GUANCE_RUM_FRAMEWORK_REPLAY_RECORD_VERSION 1u
+
+/** @brief One rrweb-compatible record captured by an in-process UI framework adapter.
+ *
+ * Every string and the record payload are copied before the write call returns.
+ * view_id may be NULL to associate the record with the Native Core's current
+ * View. coalesce_key may be NULL; adapters should use a stable key for high
+ * frequency incremental records that can safely replace an earlier record.
+ */
+typedef struct guance_rum_framework_replay_record {
+    uint32_t struct_size; /**< Size of this structure in bytes. */
+    uint32_t version; /**< GUANCE_RUM_FRAMEWORK_REPLAY_RECORD_VERSION. */
+    const char* source; /**< Adapter identifier such as qt_widgets or qt_qml. */
+    const char* view_id; /**< Optional existing View identifier. */
+    const char* record_json; /**< One rrweb-compatible JSON object. */
+    size_t record_json_length; /**< Byte length of record_json, excluding a terminator. */
+    int64_t timestamp_ms; /**< Unix timestamp in milliseconds. */
+    int is_full_snapshot; /**< Non-zero when the record starts a full snapshot. */
+    const char* coalesce_key; /**< Optional incremental-event coalescing key. */
+} guance_rum_framework_replay_record;
+
 /** Version written to guance_electron_bridge_server_options::version. */
 #define GUANCE_ELECTRON_BRIDGE_SERVER_OPTIONS_VERSION 1u
 
@@ -472,6 +494,9 @@ GUANCE_WINDOWS_NATIVE_EXPORT void guance_log_config_init(
 /** Initializes a versioned log diagnostics structure before querying it. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_log_diagnostics_init(
     guance_log_diagnostics* diagnostics);
+/** Initializes a framework Replay record with supported defaults. */
+GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_framework_replay_record_init(
+    guance_rum_framework_replay_record* record);
 /** Applies native HTTP Resource filtering and URL privacy configuration. Returns non-zero on success. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_configure_resource_collection(
     guance_sdk_handle handle,
@@ -609,6 +634,10 @@ GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_capture_browser_replay_record(
     size_t record_json_length,
     int64_t timestamp_ms,
     int is_full_snapshot);
+/** Writes one versioned in-process framework Replay record into the Native-owned Session. */
+GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_capture_framework_replay_record(
+    guance_sdk_handle handle,
+    const guance_rum_framework_replay_record* record);
 /** Overrides text and input privacy for one native Replay window. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_set_session_replay_text_privacy(guance_sdk_handle handle, uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy);
 /** Overrides pointer and touch privacy for one native Replay window. */

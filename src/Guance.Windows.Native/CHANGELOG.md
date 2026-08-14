@@ -3,6 +3,16 @@
 All notable changes to `Guance.Windows.Native`, distributed through the
 `guance-windows-native` vcpkg port, are recorded here.
 
+## Unreleased
+
+### Added
+
+- Optional Qt 5.15 and Qt 6 adapter features for Core, Widgets, Qt Quick/QML, Network, and WebEngine applications.
+- Standalone Qt-owned and mixed application-owned Native SDK Handle entry points.
+- Qt Widgets and Qt Quick View, Action, long-task, network, and control-level Session Replay instrumentation.
+- A versioned framework Replay C ABI for adding Qt-native snapshots to the Native-owned Session and Replay timeline.
+- Trusted-origin Qt WebEngine Browser RUM, Log, and Session Replay bridging with explicit and automatic attachment.
+
 ## [0.1.0-alpha.6]
 
 ### Added

@@ -1,5 +1,28 @@
 @PACKAGE_INIT@
 
+include(CMakeFindDependencyMacro)
+
+if(@GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE@)
+    find_dependency(Qt@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ COMPONENTS Core)
+endif()
+if(@GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS@)
+    find_dependency(Qt@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ COMPONENTS Gui Widgets)
+endif()
+if(@GUANCE_WINDOWS_NATIVE_BUILD_QT_QML@)
+    find_dependency(Qt@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ COMPONENTS Gui Qml Quick)
+endif()
+if(@GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK@)
+    find_dependency(Qt@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ COMPONENTS Network)
+endif()
+if(@GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE@)
+    find_dependency(Qt@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ COMPONENTS WebChannel Widgets)
+    if(@GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR@ EQUAL 6)
+        find_dependency(Qt6 COMPONENTS WebEngineCore WebEngineWidgets)
+    else()
+        find_dependency(Qt5 COMPONENTS WebEngineWidgets)
+    endif()
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/GuanceWindowsNativeTargets.cmake")
 
 check_required_components(GuanceWindowsNative)

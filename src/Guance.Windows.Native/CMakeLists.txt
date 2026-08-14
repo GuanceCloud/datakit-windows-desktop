@@ -31,6 +31,26 @@ option(
     GUANCE_WINDOWS_NATIVE_STAGE_RUNTIME
     "Write local Windows runtime artifacts for managed/Electron packaging"
     OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER
+    "Build the Qt Core, Widgets, QML, and Network adapter modules" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE "Build the Qt Core adapter" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS "Build Qt Widgets instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML "Build Qt Quick/QML instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK "Build Qt Network instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE "Build Qt WebEngine instrumentation" OFF)
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK ON)
+endif()
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_QML OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE ON)
+endif()
 set(
     GUANCE_WINDOWS_NATIVE_RUNTIME_ARCH
     "x64"
@@ -111,6 +131,13 @@ function(guance_enable_assertions target_name)
 endfunction()
 
 set(GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_native)
+set(GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR 0)
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE)
+    add_subdirectory(
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Guance.Windows.Qt"
+        "${CMAKE_CURRENT_BINARY_DIR}/qt")
+endif()
 
 if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE)
     add_executable(guance_windows_electron_bridge src/electron_bridge_host.cpp)
