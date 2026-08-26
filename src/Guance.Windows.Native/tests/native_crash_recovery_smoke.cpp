@@ -6,7 +6,9 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <thread>
 
@@ -92,6 +94,24 @@ bool launch_crash_child(
     return wait_result == WAIT_OBJECT_0 && exit_code != 0 && exit_code != STILL_ACTIVE;
 }
 
+std::string cached_content(const std::filesystem::path& root) {
+    std::string content;
+    std::error_code ec;
+    for (std::filesystem::recursive_directory_iterator iterator(root, ec), end;
+         !ec && iterator != end;
+         iterator.increment(ec)) {
+        if (!iterator->is_regular_file(ec)) {
+            ec.clear();
+            continue;
+        }
+        std::ifstream input(iterator->path(), std::ios::binary);
+        content.append(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+    return content;
+}
+
 int child_main(const std::wstring& mode, const std::filesystem::path& crash_directory) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
@@ -115,6 +135,12 @@ int child_main(const std::wstring& mode, const std::filesystem::path& crash_dire
     const auto handle = guance_sdk_init(&core_config);
     if (handle == nullptr) {
         return 10;
+    }
+
+    if (mode == L"queue-flush-window") {
+        guance_rum_add_action(handle, "flush-window-marker", "custom", 1'000'000);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1'500));
+        ExitProcess(23);
     }
 
     const auto path = crash_directory.string();
@@ -228,6 +254,12 @@ int wmain(int argc, wchar_t** argv) {
     const std::filesystem::path executable(executable_buffer);
     const auto crash_directory = unique_directory();
     std::filesystem::create_directories(crash_directory);
+
+    if (!launch_crash_child(executable, crash_directory, L"queue-flush-window") ||
+        cached_content(crash_directory / "cache").find("flush-window-marker") == std::string::npos) {
+        std::cerr << "Bounded active-stream flush did not survive process termination" << std::endl;
+        return 9;
+    }
 
     if (!launch_crash_child(executable, crash_directory, L"access") ||
         recover_once(crash_directory) != 1 ||

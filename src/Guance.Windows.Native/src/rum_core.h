@@ -232,6 +232,11 @@ private:
         std::string coalesce_key;
     };
 
+    struct UploadBudgetDecision {
+        bool allowed = false;
+        std::chrono::steady_clock::time_point retry_at{};
+    };
+
     RumEvent base_event(const std::string& measurement, int64_t timestamp_ns);
     void apply_user_identity(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
     bool enqueue(RumEvent event);
@@ -254,14 +259,16 @@ private:
     bool close_current_action_locked(int64_t now_monotonic_ns);
     bool close_current_action_if_needed_locked(int64_t now_monotonic_ns, bool allow_normal_timeout);
     void action_timeout_loop();
-    void run_upload_cycle(bool force_seal);
+    std::optional<std::chrono::steady_clock::time_point> run_upload_cycle(bool force_seal);
     void upload_loop();
     void notify_upload_worker();
     void stop_upload_worker();
     void record_rum_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
     void record_replay_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
     void record_log_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
-    bool consume_upload_budget(int64_t payload_bytes);
+    void refill_upload_budget(std::chrono::steady_clock::time_point now);
+    std::optional<std::chrono::steady_clock::time_point> upload_request_budget_retry();
+    UploadBudgetDecision consume_upload_budget(int64_t payload_bytes);
     std::string start_resource_impl(const char* url, const char* method, bool automatic);
 
     Config config_;

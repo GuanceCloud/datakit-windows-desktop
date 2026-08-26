@@ -175,6 +175,10 @@ int main() {
         diagnostics.session_replay_sampled == 1,
         "Browser Session Replay did not use native replay sampling");
 
+    // The bounded stream policy intentionally does not make each active write
+    // immediately readable by another file handle. Shutdown seals it durably.
+    guance_sdk_shutdown(handle);
+
     const auto queue_directory = queue_path;
     if (std::filesystem::exists(queue_directory)) {
         std::string queued_lines;
@@ -257,7 +261,6 @@ int main() {
             "browser bridge URL privacy was bypassed");
     }
 
-    guance_sdk_shutdown(handle);
     std::error_code cleanup_error;
     std::filesystem::remove_all(queue_directory, cleanup_error);
     std::cout << "native browser bridge smoke passed\n";

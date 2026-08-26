@@ -97,7 +97,9 @@ int main() {
 
     guance_sdk_config enabled{};
     guance_sdk_config_init(&enabled);
+    enabled.datakit_url = "http://127.0.0.1:9";
     enabled.cache_path = enabled_cache.c_str();
+    enabled.http_timeout_ms = 50;
     enabled.sample_rate = 1.0;
     const auto enabled_handle = guance_sdk_init(&enabled);
     assert(enabled_handle != nullptr);
@@ -119,14 +121,14 @@ int main() {
     guance_rum_add_launch_action(enabled_handle, &duplicate_cold);
     assert(event_count(enabled_handle) == 1);
 
+    DestroyWindow(enabled_window);
+    guance_sdk_shutdown(enabled_handle);
+
     const auto enabled_content = queued_content(cache_root / "enabled");
     assert(enabled_content.find("action_type=launch_cold") != std::string::npos);
     assert(enabled_content.find("app_pre_application_init_time=") != std::string::npos);
     assert(enabled_content.find("app_application_init_time=") != std::string::npos);
     assert(enabled_content.find("app_first_frame_init_time=") != std::string::npos);
-
-    DestroyWindow(enabled_window);
-    guance_sdk_shutdown(enabled_handle);
 
     const auto disabled_cache = (cache_root / "disabled").string();
     guance_sdk_config disabled{};

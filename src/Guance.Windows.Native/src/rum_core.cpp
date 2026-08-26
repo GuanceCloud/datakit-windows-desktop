@@ -35,6 +35,9 @@ namespace {
 
 constexpr int64_t kReplaySegmentFlushMilliseconds = 5000;
 constexpr int64_t kReplayCoalesceMilliseconds = 200;
+// Ordinary active stream buffers are flushed on this process-crash recovery cadence.
+// Batch seal and normal shutdown still use FlushFileBuffers for disk durability.
+constexpr int64_t kActiveStreamFlushMilliseconds = 1000;
 constexpr const char* kWindowsReplaySource = "windows";
 constexpr const char* kWindowsSdkName = "df_windows_rum_sdk";
 constexpr const char* kWindowsSdkVersion = GUANCE_WINDOWS_NATIVE_SDK_VERSION;
@@ -870,10 +873,10 @@ RumCore::~RumCore() {
 }
 
 void RumCore::flush() {
-    run_upload_cycle(true);
+    (void)run_upload_cycle(true);
 }
 
-void RumCore::run_upload_cycle(bool force_seal) {
+std::optional<std::chrono::steady_clock::time_point> RumCore::run_upload_cycle(bool force_seal) {
     std::lock_guard upload_lock(upload_mutex_);
     {
         std::lock_guard lock(mutex_);
@@ -904,7 +907,12 @@ void RumCore::run_upload_cycle(bool force_seal) {
 
     int uploaded = 0;
     int probes = 0;
+    std::optional<std::chrono::steady_clock::time_point> next_upload_attempt;
     while (uploaded < config_.max_upload_batches_per_cycle && probes < static_cast<int>(schedule.size()) * 2) {
+        if (const auto retry_at = upload_request_budget_retry()) {
+            next_upload_attempt = retry_at;
+            break;
+        }
         const auto stream = schedule[upload_schedule_cursor_++ % schedule.size()];
         ++probes;
         const auto stream_index = stream == UploadStream::rum
@@ -942,8 +950,10 @@ void RumCore::run_upload_cycle(bool force_seal) {
             upload_bytes = static_cast<int64_t>(replay_body.size());
         }
 
-        if (!consume_upload_budget(upload_bytes)) {
+        const auto budget = consume_upload_budget(upload_bytes);
+        if (!budget.allowed) {
             store->abandon(batch.lease_id);
+            next_upload_attempt = budget.retry_at;
             break;
         }
 
@@ -982,27 +992,41 @@ void RumCore::run_upload_cycle(bool force_seal) {
         }
         if (result.retry_later) break;
     }
+    return next_upload_attempt;
 }
 
 void RumCore::upload_loop() {
+    auto next_periodic_cycle = std::chrono::steady_clock::now();
+    std::optional<std::chrono::steady_clock::time_point> budget_retry_at;
     std::unique_lock lock(upload_worker_mutex_);
     while (!upload_worker_stopping_) {
-        upload_worker_cv_.wait_for(
+        auto wake_at = next_periodic_cycle;
+        if (budget_retry_at && *budget_retry_at < wake_at) {
+            wake_at = *budget_retry_at;
+        }
+        upload_worker_cv_.wait_until(
             lock,
-            std::chrono::seconds(1),
+            wake_at,
             [this] { return upload_worker_stopping_ || upload_wake_requested_; });
         if (upload_worker_stopping_) {
             return;
         }
+        const auto now = std::chrono::steady_clock::now();
+        const bool wake_requested = upload_wake_requested_;
         upload_wake_requested_ = false;
+        if (wake_requested && budget_retry_at && now < *budget_retry_at && now < next_periodic_cycle) {
+            continue;
+        }
         lock.unlock();
         try {
-            run_upload_cycle(false);
+            budget_retry_at = run_upload_cycle(false);
         } catch (...) {
             if (config_.debug) {
                 std::cerr << "[Guance.RUM.Native] automatic upload cycle failed" << std::endl;
             }
+            budget_retry_at.reset();
         }
+        next_periodic_cycle = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         lock.lock();
     }
 }
@@ -1151,10 +1175,10 @@ bool RumCore::write_line(const char* line, std::size_t length) {
     }
     apply_modifiers(event);
     const auto modified_line = format_line_protocol(event);
-    const bool persisted = queue_->enqueue(modified_line);
-    if (!persisted) return false;
+    const auto outcome = queue_->enqueue(modified_line);
+    if (outcome.batch_became_ready) notify_upload_worker();
+    if (!outcome.accepted) return false;
     rum_events_enqueued_.fetch_add(1);
-    notify_upload_worker();
     if (config_.debug) {
         std::cout << "[Guance.RUM.Native.BrowserBridge] enqueued "
                   << *measurement
@@ -1442,25 +1466,39 @@ bool RumCore::close_current_action_locked(int64_t now_monotonic_ns) {
 }
 
 void RumCore::action_timeout_loop() {
+    auto next_cache_flush = std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(kActiveStreamFlushMilliseconds);
     std::unique_lock lock(mutex_);
     while (!action_timeout_stopping_) {
         const auto current = current_action_locked();
-        if (!current) {
-            action_timeout_cv_.wait(lock, [this] {
-                return action_timeout_stopping_ || !active_actions_.empty();
-            });
-            continue;
+        auto wake_at = next_cache_flush;
+        if (current) {
+            const auto elapsed = elapsed_since(current->started_monotonic_ns);
+            if (elapsed >= kActionMaxDurationNanoseconds) {
+                close_current_action_if_needed_locked(monotonic_time_nanoseconds(), false);
+                continue;
+            }
+            const auto action_deadline = std::chrono::steady_clock::now() +
+                std::chrono::nanoseconds(kActionMaxDurationNanoseconds - elapsed);
+            if (action_deadline < wake_at) wake_at = action_deadline;
         }
 
-        const auto elapsed = elapsed_since(current->started_monotonic_ns);
-        if (elapsed >= kActionMaxDurationNanoseconds) {
-            close_current_action_if_needed_locked(monotonic_time_nanoseconds(), false);
-            continue;
-        }
+        action_timeout_cv_.wait_until(lock, wake_at);
+        if (action_timeout_stopping_) return;
+        if (std::chrono::steady_clock::now() < next_cache_flush) continue;
 
-        action_timeout_cv_.wait_for(
-            lock,
-            std::chrono::nanoseconds(kActionMaxDurationNanoseconds - elapsed));
+        lock.unlock();
+        try {
+            queue_->flush_if_older(0);
+            log_queue_->flush_if_older(0);
+        } catch (...) {
+            if (config_.debug) {
+                std::cerr << "[Guance.RUM.Native] periodic cache stream flush failed" << std::endl;
+            }
+        }
+        next_cache_flush = std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(kActiveStreamFlushMilliseconds);
+        lock.lock();
     }
 }
 
@@ -1689,12 +1727,13 @@ bool RumCore::add_log(
     event.fields["status"] = normalized_status;
 
     apply_modifiers(event);
-    if (!log_queue_->enqueue(format_line_protocol(event))) {
+    const auto outcome = log_queue_->enqueue(format_line_protocol(event));
+    if (outcome.batch_became_ready) notify_upload_worker();
+    if (!outcome.accepted) {
         logs_dropped_.fetch_add(1);
         return false;
     }
     logs_enqueued_.fetch_add(1);
-    notify_upload_worker();
     return true;
 }
 
@@ -1796,12 +1835,13 @@ void RumCore::add_error(const char* stack, const char* message, const char* erro
         flush_replay_pending_locked();
         session_replay_sampled_ = true;
         session_replay_recording_ = true;
-        bool replay_queued = false;
+        bool replay_ready = false;
         for (const auto& segment : replay_error_buffer_) {
-            replay_queued = replay_queue_->enqueue(segment.content_type + "\n" + segment.body) || replay_queued;
+            const auto outcome = replay_queue_->enqueue(segment.content_type + "\n" + segment.body);
+            replay_ready = outcome.batch_became_ready || replay_ready;
         }
         replay_error_buffer_.clear();
-        if (replay_queued) {
+        if (replay_ready) {
             notify_upload_worker();
         }
         capture_session_replay_snapshot();
@@ -2320,7 +2360,8 @@ void RumCore::enqueue_replay_segment(std::string content_type, std::string body)
     }
 
     if (session_replay_sampled_) {
-        if (replay_queue_->enqueue(content_type + "\n" + body)) {
+        const auto outcome = replay_queue_->enqueue(content_type + "\n" + body);
+        if (outcome.batch_became_ready) {
             notify_upload_worker();
         }
         return;
@@ -2392,12 +2433,12 @@ bool RumCore::enqueue(RumEvent event) {
         return true;
     }
     apply_modifiers(event);
-    const bool persisted = queue_->enqueue(format_line_protocol(event));
-    if (persisted) {
+    const auto outcome = queue_->enqueue(format_line_protocol(event));
+    if (outcome.batch_became_ready) notify_upload_worker();
+    if (outcome.accepted) {
         rum_events_enqueued_.fetch_add(1);
-        notify_upload_worker();
     }
-    return persisted;
+    return outcome.accepted;
 }
 
 void RumCore::apply_modifiers(RumEvent& event) {
@@ -2405,8 +2446,7 @@ void RumCore::apply_modifiers(RumEvent& event) {
     apply_data_modifiers(event, modifier_privacy_config_, data_modifier_config_);
 }
 
-bool RumCore::consume_upload_budget(int64_t payload_bytes) {
-    const auto now = std::chrono::steady_clock::now();
+void RumCore::refill_upload_budget(std::chrono::steady_clock::time_point now) {
     const auto elapsed = std::chrono::duration<double>(now - upload_budget_updated_at_).count();
     upload_budget_updated_at_ = now;
 
@@ -2421,13 +2461,39 @@ bool RumCore::consume_upload_budget(int64_t payload_bytes) {
             request_capacity,
             upload_request_tokens_ + elapsed * config_.max_upload_requests_per_second);
     }
+}
 
+std::optional<std::chrono::steady_clock::time_point> RumCore::upload_request_budget_retry() {
+    if (config_.max_upload_requests_per_second <= 0) return std::nullopt;
+    const auto now = std::chrono::steady_clock::now();
+    refill_upload_budget(now);
+    if (upload_request_tokens_ >= 1.0) return std::nullopt;
+    const auto wait_seconds = (1.0 - upload_request_tokens_) / config_.max_upload_requests_per_second;
+    const auto wait_ms = std::max<int64_t>(1, static_cast<int64_t>(std::ceil(wait_seconds * 1000.0)));
+    return now + std::chrono::milliseconds(wait_ms);
+}
+
+RumCore::UploadBudgetDecision RumCore::consume_upload_budget(int64_t payload_bytes) {
+    const auto now = std::chrono::steady_clock::now();
+    refill_upload_budget(now);
+
+    double wait_seconds = 0.0;
     if (config_.max_upload_bytes_per_second > 0 &&
         upload_byte_tokens_ < static_cast<double>(payload_bytes)) {
-        return false;
+        wait_seconds = std::max(
+            wait_seconds,
+            (static_cast<double>(payload_bytes) - upload_byte_tokens_) /
+                static_cast<double>(config_.max_upload_bytes_per_second));
     }
     if (config_.max_upload_requests_per_second > 0 && upload_request_tokens_ < 1.0) {
-        return false;
+        wait_seconds = std::max(
+            wait_seconds,
+            (1.0 - upload_request_tokens_) / config_.max_upload_requests_per_second);
+    }
+
+    if (wait_seconds > 0.0) {
+        const auto wait_ms = std::max<int64_t>(1, static_cast<int64_t>(std::ceil(wait_seconds * 1000.0)));
+        return {false, now + std::chrono::milliseconds(wait_ms)};
     }
 
     if (config_.max_upload_bytes_per_second > 0) {
@@ -2436,7 +2502,7 @@ bool RumCore::consume_upload_budget(int64_t payload_bytes) {
     if (config_.max_upload_requests_per_second > 0) {
         upload_request_tokens_ -= 1.0;
     }
-    return true;
+    return {true, {}};
 }
 
 void RumCore::record_rum_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms) {

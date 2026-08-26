@@ -1,10 +1,16 @@
 #include "queue_store.h"
 
+#include <array>
 #include <cassert>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
+
+#if defined(_WIN32)
+#include <process.h>
+#endif
 
 using guance::rum::CacheQuota;
 using guance::rum::QueueStore;
@@ -20,14 +26,36 @@ std::filesystem::path unique_cache_directory() {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--write-flushed-active") {
+        const std::filesystem::path child_root(argv[2]);
+        auto child_quota = std::make_shared<CacheQuota>(child_root, 64 * 1024, 8);
+        auto* queue = new QueueStore(
+            child_root,
+            "crash-flushed",
+            QueueStreamKind::rum,
+            child_quota,
+            50,
+            4096,
+            3600);
+        const auto outcome = queue->enqueue("flushed-before-crash\n");
+        assert(outcome.accepted);
+        assert(!outcome.batch_became_ready);
+        assert(queue->flush_if_older(0));
+        std::_Exit(0);
+    }
+
     const auto root = unique_cache_directory();
     auto quota = std::make_shared<CacheQuota>(root, 64 * 1024, 8);
 
     {
         QueueStore queue(root, "rum", QueueStreamKind::rum, quota, 2, 4096, 3600);
-        assert(queue.enqueue("first\n"));
-        assert(queue.enqueue("second\n"));
+        const auto first = queue.enqueue("first\n");
+        assert(first.accepted);
+        assert(!first.batch_became_ready);
+        const auto second = queue.enqueue("second\n");
+        assert(second.accepted);
+        assert(second.batch_became_ready);
 
         auto first_lease = queue.acquire();
         assert(first_lease);
@@ -45,7 +73,12 @@ int main() {
 
     {
         QueueStore queue(root, "timed", QueueStreamKind::rum, quota, 50, 4096, 3600);
-        assert(queue.enqueue("timed-seal\n"));
+        const auto outcome = queue.enqueue("timed-seal\n");
+        assert(outcome.accepted);
+        assert(!outcome.batch_became_ready);
+        assert(!queue.flush_if_older(60'000));
+        assert(queue.flush_if_older(0));
+        assert(!queue.flush_if_older(0));
         assert(!queue.acquire());
         assert(!queue.seal_if_older(60'000));
         assert(queue.seal_if_older(0));
@@ -53,6 +86,87 @@ int main() {
         assert(lease);
         assert(lease.lines.front() == "timed-seal\n");
         queue.complete(lease.lease_id);
+    }
+
+    {
+        QueueStore queue(root, "wake-count", QueueStreamKind::rum, quota, 50, 4096, 3600);
+        for (int index = 0; index < 49; ++index) {
+            const auto outcome = queue.enqueue("event-" + std::to_string(index) + "\n");
+            assert(outcome.accepted);
+            assert(!outcome.batch_became_ready);
+        }
+        const auto ready = queue.enqueue("event-49\n");
+        assert(ready.accepted);
+        assert(ready.batch_became_ready);
+        const auto lease = queue.acquire();
+        assert(lease);
+        queue.complete(lease.lease_id);
+    }
+
+    {
+        QueueStore queue(root, "size-seal", QueueStreamKind::rum, quota, 50, 9, 3600);
+        const auto first = queue.enqueue("first\n");
+        assert(first.accepted);
+        assert(!first.batch_became_ready);
+        const auto second = queue.enqueue("two\n");
+        assert(second.accepted);
+        assert(second.batch_became_ready);
+        auto first_batch = queue.acquire();
+        assert(first_batch);
+        assert(first_batch.lines.size() == 1);
+        assert(first_batch.lines.front() == "first\n");
+        queue.complete(first_batch.lease_id);
+        assert(queue.seal());
+        const auto second_batch = queue.acquire();
+        assert(second_batch);
+        assert(second_batch.lines.size() == 1);
+        assert(second_batch.lines.front() == "two\n");
+        queue.complete(second_batch.lease_id);
+    }
+
+    {
+#if defined(_WIN32)
+        const auto executable = std::filesystem::absolute(argv[0]).wstring();
+        const auto child_root = root.wstring();
+        const auto child_exit_code = _wspawnl(
+            _P_WAIT,
+            executable.c_str(),
+            executable.c_str(),
+            L"--write-flushed-active",
+            child_root.c_str(),
+            static_cast<const wchar_t*>(nullptr));
+#else
+        const auto executable = std::filesystem::absolute(argv[0]).string();
+        const auto command = "\"" + executable + "\" --write-flushed-active \"" + root.string() + "\"";
+        const auto child_exit_code = std::system(command.c_str());
+#endif
+        assert(child_exit_code == 0);
+        QueueStore recovered(root, "crash-flushed", QueueStreamKind::rum, quota, 50, 4096, 3600);
+        const auto lease = recovered.acquire();
+        assert(lease);
+        assert(lease.lines.size() == 1);
+        assert(lease.lines.front() == "flushed-before-crash\n");
+        recovered.complete(lease.lease_id);
+    }
+
+    {
+        const auto active = root / "partial-line" / "active";
+        std::error_code ec;
+        std::filesystem::create_directories(active, ec);
+        assert(!ec);
+        std::ofstream file(active / "interrupted.tmp", std::ios::binary | std::ios::trunc);
+        const std::array<char, 256> incomplete_header{};
+        file.write(incomplete_header.data(), static_cast<std::streamsize>(incomplete_header.size()));
+        file << "complete\npartial";
+        file.close();
+        assert(file);
+
+        QueueStore recovered(root, "partial-line", QueueStreamKind::rum, quota, 50, 4096, 3600);
+        const auto lease = recovered.acquire();
+        assert(lease);
+        assert(lease.lines.size() == 1);
+        assert(lease.lines.front() == "complete\n");
+        recovered.complete(lease.lease_id);
     }
 
     {
