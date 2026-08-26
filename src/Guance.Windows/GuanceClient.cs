@@ -50,6 +50,7 @@ public sealed class GuanceClient : IAsyncDisposable
     private readonly SessionManager session;
     private readonly string anonymousUserId;
     private readonly RumPlatformInfo platformInfo;
+    private readonly INetworkStateProvider networkState;
     private readonly WebViewInstrumentationManager webViewInstrumentation;
     private readonly ApplicationLaunchTracker applicationLaunch;
     private readonly ConcurrentDictionary<string, ActiveResource> resources = new(StringComparer.Ordinal);
@@ -134,7 +135,8 @@ public sealed class GuanceClient : IAsyncDisposable
         IApplicationLaunchClock? applicationLaunchClock = null,
         ILogQueue? logQueue = null,
         ILogTransport? logTransport = null,
-        ActionTrackingTiming? actionTiming = null)
+        ActionTrackingTiming? actionTiming = null,
+        INetworkStateProvider? networkState = null)
     {
         config.Validate();
         this.config = config;
@@ -148,6 +150,7 @@ public sealed class GuanceClient : IAsyncDisposable
         var anonymousIdentity = AnonymousUserIdStore.LoadOrCreate(config);
         anonymousUserId = anonymousIdentity.Value;
         platformInfo = RumPlatformInfo.Capture();
+        this.networkState = networkState ?? ProcessNetworkState.Shared;
         webViewInstrumentation = new WebViewInstrumentationManager(this);
         applicationLaunch = new ApplicationLaunchTracker(TrackApplicationLaunch, applicationLaunchClock);
         sessionReplay = new SessionReplayManager(config, sessionReplayQueue, sessionReplayPrivacy);
@@ -1069,7 +1072,7 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithTag(RumConstants.Arch, platformInfo.Architecture)
             .WithTag(RumConstants.ScreenSize, platformInfo.ScreenSize)
             .WithTag(RumConstants.Locale, platformInfo.Locale)
-            .WithTag(RumConstants.NetworkType, RumPlatformInfo.GetNetworkType())
+            .WithTag(RumConstants.NetworkType, networkState.CurrentNetworkType)
             .WithTag(RumConstants.SessionId, session.SessionId)
             .WithTag(RumConstants.SessionType, "user")
             .WithTag(RumConstants.IsSignIn, user is null ? "F" : "T")
@@ -1129,7 +1132,7 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithTag(RumConstants.Arch, platformInfo.Architecture)
             .WithTag(RumConstants.ScreenSize, platformInfo.ScreenSize)
             .WithTag(RumConstants.Locale, platformInfo.Locale)
-            .WithTag(RumConstants.NetworkType, RumPlatformInfo.GetNetworkType())
+            .WithTag(RumConstants.NetworkType, networkState.CurrentNetworkType)
             .WithTag(RumConstants.IsSignIn, user is null ? "F" : "T")
             .WithTag(
                 RumConstants.UserId,
