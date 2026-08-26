@@ -1,10 +1,12 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -27,6 +29,15 @@ struct QueuedBatch {
     }
 };
 
+struct EnqueueOutcome {
+    bool accepted = false;
+    bool batch_became_ready = false;
+
+    explicit operator bool() const noexcept {
+        return accepted;
+    }
+};
+
 class CacheQuota {
 public:
     CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files);
@@ -41,6 +52,7 @@ public:
     void trim();
     int64_t allocated_bytes() const;
     int file_count() const;
+    int64_t allocation_for_length(int64_t length) const;
 
 private:
     int64_t estimate_allocation(int64_t length) const;
@@ -70,7 +82,8 @@ public:
         bool single_item_batch = false);
     ~QueueStore();
 
-    bool enqueue(const std::string& line);
+    EnqueueOutcome enqueue(const std::string& line);
+    bool flush_if_older(int64_t maximum_age_ms);
     bool seal();
     bool seal_if_older(int64_t maximum_age_ms);
     QueuedBatch acquire();
@@ -81,11 +94,13 @@ public:
 private:
     bool create_active_locked(const std::string& first_line);
     bool append_active_locked(const std::string& line);
+    bool flush_active_locked();
     bool seal_locked();
     bool write_single_batch_locked(const std::string& payload);
     void recover_locked();
     void recover_sending_locked();
     void recover_active_locked();
+    void recover_ready_locked();
     bool recover_line_batch_locked(const std::filesystem::path& path);
     QueuedBatch read_batch_locked(const std::filesystem::path& path) const;
     void delete_locked(const std::filesystem::path& path);
@@ -108,7 +123,10 @@ private:
     int active_record_count_ = 0;
     int64_t active_payload_bytes_ = 0;
     int64_t active_created_ms_ = 0;
+    int64_t active_reserved_bytes_ = 0;
     uint32_t active_checksum_ = 0;
+    std::chrono::steady_clock::time_point active_unflushed_since_{};
+    std::set<std::filesystem::path> ready_paths_;
     std::mutex mutex_;
 };
 

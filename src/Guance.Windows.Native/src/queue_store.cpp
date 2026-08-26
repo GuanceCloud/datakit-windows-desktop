@@ -242,6 +242,10 @@ int CacheQuota::file_count() const {
     return static_cast<int>(allocations_.size());
 }
 
+int64_t CacheQuota::allocation_for_length(int64_t length) const {
+    return estimate_allocation(length);
+}
+
 int64_t CacheQuota::estimate_allocation(int64_t length) const {
     return length <= 0
         ? 0
@@ -340,23 +344,39 @@ QueueStore::~QueueStore() {
     seal_locked();
 }
 
-bool QueueStore::enqueue(const std::string& line) {
-    if (line.empty() || static_cast<int64_t>(line.size()) > max_batch_bytes_) return false;
+EnqueueOutcome QueueStore::enqueue(const std::string& line) {
+    if (line.empty() || static_cast<int64_t>(line.size()) > max_batch_bytes_) return {};
     std::lock_guard lock(mutex_);
-    if (single_item_batch_) return write_single_batch_locked(line);
+    if (single_item_batch_) {
+        const bool stored = write_single_batch_locked(line);
+        return {stored, stored};
+    }
 
+    bool batch_became_ready = false;
     if (active_record_count_ > 0 &&
         (active_record_count_ >= max_batch_items_ || active_payload_bytes_ + static_cast<int64_t>(line.size()) > max_batch_bytes_)) {
-        seal_locked();
+        batch_became_ready = seal_locked();
     }
     const bool stored = active_stream_.is_open()
         ? append_active_locked(line)
         : create_active_locked(line);
-    if (!stored) return false;
+    if (!stored) return {false, batch_became_ready};
     if (active_record_count_ >= max_batch_items_ || active_payload_bytes_ >= max_batch_bytes_) {
-        seal_locked();
+        batch_became_ready = seal_locked() || batch_became_ready;
     }
-    return true;
+    return {true, batch_became_ready};
+}
+
+bool QueueStore::flush_if_older(int64_t maximum_age_ms) {
+    std::lock_guard lock(mutex_);
+    if (!active_stream_.is_open() || active_unflushed_since_ == std::chrono::steady_clock::time_point{}) {
+        return false;
+    }
+    if (maximum_age_ms > 0 &&
+        std::chrono::steady_clock::now() - active_unflushed_since_ < std::chrono::milliseconds(maximum_age_ms)) {
+        return false;
+    }
+    return flush_active_locked();
 }
 
 bool QueueStore::seal() {
@@ -376,13 +396,10 @@ bool QueueStore::seal_if_older(int64_t maximum_age_ms) {
 
 QueuedBatch QueueStore::acquire() {
     std::lock_guard lock(mutex_);
-    std::vector<std::filesystem::path> files;
     std::error_code ec;
-    for (const auto& entry : std::filesystem::directory_iterator(ready_directory_, ec)) {
-        if (!ec && entry.is_regular_file() && entry.path().extension() == ".batch") files.push_back(entry.path());
-    }
-    std::sort(files.begin(), files.end());
-    for (const auto& source : files) {
+    while (!ready_paths_.empty()) {
+        const auto source = *ready_paths_.begin();
+        ready_paths_.erase(ready_paths_.begin());
         const auto modified = std::filesystem::last_write_time(source, ec);
         if (!ec && std::filesystem::file_time_type::clock::now() - modified >
                 std::chrono::seconds(max_cache_age_seconds_)) {
@@ -418,7 +435,10 @@ void QueueStore::abandon(const std::string& lease_id) {
     if (std::filesystem::exists(destination)) destination = unique_path(ready_directory_, ".batch");
     std::error_code ec;
     std::filesystem::rename(source, destination, ec);
-    if (!ec) quota_->move(source, destination);
+    if (!ec) {
+        quota_->move(source, destination);
+        ready_paths_.insert(destination);
+    }
 }
 
 void QueueStore::set_discard_new(bool discard_new) {
@@ -440,6 +460,7 @@ bool QueueStore::create_active_locked(const std::string& first_line) {
         reset_active_locked();
         return false;
     }
+    active_reserved_bytes_ = quota_->allocation_for_length(projected);
     const auto header = make_header(stream_kind_, active_created_ms_, 0, 0, 0);
     active_stream_.write(header.data(), static_cast<std::streamsize>(header.size()));
     active_checksum_ = 0xFFFFFFFFU;
@@ -449,10 +470,11 @@ bool QueueStore::create_active_locked(const std::string& first_line) {
 bool QueueStore::append_active_locked(const std::string& line) {
     const auto previous = static_cast<int64_t>(kHeaderSize) + active_payload_bytes_;
     const auto projected = previous + static_cast<int64_t>(line.size());
-    if (!quota_->reserve(active_path_, projected, stream_kind_, discard_new_)) return false;
-    active_stream_.seekp(0, std::ios::end);
+    if (projected > active_reserved_bytes_) {
+        if (!quota_->reserve(active_path_, projected, stream_kind_, discard_new_)) return false;
+        active_reserved_bytes_ = quota_->allocation_for_length(projected);
+    }
     active_stream_.write(line.data(), static_cast<std::streamsize>(line.size()));
-    active_stream_.flush();
     if (!active_stream_) {
         active_stream_.clear();
         active_stream_.close();
@@ -460,9 +482,15 @@ bool QueueStore::append_active_locked(const std::string& line) {
         std::filesystem::resize_file(active_path_, previous, resize_error);
         if (!resize_error) {
             active_stream_.open(active_path_, std::ios::binary | std::ios::in | std::ios::out);
+            if (active_stream_) active_stream_.seekp(0, std::ios::end);
         }
         quota_->reserve(active_path_, previous, stream_kind_, true);
+        active_reserved_bytes_ = quota_->allocation_for_length(previous);
+        active_unflushed_since_ = {};
         return false;
+    }
+    if (active_unflushed_since_ == std::chrono::steady_clock::time_point{}) {
+        active_unflushed_since_ = std::chrono::steady_clock::now();
     }
     active_record_count_++;
     active_payload_bytes_ += static_cast<int64_t>(line.size());
@@ -470,8 +498,22 @@ bool QueueStore::append_active_locked(const std::string& line) {
     return true;
 }
 
+bool QueueStore::flush_active_locked() {
+    if (!active_stream_.is_open()) return false;
+    active_stream_.flush();
+    if (!active_stream_) {
+        active_stream_.clear();
+        active_stream_.close();
+        reset_active_locked();
+        return false;
+    }
+    active_unflushed_since_ = {};
+    return true;
+}
+
 bool QueueStore::seal_locked() {
     if (!active_stream_.is_open() || active_record_count_ <= 0) return false;
+    if (!flush_active_locked()) return false;
     const auto source = active_path_;
     const auto destination = ready_directory_ / (source.stem().string() + ".batch");
     const auto header = make_header(
@@ -490,7 +532,10 @@ bool QueueStore::seal_locked() {
     }
     std::error_code ec;
     std::filesystem::rename(source, destination, ec);
-    if (!ec) quota_->move(source, destination);
+    if (!ec) {
+        quota_->move(source, destination);
+        ready_paths_.insert(destination);
+    }
     reset_active_locked();
     return !ec;
 }
@@ -518,12 +563,14 @@ bool QueueStore::write_single_batch_locked(const std::string& payload) {
         return false;
     }
     quota_->move(temporary, destination);
+    ready_paths_.insert(destination);
     return true;
 }
 
 void QueueStore::recover_locked() {
     recover_sending_locked();
     recover_active_locked();
+    recover_ready_locked();
 }
 
 void QueueStore::recover_sending_locked() {
@@ -534,6 +581,17 @@ void QueueStore::recover_sending_locked() {
         if (std::filesystem::exists(destination)) destination = unique_path(ready_directory_, ".batch");
         std::filesystem::rename(entry.path(), destination, ec);
         if (!ec) quota_->move(entry.path(), destination);
+        ec.clear();
+    }
+}
+
+void QueueStore::recover_ready_locked() {
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(ready_directory_, ec)) {
+        if (ec) break;
+        if (entry.is_regular_file(ec) && !ec && entry.path().extension() == ".batch") {
+            ready_paths_.insert(entry.path());
+        }
         ec.clear();
     }
 }
@@ -619,6 +677,7 @@ QueuedBatch QueueStore::read_batch_locked(const std::filesystem::path& path) con
 }
 
 void QueueStore::delete_locked(const std::filesystem::path& path) {
+    ready_paths_.erase(path);
     std::error_code ec;
     std::filesystem::remove(path, ec);
     if (!std::filesystem::exists(path, ec)) quota_->release(path);
@@ -642,7 +701,9 @@ void QueueStore::reset_active_locked() {
     active_record_count_ = 0;
     active_payload_bytes_ = 0;
     active_created_ms_ = 0;
+    active_reserved_bytes_ = 0;
     active_checksum_ = 0;
+    active_unflushed_since_ = {};
 }
 
 std::string default_queue_path() {
