@@ -46,6 +46,7 @@ endif()
 
 add_library(guance_windows_native
     src/anonymous_user_id.cpp
+    src/async_persistence.cpp
     src/application_launch_monitor.cpp
     src/application_launch_state.cpp
     src/data_modifier.cpp
@@ -229,6 +230,15 @@ if(BUILD_TESTING)
     guance_enable_assertions(native_batch_queue_smoke)
     add_test(NAME native_batch_queue_smoke COMMAND native_batch_queue_smoke)
 
+    add_executable(native_async_persistence_smoke
+        tests/native_async_persistence_smoke.cpp
+        src/async_persistence.cpp
+        src/queue_store.cpp)
+    target_include_directories(native_async_persistence_smoke PRIVATE include src)
+    target_compile_features(native_async_persistence_smoke PRIVATE cxx_std_17)
+    guance_enable_assertions(native_async_persistence_smoke)
+    add_test(NAME native_async_persistence_smoke COMMAND native_async_persistence_smoke)
+
     list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS
         native_anonymous_user_id_smoke
         native_application_launch_state_smoke
@@ -237,7 +247,8 @@ if(BUILD_TESTING)
         native_monitoring_state_smoke
         native_resource_collection_state_smoke
         native_trace_context_smoke
-        native_batch_queue_smoke)
+        native_batch_queue_smoke
+        native_async_persistence_smoke)
 
     if(WIN32)
         add_executable(

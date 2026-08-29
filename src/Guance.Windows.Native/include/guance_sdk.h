@@ -32,9 +32,9 @@ typedef struct guance_sdk_config {
     double session_replay_sample_rate; /**< Replay sampling rate for normal sessions. */
     double session_replay_on_error_sample_rate; /**< Additional Replay error-session sampling rate. */
     int debug; /**< Non-zero to enable SDK diagnostic output. */
-    const char* cache_path; /**< Optional persistent queue directory. Ordinary accepted RUM/log
-                                records are stream-buffered on a one-second flush cadence; shutdown
-                                seals them durably. */
+    const char* cache_path; /**< Optional persistent queue directory. Ordinary RUM/log records first
+                                enter a bounded in-memory ingress; a dedicated worker persists them
+                                on a one-second flush cadence, and shutdown seals them durably. */
     int64_t max_cache_bytes; /**< Shared telemetry cache byte limit. */
     int max_cache_files; /**< Shared telemetry cache file-count limit. */
     int64_t max_cache_age_seconds; /**< Maximum queued batch age in seconds. */
@@ -422,7 +422,8 @@ GUANCE_WINDOWS_NATIVE_EXPORT void guance_sdk_shutdown(guance_sdk_handle handle);
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_sdk_flush(guance_sdk_handle handle);
 /** Copies current RUM, Replay, cache, and upload counters into diagnostics. Returns non-zero on success. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_get_diagnostics(guance_sdk_handle handle, guance_sdk_diagnostics* diagnostics);
-/** Enqueues one complete line-protocol record. Returns non-zero when accepted. */
+/** Enqueues one complete line-protocol record. Non-zero means accepted into bounded memory;
+ *  guance_sdk_flush or shutdown provides the persistence barrier. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_write_line(guance_sdk_handle handle, const char* line, size_t length);
 /**
  * Writes one validated Electron Native Bridge message to an existing SDK handle.
@@ -496,14 +497,16 @@ GUANCE_WINDOWS_NATIVE_EXPORT int guance_trace_create_context(
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_configure(
     guance_sdk_handle handle,
     const guance_log_config* config);
-/** Adds one custom log. Strings are copied before return; non-zero means accepted. */
+/** Adds one custom log. Strings are copied before return; non-zero means accepted into bounded
+ *  memory. guance_sdk_flush or shutdown provides the persistence barrier. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_add(
     guance_sdk_handle handle,
     const char* content,
     const char* status,
     const guance_log_property* properties,
     uint32_t property_count);
-/** Adds a batch of custom logs. Entry strings are copied before return; returns the accepted count. */
+/** Adds a batch of custom logs. Entry strings are copied before return; returns the count accepted
+ *  into bounded memory. guance_sdk_flush or shutdown provides the persistence barrier. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_add_batch(
     guance_sdk_handle handle,
     const guance_log_entry* entries,

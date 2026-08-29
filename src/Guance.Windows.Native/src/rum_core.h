@@ -1,6 +1,7 @@
 #pragma once
 
 #include "guance_sdk.h"
+#include "async_persistence.h"
 #include "crash_envelope.h"
 #include "data_modifier.h"
 #include "hang_state_machine.h"
@@ -263,6 +264,7 @@ private:
     void upload_loop();
     void notify_upload_worker();
     void stop_upload_worker();
+    void stop_persistence_worker();
     void record_rum_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
     void record_replay_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
     void record_log_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
@@ -285,6 +287,7 @@ private:
     std::unique_ptr<QueueStore> queue_;
     std::unique_ptr<QueueStore> replay_queue_;
     std::unique_ptr<QueueStore> log_queue_;
+    std::unique_ptr<AsyncPersistence> persistence_;
     std::shared_ptr<CacheQuota> cache_quota_;
     std::unique_ptr<NativeMonitoring> native_monitoring_;
     std::unique_ptr<ApplicationLaunchMonitor> application_launch_monitor_;
@@ -327,6 +330,7 @@ private:
     int64_t replay_pending_end_ms_ = 0;
     std::size_t replay_pending_bytes_ = 0;
     std::atomic<int64_t> rum_events_enqueued_{0};
+    std::atomic<int64_t> rum_persistence_failure_count_{0};
     std::atomic<int64_t> rum_upload_success_count_{0};
     std::atomic<int64_t> rum_upload_retry_count_{0};
     std::atomic<int64_t> rum_upload_terminal_failure_count_{0};

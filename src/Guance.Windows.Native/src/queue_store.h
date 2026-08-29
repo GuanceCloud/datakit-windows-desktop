@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -32,6 +33,7 @@ struct QueuedBatch {
 struct EnqueueOutcome {
     bool accepted = false;
     bool batch_became_ready = false;
+    bool persistence_failed = false;
 
     explicit operator bool() const noexcept {
         return accepted;
@@ -70,6 +72,8 @@ private:
 
 class QueueStore {
 public:
+    using DurabilityFlush = std::function<bool(const std::filesystem::path&)>;
+
     QueueStore(
         std::filesystem::path cache_root,
         std::string stream_name,
@@ -79,7 +83,8 @@ public:
         int64_t max_batch_bytes,
         int64_t max_cache_age_seconds,
         bool discard_new = false,
-        bool single_item_batch = false);
+        bool single_item_batch = false,
+        DurabilityFlush durability_flush = {});
     ~QueueStore();
 
     EnqueueOutcome enqueue(const std::string& line);
@@ -115,6 +120,7 @@ private:
     int64_t max_cache_age_seconds_ = 7LL * 24 * 60 * 60;
     bool discard_new_ = false;
     bool single_item_batch_ = false;
+    DurabilityFlush durability_flush_;
     std::filesystem::path active_directory_;
     std::filesystem::path ready_directory_;
     std::filesystem::path sending_directory_;

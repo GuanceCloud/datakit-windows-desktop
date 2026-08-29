@@ -319,14 +319,16 @@ QueueStore::QueueStore(
     int64_t max_batch_bytes,
     int64_t max_cache_age_seconds,
     bool discard_new,
-    bool single_item_batch)
+    bool single_item_batch,
+    DurabilityFlush durability_flush)
     : stream_kind_(stream_kind),
       quota_(std::move(quota)),
       max_batch_items_(max_batch_items > 0 ? max_batch_items : 50),
       max_batch_bytes_(max_batch_bytes > 0 ? max_batch_bytes : 512LL * 1024),
       max_cache_age_seconds_(max_cache_age_seconds > 0 ? max_cache_age_seconds : 7LL * 24 * 60 * 60),
       discard_new_(discard_new),
-      single_item_batch_(single_item_batch) {
+      single_item_batch_(single_item_batch),
+      durability_flush_(durability_flush ? std::move(durability_flush) : flush_file_to_disk) {
     const auto stream_root = std::move(cache_root) / std::move(stream_name);
     active_directory_ = stream_root / "active";
     ready_directory_ = stream_root / "ready";
@@ -353,18 +355,22 @@ EnqueueOutcome QueueStore::enqueue(const std::string& line) {
     }
 
     bool batch_became_ready = false;
+    bool persistence_failed = false;
     if (active_record_count_ > 0 &&
         (active_record_count_ >= max_batch_items_ || active_payload_bytes_ + static_cast<int64_t>(line.size()) > max_batch_bytes_)) {
         batch_became_ready = seal_locked();
+        persistence_failed = !batch_became_ready;
     }
     const bool stored = active_stream_.is_open()
         ? append_active_locked(line)
         : create_active_locked(line);
-    if (!stored) return {false, batch_became_ready};
+    if (!stored) return {false, batch_became_ready, persistence_failed};
     if (active_record_count_ >= max_batch_items_ || active_payload_bytes_ >= max_batch_bytes_) {
-        batch_became_ready = seal_locked() || batch_became_ready;
+        const bool sealed = seal_locked();
+        batch_became_ready = sealed || batch_became_ready;
+        persistence_failed = !sealed || persistence_failed;
     }
-    return {true, batch_became_ready};
+    return {true, batch_became_ready, persistence_failed};
 }
 
 bool QueueStore::flush_if_older(int64_t maximum_age_ms) {
@@ -526,7 +532,7 @@ bool QueueStore::seal_locked() {
     active_stream_.write(header.data(), static_cast<std::streamsize>(header.size()));
     active_stream_.flush();
     active_stream_.close();
-    if (!flush_file_to_disk(source)) {
+    if (!durability_flush_(source)) {
         reset_active_locked();
         return false;
     }
@@ -552,7 +558,7 @@ bool QueueStore::write_single_batch_locked(const std::string& payload) {
     output.write(payload.data(), static_cast<std::streamsize>(payload.size()));
     output.flush();
     output.close();
-    if (!output || !flush_file_to_disk(temporary)) {
+    if (!output || !durability_flush_(temporary)) {
         delete_locked(temporary);
         return false;
     }
@@ -633,7 +639,7 @@ bool QueueStore::recover_line_batch_locked(const std::filesystem::path& path) {
     output.write(header.data(), static_cast<std::streamsize>(header.size()));
     output.write(payload.data(), static_cast<std::streamsize>(payload.size()));
     output.close();
-    if (!output || !flush_file_to_disk(path)) return false;
+    if (!output || !durability_flush_(path)) return false;
     quota_->reserve(path, static_cast<int64_t>(kHeaderSize + payload.size()), stream_kind_, discard_new_);
     const auto destination = ready_directory_ / (path.stem().string() + ".batch");
     std::error_code ec;

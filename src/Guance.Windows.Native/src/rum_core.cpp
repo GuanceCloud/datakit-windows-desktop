@@ -49,6 +49,23 @@ constexpr int64_t kReplayEnvelopeAllowanceBytes = 64LL * 1024;
 constexpr int64_t kActionFrequentProtectionNanoseconds = 100'000'000;
 constexpr int64_t kActionMaxDurationNanoseconds = 5'000'000'000;
 
+std::size_t scaled_ingress_limit(std::size_t configured, std::size_t minimum) {
+    constexpr std::size_t multiplier = 8;
+    if (configured > std::numeric_limits<std::size_t>::max() / multiplier) {
+        return std::numeric_limits<std::size_t>::max();
+    }
+    return std::max(minimum, configured * multiplier);
+}
+
+AsyncIngressLimits ingress_limits(const Config& config) {
+    const auto records = static_cast<std::size_t>(config.max_batch_items);
+    const auto bytes = static_cast<std::size_t>(config.max_batch_bytes);
+    return {
+        scaled_ingress_limit(records, 256),
+        scaled_ingress_limit(bytes, 1024 * 1024),
+        bytes};
+}
+
 std::optional<std::string> bridge_measurement(const char* line, std::size_t length) {
     if (line == nullptr ||
         length < 4 ||
@@ -814,6 +831,26 @@ RumCore::RumCore(Config config)
         config_.max_batch_bytes,
         config_.max_cache_age_seconds,
         true);
+    const auto limits = ingress_limits(config_);
+    persistence_ = std::make_unique<AsyncPersistence>(
+        *queue_,
+        *log_queue_,
+        limits,
+        limits,
+        kActiveStreamFlushMilliseconds,
+        config_.flush_interval_ms,
+        [this] { notify_upload_worker(); },
+        [this](AsyncQueueStream stream, std::size_t count) {
+            if (stream == AsyncQueueStream::log) {
+                logs_dropped_.fetch_add(static_cast<int64_t>(count));
+                return;
+            }
+            rum_persistence_failure_count_.fetch_add(static_cast<int64_t>(count));
+            if (config_.debug) {
+                std::cerr << "[Guance.RUM.Native.Persistence] failed to persist "
+                          << count << " accepted RUM record(s)" << std::endl;
+            }
+        });
     cache_quota_->trim();
     upload_byte_tokens_ = static_cast<double>(config_.upload_burst_bytes);
     upload_request_tokens_ = std::max(1.0, config_.max_upload_requests_per_second);
@@ -854,6 +891,7 @@ RumCore::RumCore(Config config)
         if (upload_worker_thread_.joinable()) {
             upload_worker_thread_.join();
         }
+        stop_persistence_worker();
         throw;
     }
 }
@@ -870,6 +908,7 @@ RumCore::~RumCore() {
         action_timeout_thread_.join();
     }
     disable_native_monitoring();
+    stop_persistence_worker();
 }
 
 void RumCore::flush() {
@@ -886,13 +925,7 @@ std::optional<std::chrono::steady_clock::time_point> RumCore::run_upload_cycle(b
             flush_replay_pending_locked();
         }
     }
-    if (force_seal) {
-        queue_->seal();
-        log_queue_->seal();
-    } else {
-        queue_->seal_if_older(config_.flush_interval_ms);
-        log_queue_->seal_if_older(config_.flush_interval_ms);
-    }
+    if (force_seal && persistence_) persistence_->flush();
 
     enum class UploadStream { rum, log, replay };
     static constexpr std::array<UploadStream, 7> schedule{
@@ -1053,6 +1086,10 @@ void RumCore::stop_upload_worker() {
     }
 }
 
+void RumCore::stop_persistence_worker() {
+    if (persistence_) persistence_->stop();
+}
+
 void RumCore::shutdown() {
     disable_automatic_app_launch();
     disable_native_monitoring();
@@ -1060,12 +1097,17 @@ void RumCore::shutdown() {
     {
         std::lock_guard lock(mutex_);
         close_current_action_locked(monotonic_time_nanoseconds());
+        action_timeout_stopping_ = true;
     }
     action_timeout_cv_.notify_all();
+    if (action_timeout_thread_.joinable()) {
+        action_timeout_thread_.join();
+    }
     if (config_.debug) {
         std::cout << "[Guance.RUM.Native] shutdown stopping active view" << std::endl;
     }
     stop_view();
+    if (persistence_) persistence_->stop_accepting();
     if (config_.debug) {
         std::cout << "[Guance.RUM.Native] shutdown flushing queues" << std::endl;
     }
@@ -1073,6 +1115,7 @@ void RumCore::shutdown() {
     if (config_.debug) {
         std::cout << "[Guance.RUM.Native] shutdown flush completed" << std::endl;
     }
+    stop_persistence_worker();
 }
 
 bool RumCore::enable_native_monitoring(const guance_sdk_native_monitoring_config& config) {
@@ -1175,8 +1218,7 @@ bool RumCore::write_line(const char* line, std::size_t length) {
     }
     apply_modifiers(event);
     const auto modified_line = format_line_protocol(event);
-    const auto outcome = queue_->enqueue(modified_line);
-    if (outcome.batch_became_ready) notify_upload_worker();
+    const auto outcome = persistence_->enqueue(AsyncQueueStream::rum, modified_line);
     if (!outcome.accepted) return false;
     rum_events_enqueued_.fetch_add(1);
     if (config_.debug) {
@@ -1466,12 +1508,9 @@ bool RumCore::close_current_action_locked(int64_t now_monotonic_ns) {
 }
 
 void RumCore::action_timeout_loop() {
-    auto next_cache_flush = std::chrono::steady_clock::now() +
-        std::chrono::milliseconds(kActiveStreamFlushMilliseconds);
     std::unique_lock lock(mutex_);
     while (!action_timeout_stopping_) {
         const auto current = current_action_locked();
-        auto wake_at = next_cache_flush;
         if (current) {
             const auto elapsed = elapsed_since(current->started_monotonic_ns);
             if (elapsed >= kActionMaxDurationNanoseconds) {
@@ -1480,25 +1519,10 @@ void RumCore::action_timeout_loop() {
             }
             const auto action_deadline = std::chrono::steady_clock::now() +
                 std::chrono::nanoseconds(kActionMaxDurationNanoseconds - elapsed);
-            if (action_deadline < wake_at) wake_at = action_deadline;
+            action_timeout_cv_.wait_until(lock, action_deadline);
+        } else {
+            action_timeout_cv_.wait(lock);
         }
-
-        action_timeout_cv_.wait_until(lock, wake_at);
-        if (action_timeout_stopping_) return;
-        if (std::chrono::steady_clock::now() < next_cache_flush) continue;
-
-        lock.unlock();
-        try {
-            queue_->flush_if_older(0);
-            log_queue_->flush_if_older(0);
-        } catch (...) {
-            if (config_.debug) {
-                std::cerr << "[Guance.RUM.Native] periodic cache stream flush failed" << std::endl;
-            }
-        }
-        next_cache_flush = std::chrono::steady_clock::now() +
-            std::chrono::milliseconds(kActiveStreamFlushMilliseconds);
-        lock.lock();
     }
 }
 
@@ -1659,6 +1683,7 @@ bool RumCore::configure_logging(const guance_log_config& config) {
     std::lock_guard lock(log_mutex_);
     log_config_ = std::move(parsed);
     log_queue_->set_discard_new(log_config_.discard_strategy == GUANCE_LOG_DISCARD_NEW);
+    persistence_->set_log_discard_new(log_config_.discard_strategy == GUANCE_LOG_DISCARD_NEW);
     return true;
 }
 
@@ -1727,8 +1752,9 @@ bool RumCore::add_log(
     event.fields["status"] = normalized_status;
 
     apply_modifiers(event);
-    const auto outcome = log_queue_->enqueue(format_line_protocol(event));
-    if (outcome.batch_became_ready) notify_upload_worker();
+    const auto outcome = persistence_->enqueue(
+        AsyncQueueStream::log,
+        format_line_protocol(event));
     if (!outcome.accepted) {
         logs_dropped_.fetch_add(1);
         return false;
@@ -2433,8 +2459,9 @@ bool RumCore::enqueue(RumEvent event) {
         return true;
     }
     apply_modifiers(event);
-    const auto outcome = queue_->enqueue(format_line_protocol(event));
-    if (outcome.batch_became_ready) notify_upload_worker();
+    const auto outcome = persistence_->enqueue(
+        AsyncQueueStream::rum,
+        format_line_protocol(event));
     if (outcome.accepted) {
         rum_events_enqueued_.fetch_add(1);
     }
