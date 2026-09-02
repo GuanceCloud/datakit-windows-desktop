@@ -1,5 +1,6 @@
 #include "transport.h"
 #include "deflate.h"
+#include "line_protocol.h"
 #include "resource_collection.h"
 
 #include <cctype>
@@ -17,10 +18,12 @@ namespace guance::rum {
 
 namespace {
 
-std::string join_lines(const std::vector<std::string>& lines) {
+std::string join_lines(
+    const std::vector<std::string>& lines,
+    const std::string& package_id = {}) {
     std::string body;
     for (const auto& line : lines) {
-        body += line;
+        body += package_id.empty() ? line : add_sdk_package_id(line, package_id);
     }
     return body;
 }
@@ -90,7 +93,8 @@ TransportResult post_body(
     const std::string& path,
     const std::string& content_type,
     const std::string& body,
-    bool allow_compression) {
+    bool allow_compression,
+    const std::string& package_id = {}) {
     ResourceCollectionSuppressionScope resource_suppression;
     const auto started = std::chrono::steady_clock::now();
 #if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
@@ -149,6 +153,9 @@ TransportResult post_body(
     }
 
     auto header_text = "Content-Type: " + content_type + "\r\n";
+    if (!package_id.empty()) {
+        header_text += "X-Pkg-Id: rumm-" + package_id + "\r\n";
+    }
     if (compressed) {
         header_text += "Content-Encoding: deflate\r\n";
     }
@@ -212,20 +219,54 @@ TransportResult post_body(
 
 } // namespace
 
-TransportResult send_to_dataway(const Config& config, const std::vector<std::string>& lines) {
+TransportResult send_to_dataway(
+    const Config& config,
+    const std::vector<std::string>& lines,
+    uint64_t package_sequence) {
     if (lines.empty()) {
         return success_result(204);
     }
 
-    return post_body(config, "v1/write/rum", "text/plain", join_lines(lines), true);
+    const auto package_id = make_sdk_package_id(
+        package_sequence,
+#if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
+        static_cast<uint32_t>(GetCurrentProcessId()),
+#else
+        0,
+#endif
+        lines.size());
+    return post_body(
+        config,
+        "v1/write/rum",
+        "text/plain",
+        join_lines(lines, package_id),
+        true,
+        package_id);
 }
 
-TransportResult send_logging_to_dataway(const Config& config, const std::vector<std::string>& lines) {
+TransportResult send_logging_to_dataway(
+    const Config& config,
+    const std::vector<std::string>& lines,
+    uint64_t package_sequence) {
     if (lines.empty()) {
         return success_result(204);
     }
 
-    return post_body(config, "v1/write/logging", "text/plain", join_lines(lines), true);
+    const auto package_id = make_sdk_package_id(
+        package_sequence,
+#if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
+        static_cast<uint32_t>(GetCurrentProcessId()),
+#else
+        0,
+#endif
+        lines.size());
+    return post_body(
+        config,
+        "v1/write/logging",
+        "text/plain",
+        join_lines(lines, package_id),
+        true,
+        package_id);
 }
 
 TransportResult send_session_replay_to_dataway(const Config& config, const std::string& content_type, const std::string& body) {

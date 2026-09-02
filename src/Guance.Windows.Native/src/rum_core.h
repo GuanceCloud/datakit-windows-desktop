@@ -355,6 +355,8 @@ private:
     double upload_byte_tokens_ = 0;
     double upload_request_tokens_ = 0;
     std::size_t upload_schedule_cursor_ = 0;
+    uint64_t rum_package_sequence_ = 0;
+    uint64_t log_package_sequence_ = 0;
     std::array<std::chrono::steady_clock::time_point, 3> upload_retry_not_before_{};
     std::array<int, 3> upload_retry_attempts_{};
 };

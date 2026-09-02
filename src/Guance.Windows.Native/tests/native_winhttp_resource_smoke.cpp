@@ -391,6 +391,13 @@ int main() {
     assert(contains(rum_body, "resource_http_protocol=HTTP/1.1"));
     assert(contains(rum_body, "resource_size=0i"));
     assert(contains(rum_body, "resource_request_size=0i"));
+    const auto rum_package_header = header_value(requests[2], "X-Pkg-Id");
+    assert(std::regex_match(
+        rum_package_header,
+        std::regex("rumm-0\\.[0-9A-Za-z]+\\.[0-9]+\\.[0-9A-Za-z]{12}")));
+    assert(line_tag_value(rum_body, "sdk_data_id").rfind(
+        rum_package_header.substr(5) + ".",
+        0) == 0);
     assert(contains(rum_body, "trace_id=" + trace_id));
     assert(contains(rum_body, "span_id=" + span_id));
     assert(contains(rum_body, "token\\=%3Credacted%3E&keep\\=1"));
@@ -407,6 +414,13 @@ int main() {
     assert(contains(
         log_body,
         std::string("sdk_version=") + guance_sdk_get_version()));
+    const auto log_package_header = header_value(requests[3], "X-Pkg-Id");
+    assert(std::regex_match(
+        log_package_header,
+        std::regex("rumm-0\\.[0-9A-Za-z]+\\.[0-9]+\\.[0-9A-Za-z]{12}")));
+    assert(line_tag_value(log_body, "sdk_data_id").rfind(
+        log_package_header.substr(5) + ".",
+        0) == 0);
     const auto rum_session_id = line_tag_value(rum_body, "session_id");
     const auto log_session_id = line_tag_value(log_body, "session_id");
     const auto rum_user_id = line_tag_value(rum_body, "userid");
@@ -483,8 +497,11 @@ int main() {
     assert(contains(retry_requests[0], "POST /v1/write/rum"));
     assert(contains(retry_requests[1], "POST /v1/write/rum"));
     assert(contains(retry_requests[0], "Content-Encoding: deflate"));
-    assert(guance::test::inflate_http_request_body(retry_requests[0]) ==
-           guance::test::inflate_http_request_body(retry_requests[1]));
+    const auto first_retry_package = header_value(retry_requests[0], "X-Pkg-Id");
+    const auto second_retry_package = header_value(retry_requests[1], "X-Pkg-Id");
+    assert(first_retry_package != second_retry_package);
+    assert(first_retry_package.rfind("rumm-0.", 0) == 0);
+    assert(second_retry_package.rfind("rumm-0.", 0) == 0);
     guance_sdk_diagnostics retry_diagnostics{};
     for (int attempt = 0; attempt < 100; ++attempt) {
         assert(guance_sdk_get_diagnostics(retry_handle, &retry_diagnostics) == 1);

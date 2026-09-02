@@ -1,5 +1,7 @@
 #include "line_protocol.h"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <iomanip>
 #include <limits>
@@ -9,9 +11,61 @@
 #include <vector>
 #include <stdexcept>
 
+#if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
+#include <windows.h>
+#include <bcrypt.h>
+#endif
+
 namespace guance::rum {
 
 namespace {
+
+constexpr std::string_view kBase36Characters = "0123456789abcdefghijklmnopqrstuvwxyz";
+constexpr std::string_view kBase62Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+void fill_secure_random(unsigned char* destination, std::size_t length) {
+#if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
+    if (BCryptGenRandom(
+            nullptr,
+            destination,
+            static_cast<ULONG>(length),
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0) {
+        return;
+    }
+#endif
+    std::random_device random;
+    for (std::size_t index = 0; index < length; ++index) {
+        destination[index] = static_cast<unsigned char>(random());
+    }
+}
+
+std::string encode_base(uint64_t value, std::string_view characters) {
+    if (value == 0) {
+        return "0";
+    }
+
+    std::string encoded;
+    while (value > 0) {
+        encoded.push_back(characters[value % characters.size()]);
+        value /= characters.size();
+    }
+    std::reverse(encoded.begin(), encoded.end());
+    return encoded;
+}
+
+std::string random_base62(std::size_t length) {
+    std::string result;
+    result.reserve(length);
+    while (result.size() < length) {
+        unsigned char random_byte = 0;
+        fill_secure_random(&random_byte, 1);
+        if (random_byte >= 248) {
+            continue;
+        }
+        result.push_back(kBase62Characters[random_byte % kBase62Characters.size()]);
+    }
+    return result;
+}
 
 std::string escape_measurement(std::string value) {
     std::string out;
@@ -316,6 +370,63 @@ bool parse_line_protocol(std::string_view line, RumEvent& event) {
     return true;
 }
 
+void assign_sdk_data_id(RumEvent& event) {
+    if (event.measurement == "view") {
+        const auto view_id = event.tags.find("view_id");
+        if (view_id != event.tags.end() && view_id->second.size() >= 16) {
+            event.tags["sdk_data_id"] = view_id->second.substr(0, 16);
+            return;
+        }
+    }
+    event.tags["sdk_data_id"] = uuid32().substr(0, 16);
+}
+
+std::string add_sdk_package_id(std::string line, const std::string& package_id) {
+    static constexpr std::string_view marker = ",sdk_data_id=";
+    if (package_id.empty()) {
+        return line;
+    }
+
+    const auto is_escaped = [&line](std::size_t index) {
+        std::size_t backslash_count = 0;
+        while (index > 0 && line[--index] == '\\') {
+            ++backslash_count;
+        }
+        return backslash_count % 2 != 0;
+    };
+    auto tags_end = std::string::npos;
+    for (std::size_t index = 0; index < line.size(); ++index) {
+        if (line[index] == ' ' && !is_escaped(index)) {
+            tags_end = index;
+            break;
+        }
+    }
+
+    std::size_t search_index = 0;
+    while (true) {
+        const auto marker_index = line.find(marker, search_index);
+        if (marker_index == std::string::npos ||
+            (tags_end != std::string::npos && marker_index >= tags_end)) {
+            return line;
+        }
+        if (!is_escaped(marker_index)) {
+            line.insert(marker_index + marker.size(), package_id + ".");
+            return line;
+        }
+        search_index = marker_index + marker.size();
+    }
+}
+
+std::string make_sdk_package_id(
+    uint64_t sequence,
+    uint32_t process_id,
+    std::size_t data_count) {
+    return encode_base(sequence, kBase36Characters) + "." +
+        encode_base(process_id, kBase62Characters) + "." +
+        std::to_string(data_count) + "." +
+        random_base62(12);
+}
+
 int64_t unix_time_nanoseconds() {
     const auto now = std::chrono::system_clock::now().time_since_epoch();
     return std::chrono::duration_cast<std::chrono::nanoseconds>(now).count();
@@ -335,11 +446,17 @@ bool is_within_forward_window(int64_t timestamp, int64_t previous_timestamp, int
 }
 
 std::string uuid32() {
-    static thread_local std::mt19937_64 rng{std::random_device{}()};
     static constexpr char hex[] = "0123456789abcdef";
-    std::string out(32, '0');
-    for (char& c : out) {
-        c = hex[rng() & 0x0f];
+    std::array<unsigned char, 16> bytes{};
+    fill_secure_random(bytes.data(), bytes.size());
+    bytes[6] = static_cast<unsigned char>((bytes[6] & 0x0f) | 0x40);
+    bytes[8] = static_cast<unsigned char>((bytes[8] & 0x3f) | 0x80);
+
+    std::string out;
+    out.reserve(32);
+    for (const auto byte : bytes) {
+        out.push_back(hex[(byte >> 4) & 0x0f]);
+        out.push_back(hex[byte & 0x0f]);
     }
     return out;
 }

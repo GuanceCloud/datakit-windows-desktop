@@ -24,7 +24,10 @@ internal sealed class LineProtocolTransport : IDisposable
             };
     }
 
-    public async Task<SendResult> SendAsync(string body, CancellationToken cancellationToken)
+    public async Task<SendResult> SendAsync(
+        string body,
+        string packageId,
+        CancellationToken cancellationToken)
     {
         if (body.Length == 0)
         {
@@ -39,6 +42,9 @@ internal sealed class LineProtocolTransport : IDisposable
                 "X-Datakit-Device-Time",
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
             request.Headers.TryAddWithoutValidation("X-Datakit-Trace", Guid.NewGuid().ToString("N"));
+            request.Headers.TryAddWithoutValidation(
+                RumConstants.PackageIdHeader,
+                RumConstants.PackageIdHeaderPrefix + packageId);
             request.Content = await CreateContentAsync(body, cancellationToken).ConfigureAwait(false);
 
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);

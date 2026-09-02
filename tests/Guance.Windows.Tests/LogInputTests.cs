@@ -61,6 +61,9 @@ public sealed class LogInputTests
         Assert.Contains("status=\"error\"", request.Body, StringComparison.Ordinal);
         Assert.Contains("order_id=\"A1001\"", request.Body, StringComparison.Ordinal);
         Assert.Contains("attempt=2i", request.Body, StringComparison.Ordinal);
+        Assert.Matches(
+            "(?:^|,)sdk_data_id=[0-9a-z]+\\.[0-9A-Za-z]+\\.1\\.[0-9A-Za-z]{12}\\.[0-9a-f]{16}(?:,| )",
+            request.Body);
     }
 
     [Fact]

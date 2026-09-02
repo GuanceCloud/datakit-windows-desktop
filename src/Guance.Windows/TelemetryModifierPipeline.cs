@@ -12,6 +12,7 @@ internal static class TelemetryModifierPipeline
     {
         ApplyDataModifier(point.Tags, config.DataModifier);
         ApplyDataModifier(point.Fields, config.DataModifier);
+        SdkDataId.Assign(point);
         ApplyLineDataModifier(point, config.LineDataModifier);
         ApplyUrlViewNamePrivacy(point, config.Privacy);
         ApplyPrivacy(point.Tags, config.Privacy);

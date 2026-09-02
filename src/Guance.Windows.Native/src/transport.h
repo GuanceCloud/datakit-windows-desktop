@@ -17,8 +17,14 @@ struct TransportResult {
     std::string error_message;
 };
 
-TransportResult send_to_dataway(const Config& config, const std::vector<std::string>& lines);
-TransportResult send_logging_to_dataway(const Config& config, const std::vector<std::string>& lines);
+TransportResult send_to_dataway(
+    const Config& config,
+    const std::vector<std::string>& lines,
+    uint64_t package_sequence);
+TransportResult send_logging_to_dataway(
+    const Config& config,
+    const std::vector<std::string>& lines,
+    uint64_t package_sequence);
 TransportResult send_session_replay_to_dataway(const Config& config, const std::string& content_type, const std::string& body);
 
 } // namespace guance::rum

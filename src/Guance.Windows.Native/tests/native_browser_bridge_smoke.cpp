@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <regex>
 #include <set>
 #include <stdexcept>
@@ -217,6 +218,16 @@ int main() {
         require(
             queued_lines.find("browser_numeric_tag=42") != std::string::npos,
             "browser bridge tag modifier did not preserve replacement semantics");
+        const std::regex sdk_data_id_pattern("sdk_data_id=[0-9a-f]{16}");
+        const auto sdk_data_id_count = std::distance(
+            std::sregex_iterator(
+                queued_lines.begin(),
+                queued_lines.end(),
+                sdk_data_id_pattern),
+            std::sregex_iterator());
+        require(
+            sdk_data_id_count == static_cast<std::ptrdiff_t>(measurements.size() + 2),
+            "browser and native RUM events did not receive sdk_data_id tags");
         require(
             queued_lines.find("renderer-session") == std::string::npos &&
                 queued_lines.find("renderer-sdk-version") == std::string::npos &&

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 #include <map>
 #include <string>
 #include <string_view>
@@ -21,6 +22,12 @@ struct RumEvent {
 
 std::string format_line_protocol(const RumEvent& event);
 bool parse_line_protocol(std::string_view line, RumEvent& event);
+void assign_sdk_data_id(RumEvent& event);
+std::string add_sdk_package_id(std::string line, const std::string& package_id);
+std::string make_sdk_package_id(
+    uint64_t sequence,
+    uint32_t process_id,
+    std::size_t data_count);
 int64_t unix_time_nanoseconds();
 int64_t monotonic_time_nanoseconds();
 bool is_within_forward_window(int64_t timestamp, int64_t previous_timestamp, int64_t window);

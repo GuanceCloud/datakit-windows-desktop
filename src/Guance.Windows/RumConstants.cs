@@ -22,6 +22,9 @@ internal static class RumConstants
     public const string Version = "version";
     public const string SdkName = "sdk_name";
     public const string SdkVersion = "sdk_version";
+    public const string SdkDataId = "sdk_data_id";
+    internal const string PackageIdHeader = "X-Pkg-Id";
+    internal const string PackageIdHeaderPrefix = "rumm-";
     public const string ApplicationUuid = "application_uuid";
     public const string Os = "os";
     public const string OsVersion = "os_version";

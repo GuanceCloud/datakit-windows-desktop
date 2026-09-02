@@ -190,6 +190,7 @@ void apply_data_modifiers(
     const DataModifierConfig& modifiers) {
     apply_each(event.tags, modifiers);
     apply_each(event.fields, modifiers);
+    assign_sdk_data_id(event);
 
     if (modifiers.line_data_modifier != nullptr) {
         struct ItemTarget {

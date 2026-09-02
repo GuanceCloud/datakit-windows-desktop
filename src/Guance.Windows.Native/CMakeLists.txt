@@ -96,6 +96,7 @@ if(WIN32)
         _WIN32_WINNT=0x0601)
     target_link_libraries(guance_windows_native PRIVATE
         dbghelp
+        bcrypt
         dwmapi
         winhttp
         ole32
