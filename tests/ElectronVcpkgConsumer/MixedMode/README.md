@@ -25,9 +25,9 @@ $env:GUANCE_RUM_APP_ID = "<rum-application-id>"
 npm start
 ```
 
-`native:build` installs the base native library plus `electron-adapter`, then
-builds the fixture C++ application. `preload:build` uses esbuild to bundle the
-installed public `electron/preload/install.cjs` API into this application's
+`native:build` installs only the base native library, then builds the fixture
+C++ application. `preload:build` uses esbuild to bundle the local public
+`@cloudcare/electron-native-adapter/preload/install` API into this application's
 existing `preload-source.cjs`. The generated `.build/preload.cjs` runs with
 `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
 

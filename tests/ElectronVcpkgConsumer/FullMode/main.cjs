@@ -11,17 +11,8 @@ const NATIVE_DIRECTORY = path.join(
   "tools",
   "guance-windows-native",
 );
-const ELECTRON_ADAPTER_DIRECTORY = path.join(NATIVE_DIRECTORY, "electron");
-const { startFullMode } = require(path.join(
-  ELECTRON_ADAPTER_DIRECTORY,
-  "main",
-  "index.cjs",
-));
-const PRELOAD_PATH = path.join(
-  ELECTRON_ADAPTER_DIRECTORY,
-  "preload",
-  "standalone.cjs",
-);
+const { startFullMode } = require("@cloudcare/electron-native-adapter");
+const PRELOAD_PATH = require.resolve("@cloudcare/electron-native-adapter/preload/standalone");
 const IS_SMOKE = process.argv.includes("--guance-smoke");
 
 let mainWindow;

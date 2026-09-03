@@ -6,8 +6,8 @@ This project independently verifies:
 Renderer -> standalone preload -> Main Process -> Bridge EXE -> Native SDK
 ```
 
-The installed Bridge EXE initializes and shuts down the SDK. The installed
-Main Process adapter starts that EXE, waits for its ready handshake, validates
+The vcpkg-installed Bridge EXE initializes and shuts down the SDK. The local
+`@cloudcare/electron-native-adapter` package starts that EXE, waits for its ready handshake, validates
 trusted Renderer IPC, converts Browser RUM JSON, and stops the EXE cleanly.
 
 ## Install and start
@@ -23,8 +23,7 @@ $env:GUANCE_RUM_APP_ID = "<rum-application-id>"
 npm start
 ```
 
-The fixture uses the installed self-contained
-`electron/preload/standalone.cjs` with `contextIsolation: true`,
+The fixture uses `@cloudcare/electron-native-adapter/preload/standalone` with `contextIsolation: true`,
 `nodeIntegration: false`, and `sandbox: true`.
 
 ## Native settings
@@ -67,7 +66,7 @@ npm run check
 npm run verify
 ```
 
-`verify:native` exercises the installed public Main Process adapter and Bridge
+`verify:native` exercises the local npm Main Process adapter and the installed Bridge
 EXE. `verify:electron` adds the standalone preload and a sandboxed Renderer.
 Both verification paths opt into Replay to cover the conditional `records`
 capability and forwarding path. This project never starts a named-pipe server

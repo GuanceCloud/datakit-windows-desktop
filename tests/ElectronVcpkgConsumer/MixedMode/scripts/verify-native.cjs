@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { EventEmitter, once } = require("node:events");
 const { spawn } = require("node:child_process");
+const { connectMixedMode } = require("@cloudcare/electron-native-adapter");
 
 const sampleRoot = path.resolve(__dirname, "..");
 const hostPath = path.join(
@@ -14,21 +15,8 @@ const hostPath = path.join(
   "Release",
   "guance_windows_electron_mixed_host.exe",
 );
-const adapterPath = path.join(
-  sampleRoot,
-  "vcpkg_installed",
-  "x64-windows",
-  "tools",
-  "guance-windows-native",
-  "electron",
-  "main",
-  "index.cjs",
-);
-
 async function main() {
   assert.ok(fs.existsSync(hostPath), `Missing Mixed Mode C++ host: ${hostPath}`);
-  assert.ok(fs.existsSync(adapterPath), `Missing installed Electron adapter: ${adapterPath}`);
-  const { connectMixedMode } = require(adapterPath);
   const pipeName = `guance-electron-mixed-native-${process.pid}`;
   const child = spawn(hostPath, [], {
     cwd: path.dirname(hostPath),
@@ -113,7 +101,7 @@ async function main() {
   assert.equal(code, 0, stderr);
   assert.doesNotMatch(stderr, /rejected invalid bridge input/);
   assert.match(stdout, /rum_events_enqueued=2/);
-  console.log("PASS Mixed Mode native path: public adapter -> existing SDK Handle.");
+  console.log("PASS Mixed Mode native path: local npm adapter -> existing SDK Handle.");
 }
 
 main().catch((error) => {

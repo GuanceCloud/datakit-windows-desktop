@@ -6,17 +6,11 @@ param(
 
     [string]$ValidationBaseDirectory = ".build\vcpkg-verify",
 
-    [switch]$ElectronAdapter,
-
     [switch]$ElectronBridge
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
-
-if ($ElectronAdapter -and $ElectronBridge) {
-    throw "Select either ElectronAdapter or ElectronBridge, not both."
-}
 
 . (Join-Path $PSScriptRoot "common-tools.ps1")
 Repair-ProcessPath
@@ -66,13 +60,7 @@ if ($builtinBaseline -cnotmatch "^[0-9a-f]{40}$") {
     throw "A valid microsoft/vcpkg builtin registry baseline could not be resolved."
 }
 
-$electronFeature = if ($ElectronBridge) {
-    "electron-bridge"
-} elseif ($ElectronAdapter) {
-    "electron-adapter"
-} else {
-    ""
-}
+$electronFeature = if ($ElectronBridge) { "electron-bridge" } else { "" }
 $verificationDependency = if (-not [string]::IsNullOrEmpty($electronFeature)) {
 @"
     {
@@ -145,25 +133,8 @@ $bridgeDirectory = Join-Path $prefix "tools\guance-windows-native"
 $bridge = Join-Path $bridgeDirectory "guance_windows_electron_bridge.exe"
 $bridgeRuntime = Join-Path $bridgeDirectory "guance_windows_native.dll"
 $adapterDirectory = Join-Path $bridgeDirectory "electron"
-$adapterFiles = @(
-    "package.json",
-    "main\index.cjs",
-    "preload\standalone.cjs",
-    "preload\install.cjs",
-    "internal\constants.cjs",
-    "internal\rum-line-protocol.cjs",
-    "internal\native-owned-bridge.cjs"
-)
-$expectsAdapter = $ElectronAdapter -or $ElectronBridge
-if ($expectsAdapter) {
-    foreach ($adapterFile in $adapterFiles) {
-        $adapterPath = Join-Path $adapterDirectory $adapterFile
-        if (-not (Test-Path -LiteralPath $adapterPath -PathType Leaf)) {
-            throw "The $electronFeature feature did not install adapter file: $adapterPath"
-        }
-    }
-} elseif (Test-Path -LiteralPath $adapterDirectory) {
-    throw "The native-only package unexpectedly installed the Electron adapter."
+if (Test-Path -LiteralPath $adapterDirectory) {
+    throw "The vcpkg package unexpectedly installed the Electron JavaScript adapter."
 }
 
 $installedExecutables = @(

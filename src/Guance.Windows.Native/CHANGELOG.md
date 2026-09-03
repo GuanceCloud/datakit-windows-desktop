@@ -3,6 +3,12 @@
 All notable changes to `Guance.Windows.Native`, distributed through the
 `guance-windows-native` vcpkg port, are recorded here.
 
+## [Unreleased]
+
+### Removed
+
+- The duplicate `electron-adapter` vcpkg feature and bundled JavaScript files; Electron applications now install `@cloudcare/electron-native-adapter` with npm.
+
 ## [0.1.0-alpha.7]
 
 ### Fixed

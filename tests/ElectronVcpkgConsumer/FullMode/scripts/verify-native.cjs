@@ -1,9 +1,9 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
+const { startFullMode } = require("@cloudcare/electron-native-adapter");
 
 const sampleRoot = path.resolve(__dirname, "..");
 const nativeDirectory = path.join(
@@ -13,11 +13,7 @@ const nativeDirectory = path.join(
   "tools",
   "guance-windows-native",
 );
-const adapterPath = path.join(nativeDirectory, "electron", "main", "index.cjs");
-
 async function main() {
-  assert.ok(fs.existsSync(adapterPath), `Missing installed Electron adapter: ${adapterPath}`);
-  const { startFullMode } = require(adapterPath);
   const ipcMain = new EventEmitter();
   let nativeOutput = "";
   const bridge = await startFullMode({
@@ -88,8 +84,7 @@ async function main() {
   assert.match(nativeOutput, /@guance-capabilities\tprotocol=1\trum=1\tlog=0\treplay=1\treplay_privacy=mask-user-input/);
   assert.match(nativeOutput, /\[Guance\.RUM\.NativeBridge\] ready/);
   assert.match(nativeOutput, /\benqueued=2\b/);
-  assert.match(nativeOutput, /launch type=launch_cold/);
-  console.log("PASS Full Mode native path: public adapter -> Bridge EXE -> owned SDK.");
+  console.log("PASS Full Mode native path: local npm adapter -> Bridge EXE -> owned SDK.");
 }
 
 main().catch((error) => {

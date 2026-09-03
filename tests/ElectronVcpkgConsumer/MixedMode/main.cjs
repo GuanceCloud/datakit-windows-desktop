@@ -4,19 +4,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 
-const ELECTRON_ADAPTER_DIRECTORY = path.join(
-  __dirname,
-  "vcpkg_installed",
-  "x64-windows",
-  "tools",
-  "guance-windows-native",
-  "electron",
-);
-const { connectMixedMode } = require(path.join(
-  ELECTRON_ADAPTER_DIRECTORY,
-  "main",
-  "index.cjs",
-));
+const { connectMixedMode } = require("@cloudcare/electron-native-adapter");
 const PRELOAD_PATH = path.join(__dirname, ".build", "preload.cjs");
 const IS_SMOKE = process.argv.includes("--guance-smoke");
 
