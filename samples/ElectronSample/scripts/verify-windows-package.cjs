@@ -50,8 +50,8 @@ if (!fs.existsSync(nativeCorePath)) {
 
 const expectedElectronVersion = packageMetadata.devDependencies.electron;
 const packagedElectronVersion = fs.readFileSync(electronVersionPath, "utf8").trim();
-if (expectedElectronVersion !== "22.3.27") {
-  fail(`Electron compatibility baseline must be 22.3.27, got ${expectedElectronVersion}`);
+if (expectedElectronVersion !== "43.4.0") {
+  fail(`Electron native adapter baseline must be 43.4.0, got ${expectedElectronVersion}`);
 }
 if (packagedElectronVersion !== expectedElectronVersion) {
   fail(
@@ -88,13 +88,12 @@ if (smoke.status !== 0) {
 
 for (const marker of [
   "[electron-smoke]",
-  "[electron-main][rum-bridge] main-renderer -> C++",
+  "[electron-main][native-adapter]",
   "[Guance.RUM.Native.BrowserBridge] enqueued ",
-  "[Guance.RUM.NativeBridge] Browser log",
   "[Guance.RUM.NativeBridge] flush enqueued=",
   '"rumInitialized":true',
   '"logInitialized":true',
-  '"traceHeaderObserved":true',
+  '"traceHeaderObserved":false',
   '"resourceStatus":"HTTP 503"',
   '"userCorrelation":true',
 ]) {

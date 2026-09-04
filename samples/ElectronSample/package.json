@@ -11,7 +11,8 @@
   "scripts": {
     "electron:install": "node node_modules/electron/install.js",
     "dev": "npm run electron:install && npm run build && concurrently --kill-others --success command-electron --names renderer,electron \"vite --host 127.0.0.1\" \"wait-on http-get://127.0.0.1:5173 && cross-env ELECTRON_RENDERER_URL=http://127.0.0.1:5173 electron .\"",
-    "build": "tsc --noEmit && vite build",
+    "preload:build": "esbuild src/main/preload.cjs --bundle --platform=node --format=cjs --external:electron --outfile=dist-main/preload.cjs",
+    "build": "npm run preload:build && tsc --noEmit && vite build",
     "native:build": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../../build/native-windows-cmake.ps1 -TargetArch x64 -Configuration Release",
     "start": "npm run electron:install && npm run build && electron .",
     "start:native-owned": "npm run electron:install && npm run build && cross-env GUANCE_ELECTRON_MONITORING_MODE=native-owned electron .",
@@ -25,14 +26,16 @@
   },
   "dependencies": {
     "@cloudcare/browser-logs": "^3.3.6",
-    "@cloudcare/browser-rum": "^3.3.5"
+    "@cloudcare/browser-rum": "^3.3.5",
+    "@cloudcare/electron-native-adapter": "file:../../../ft-sdk-electron-native-adapter"
   },
   "devDependencies": {
     "@electron/packager": "20.0.4",
     "@types/node": "^24.0.0",
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
-    "electron": "22.3.27",
+    "electron": "43.4.0",
+    "esbuild": "0.28.2",
     "typescript": "^7.0.2",
     "vite": "^8.1.5",
     "vitest": "^4.0.18",
