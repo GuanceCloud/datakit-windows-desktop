@@ -3,12 +3,44 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Guance.Windows.Queue;
 using Xunit;
 
 namespace Guance.Windows.Tests;
 
 public sealed class CrashProcessSmokeTests
 {
+    [Fact]
+    public async Task AbruptExit_RecoversInitialViewWithoutStopOrShutdown()
+    {
+        var repoRoot = FindRepoRoot();
+        var dll = Path.Combine(repoRoot, "tests", "Guance.Windows.CrashSmoke", "bin", BuildConfiguration, "net8.0", "Guance.Windows.CrashSmoke.dll");
+        var cacheDir = Path.Combine(Path.GetTempPath(), "guance-view-abrupt", Guid.NewGuid().ToString("N"));
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "dotnet", Arguments = $"{Quote(dll)} http://127.0.0.1:1 {Quote(cacheDir)} abrupt-view",
+            WorkingDirectory = repoRoot, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true
+        })!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        var exited = await WaitForExitAsync(process, TimeSpan.FromSeconds(15));
+        if (!exited) process.Kill(entireProcessTree: true);
+        Assert.True(exited, $"Abrupt View child timed out: {await stdout} {await stderr}");
+        Assert.Equal(23, process.ExitCode);
+        await using var queue = new BatchFileRumQueue(new GuanceConfig
+        {
+            RumAppId = "crash-smoke-app", DatakitUrl = "http://127.0.0.1:1", CacheDirectory = cacheDir
+        });
+        var recovered = await queue.AcquireAsync(CancellationToken.None);
+        Assert.NotNull(recovered);
+        var view = Assert.Single(recovered.Items, item => item.Line.StartsWith("view,")).Line;
+        Assert.Contains("view_name=AbruptView", view);
+        Assert.Contains("is_active=true", view);
+        Assert.DoesNotContain("is_active=false", view);
+        await queue.CompleteAsync(recovered.LeaseId, CancellationToken.None);
+    }
+
     [Fact]
     public async Task UnhandledExceptionProcess_SynchronouslyUploadsCrashEventBeforeExit()
     {
@@ -60,6 +92,9 @@ public sealed class CrashProcessSmokeTests
         Assert.NotEqual(0, process.ExitCode);
 
         var body = await requestTask;
+        Assert.Contains("view,", body, StringComparison.Ordinal);
+        Assert.Contains("view_name=CrashSmoke", body, StringComparison.Ordinal);
+        Assert.Contains("is_active=true", body, StringComparison.Ordinal);
         Assert.Contains("error,", body, StringComparison.Ordinal);
         Assert.Contains("error_source=logger", body, StringComparison.Ordinal);
         Assert.Contains("error_type=windows_crash", body, StringComparison.Ordinal);

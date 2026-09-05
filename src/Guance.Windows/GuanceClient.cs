@@ -21,6 +21,7 @@ public sealed class GuanceClient : IAsyncDisposable
         ILogTransport LogTransport);
 
     private const string ResourceDurationOverride = "_guance_resource_duration_override";
+    private static readonly TimeSpan ViewUpdateInterval = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> ResourcePropertyKeys = new(StringComparer.Ordinal)
     {
         RumConstants.TraceId,
@@ -379,25 +380,22 @@ public sealed class GuanceClient : IAsyncDisposable
     {
         session.Touch();
         CompleteActiveAction();
-        ActiveView? viewToClose;
         lock (stateGate)
         {
-            viewToClose = activeView;
-            activeView = new ActiveView(Guid.NewGuid().ToString("N"), name, viewToClose?.Name, Clock.UnixTimeNanoseconds(), Stopwatch.StartNew());
-        }
-
-        if (viewToClose is not null)
-        {
-            sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
-            TrackView(viewToClose, isActive: false, properties: null);
-        }
-
-        if (properties is not null)
-        {
-            foreach (var item in properties)
+            var viewToClose = activeView;
+            if (viewToClose is not null)
             {
-                activeView?.Properties.TryAdd(item.Key, item.Value);
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                TrackView(viewToClose, isActive: false, properties: null);
             }
+
+            activeView = new ActiveView(Guid.NewGuid().ToString("N"), name, viewToClose?.Name,
+                Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), session.SessionId, session.IsSampled);
+            if (properties is not null)
+            {
+                foreach (var item in properties) activeView.Properties.TryAdd(item.Key, item.Value);
+            }
+            TrackView(activeView, isActive: true, properties: null);
         }
     }
 
@@ -405,17 +403,15 @@ public sealed class GuanceClient : IAsyncDisposable
     public void StopView(IReadOnlyDictionary<string, object?>? properties = null)
     {
         CompleteActiveAction();
-        ActiveView? viewToClose;
         lock (stateGate)
         {
-            viewToClose = activeView;
+            var viewToClose = activeView;
             activeView = null;
-        }
-
-        if (viewToClose is not null)
-        {
-            sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
-            TrackView(viewToClose, isActive: false, properties);
+            if (viewToClose is not null)
+            {
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                TrackView(viewToClose, isActive: false, properties);
+            }
         }
     }
 
@@ -1172,9 +1168,9 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithField(RumConstants.LogStatus, status);
     }
 
-    private void Enqueue(RumEvent rumEvent, bool waitForQueue = false)
+    private void Enqueue(RumEvent rumEvent, bool waitForQueue = false, bool? sampled = null)
     {
-        if (!sampling.ShouldCollect(rumEvent.Measurement))
+        if (!(sampled ?? sampling.ShouldCollect(rumEvent.Measurement)))
         {
             Interlocked.Increment(ref rumEventsDroppedBySampling);
             EmitDiagnostic(RumDiagnosticLevel.Debug, "sampling", $"Dropped {rumEvent.Measurement} by session sampling.");
@@ -1285,6 +1281,12 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private async Task SealRumQueueAsync(bool force, CancellationToken cancellationToken)
     {
+        lock (stateGate)
+        {
+            // Flush and scheduler wakeups share the same bound; neither creates extra PVs.
+            if (activeView is not null && Clock.ElapsedSince(activeView.LastUpdatedAt) >= ViewUpdateInterval)
+                TrackView(activeView, isActive: true, properties: null);
+        }
         await WaitForPendingRumQueueWritesAsync(cancellationToken).ConfigureAwait(false);
         if (force)
         {
@@ -1516,8 +1518,15 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private void TrackView(ActiveView view, bool isActive, IReadOnlyDictionary<string, object?>? properties)
     {
+        // Called under stateGate so an active update cannot follow this View's terminal state.
+        view.LastUpdatedAt = Clock.Timestamp();
+        view.LastUpdateTime = Math.Max(view.LastUpdateTime + 1, Clock.UnixTimeNanoseconds());
         var elapsed = Clock.DurationNanoseconds(view.Duration);
-        var rumEvent = CreateEvent(RumConstants.MeasurementView, view.StartTime)
+        var rumEvent = CreateEvent(RumConstants.MeasurementView, view.StartTime);
+        AddFields(rumEvent, view.Properties);
+        AddFields(rumEvent, properties);
+        rumEvent
+            .WithTag(RumConstants.SessionId, view.SessionId)
             .WithTag(RumConstants.ViewId, view.Id)
             .WithTag(RumConstants.ViewName, view.Name)
             .WithTag(RumConstants.ViewReferrer, view.Referrer)
@@ -1527,11 +1536,11 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithField(RumConstants.ViewResourceCount, view.ResourceCount)
             .WithField(RumConstants.ViewErrorCount, view.ErrorCount)
             .WithField(RumConstants.ViewLongTaskCount, view.LongTaskCount)
-            .WithField(RumConstants.ViewUpdateTime, Clock.UnixTimeNanoseconds());
-
-        AddFields(rumEvent, view.Properties);
-        AddFields(rumEvent, properties);
-        Enqueue(rumEvent);
+            .WithField(RumConstants.ViewUpdateTime, view.LastUpdateTime)
+            .WithField(RumConstants.SessionHasReplay, sessionReplay.HasReplay(view.SessionId));
+        // View ownership and its sampling decision are fixed at creation, including after Touch rotates a session.
+        rumEvent.Fields.Remove(RumConstants.SampledForErrorSession);
+        Enqueue(rumEvent, sampled: view.IsSampled);
     }
 
     private void TrackAction(ActiveAction action, long durationNanoseconds)
@@ -1847,8 +1856,11 @@ public sealed class GuanceClient : IAsyncDisposable
         return "/" + string.Join("/", parts);
     }
 
-    private sealed record ActiveView(string Id, string Name, string? Referrer, long StartTime, Stopwatch Duration)
+    private sealed record ActiveView(string Id, string Name, string? Referrer, long StartTime, Stopwatch Duration,
+        string SessionId, bool IsSampled)
     {
+        public long LastUpdatedAt;
+        public long LastUpdateTime;
         public int ActionCount;
         public int ResourceCount;
         public int ErrorCount;

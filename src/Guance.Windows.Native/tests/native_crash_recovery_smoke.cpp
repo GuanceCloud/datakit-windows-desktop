@@ -140,6 +140,7 @@ int child_main(const std::wstring& mode, const std::filesystem::path& crash_dire
     }
 
     if (mode == L"queue-flush-window") {
+        guance_rum_start_view(handle, "AbruptView");
         guance_rum_add_action(handle, "flush-window-marker", "custom", 1'000'000);
         std::this_thread::sleep_for(std::chrono::milliseconds(1'500));
         ExitProcess(23);
@@ -258,7 +259,9 @@ int wmain(int argc, wchar_t** argv) {
     std::filesystem::create_directories(crash_directory);
 
     if (!launch_crash_child(executable, crash_directory, L"queue-flush-window") ||
-        cached_content(crash_directory / "cache").find("flush-window-marker") == std::string::npos) {
+        cached_content(crash_directory / "cache").find("flush-window-marker") == std::string::npos ||
+        cached_content(crash_directory / "cache").find("view_name=AbruptView") == std::string::npos ||
+        cached_content(crash_directory / "cache").find("is_active=true") == std::string::npos) {
         std::cerr << "Bounded active-stream flush did not survive process termination" << std::endl;
         return 9;
     }

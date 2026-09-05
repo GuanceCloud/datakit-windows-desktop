@@ -102,7 +102,8 @@ int main() {
     reader.join();
     writer.join();
     assert(observations.resources == iterations);
-    assert(observations.views == 60);
+    // Each visit now emits both an initial and a terminal View snapshot.
+    assert(observations.views == 120);
     guance_sdk_shutdown(sdk);
     std::filesystem::remove_all(cache);
 }

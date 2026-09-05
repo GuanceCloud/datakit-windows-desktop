@@ -13,13 +13,20 @@ GuanceSdk.Init(new GuanceConfig
     ServiceName = "crash-smoke",
     Env = "local",
     CacheDirectory = args[1],
-    Cache = new CacheOptions { MaxBatchItems = 1 },
+    Cache = new CacheOptions { MaxBatchItems = 50 },
     FlushInterval = TimeSpan.FromMinutes(5),
     HttpTimeout = TimeSpan.FromSeconds(2),
     CompressIntakeRequests = false,
     DiagnosticListener = item => Console.Error.WriteLine($"[crash-smoke] {item.Source} status={item.StatusCode}: {item.Message}"),
     SessionReplay = new RumSessionReplayConfig { Enabled = false }
 });
+
+if (args.Length >= 3 && args[2] == "abrupt-view")
+{
+    GuanceSdk.StartView("AbruptView");
+    await GuanceSdk.FlushAsync();
+    Environment.Exit(23); // Deliberately omit StopView/Shutdown and all managed cleanup.
+}
 
 GuanceSdk.EnableAutomaticInstrumentation(new AutomaticInstrumentationOptions
 {

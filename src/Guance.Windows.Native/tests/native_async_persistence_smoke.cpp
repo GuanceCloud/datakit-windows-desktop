@@ -64,8 +64,9 @@ std::vector<std::string> drain(QueueStore& store) {
 } // namespace
 
 int main() {
+    const auto invalid_record_root = unique_cache_directory("invalid-record");
     {
-        const auto root = unique_cache_directory("invalid-record");
+        const auto& root = invalid_record_root;
         auto quota = std::make_shared<CacheQuota>(root, 1024 * 1024, 64);
         QueueStore rum(root, "rum", QueueStreamKind::rum, quota, 50, 4096, 3600);
         QueueStore logs(root, "logs", QueueStreamKind::log, quota, 50, 4096, 3600);
@@ -85,8 +86,9 @@ int main() {
         assert(rum_failures == 1 && log_failures == 1);
         assert((drain(rum) == std::vector<std::string>{"first\n", "last\n"}));
         assert((drain(logs) == std::vector<std::string>{"first\n", "last\n"}));
-        std::filesystem::remove_all(root);
     }
+    // Release QueueStore owner locks before deleting the cache on Windows.
+    std::filesystem::remove_all(invalid_record_root);
 
     {
         const auto root = unique_cache_directory("boundary");
