@@ -304,6 +304,12 @@ if(BUILD_TESTING)
         target_link_libraries(native_monitoring_c_abi_smoke PRIVATE guance_windows_native)
         add_test(NAME native_monitoring_c_abi_smoke COMMAND native_monitoring_c_abi_smoke)
 
+        add_executable(native_view_lifecycle_smoke tests/native_view_lifecycle_smoke.cpp)
+        target_include_directories(native_view_lifecycle_smoke PRIVATE include)
+        target_compile_features(native_view_lifecycle_smoke PRIVATE cxx_std_17)
+        target_link_libraries(native_view_lifecycle_smoke PRIVATE guance_windows_native)
+        add_test(NAME native_view_lifecycle_smoke COMMAND native_view_lifecycle_smoke)
+
         add_executable(native_action_lifecycle_smoke tests/native_action_lifecycle_smoke.cpp)
         target_include_directories(native_action_lifecycle_smoke PRIVATE include)
         target_compile_features(native_action_lifecycle_smoke PRIVATE cxx_std_17)
@@ -361,6 +367,7 @@ if(BUILD_TESTING)
             native_browser_bridge_smoke
             native_monitoring_abi_smoke
             native_monitoring_c_abi_smoke
+            native_view_lifecycle_smoke
             native_action_lifecycle_smoke
             native_ui_hang_smoke
             native_crash_recovery_smoke

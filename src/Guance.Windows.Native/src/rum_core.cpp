@@ -919,6 +919,10 @@ std::optional<std::chrono::steady_clock::time_point> RumCore::run_upload_cycle(b
     std::lock_guard upload_lock(upload_mutex_);
     {
         std::lock_guard lock(mutex_);
+        // Share the bound between explicit Flush and automatic worker wakeups.
+        if (active_view_ && elapsed_since(active_view_->last_updated_monotonic_ns) >= 10'000'000'000LL) {
+            track_view_locked(*active_view_, true);
+        }
         const bool replay_due = replay_pending_start_ms_ > 0 &&
             unix_time_milliseconds() - replay_pending_start_ms_ >= config_.flush_interval_ms;
         if (force_seal || replay_due) {
@@ -1264,14 +1268,15 @@ void RumCore::add_rum_context(const char* key, const char* value) {
 }
 
 void RumCore::start_view(const char* name) {
-    std::optional<View> previous;
     bool action_closed = false;
     {
         std::lock_guard lock(mutex_);
         action_closed = close_current_action_locked(monotonic_time_nanoseconds());
         flush_replay_pending_locked();
-        previous = active_view_;
-        active_view_ = View{uuid32(), str_or_empty(name), previous ? previous->name : std::string{}, unix_time_nanoseconds(), monotonic_time_nanoseconds()};
+        const auto referrer = active_view_ ? active_view_->name : std::string{};
+        if (active_view_) track_view_locked(*active_view_, false);
+        active_view_ = View{uuid32(), str_or_empty(name), referrer, unix_time_nanoseconds(), monotonic_time_nanoseconds()};
+        track_view_locked(*active_view_, true);
         replay_index_in_view_ = 0;
         if (session_replay_recording_) {
             capture_session_replay_snapshot();
@@ -1280,47 +1285,38 @@ void RumCore::start_view(const char* name) {
     if (action_closed) {
         action_timeout_cv_.notify_all();
     }
-    if (previous) {
-        RumEvent event = base_event("view", previous->started_ns);
-        event.tags["view_id"] = previous->id;
-        event.tags["view_name"] = previous->name;
-        event.tags["view_referrer"] = previous->referrer;
-        event.fields["time_spent"] = elapsed_since(previous->started_monotonic_ns);
-        event.fields["is_active"] = false;
-        event.fields["view_action_count"] = static_cast<int64_t>(previous->action_count);
-        event.fields["view_resource_count"] = static_cast<int64_t>(previous->resource_count);
-        event.fields["view_error_count"] = static_cast<int64_t>(previous->error_count);
-        event.fields["view_long_task_count"] = static_cast<int64_t>(previous->long_task_count);
-        enqueue(std::move(event));
-    }
 }
 
 void RumCore::stop_view() {
-    std::optional<View> view;
     bool action_closed = false;
     {
         std::lock_guard lock(mutex_);
         action_closed = close_current_action_locked(monotonic_time_nanoseconds());
         flush_replay_pending_locked();
-        view = active_view_;
+        if (active_view_) track_view_locked(*active_view_, false);
         active_view_.reset();
     }
     if (action_closed) {
         action_timeout_cv_.notify_all();
     }
-    if (!view) {
-        return;
-    }
-    RumEvent event = base_event("view", view->started_ns);
-    event.tags["view_id"] = view->id;
-    event.tags["view_name"] = view->name;
-    event.tags["view_referrer"] = view->referrer;
-    event.fields["time_spent"] = elapsed_since(view->started_monotonic_ns);
-    event.fields["is_active"] = false;
-    event.fields["view_action_count"] = static_cast<int64_t>(view->action_count);
-    event.fields["view_resource_count"] = static_cast<int64_t>(view->resource_count);
-    event.fields["view_error_count"] = static_cast<int64_t>(view->error_count);
-    event.fields["view_long_task_count"] = static_cast<int64_t>(view->long_task_count);
+}
+
+void RumCore::track_view_locked(View& view, bool is_active) {
+    // Keep context capture and enqueue ordered with switching/closing the View.
+    // The start timestamp, view_id and derived sdk_data_id identify one page visit.
+    view.last_updated_monotonic_ns = monotonic_time_nanoseconds();
+    view.last_update_ns = std::max(view.last_update_ns + 1, unix_time_nanoseconds());
+    RumEvent event = base_event("view", view.started_ns);
+    event.tags["view_id"] = view.id;
+    event.tags["view_name"] = view.name;
+    event.tags["view_referrer"] = view.referrer;
+    event.fields["time_spent"] = elapsed_since(view.started_monotonic_ns);
+    event.fields["is_active"] = is_active;
+    event.fields["view_action_count"] = static_cast<int64_t>(view.action_count);
+    event.fields["view_resource_count"] = static_cast<int64_t>(view.resource_count);
+    event.fields["view_error_count"] = static_cast<int64_t>(view.error_count);
+    event.fields["view_long_task_count"] = static_cast<int64_t>(view.long_task_count);
+    event.fields["view_update_time"] = view.last_update_ns;
     enqueue(std::move(event));
 }
 

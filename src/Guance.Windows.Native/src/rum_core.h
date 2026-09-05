@@ -191,6 +191,8 @@ private:
         int resource_count = 0;
         int error_count = 0;
         int long_task_count = 0;
+        int64_t last_updated_monotonic_ns = 0;
+        int64_t last_update_ns = 0;
     };
 
     struct Resource {
@@ -260,6 +262,7 @@ private:
     bool close_current_action_locked(int64_t now_monotonic_ns);
     bool close_current_action_if_needed_locked(int64_t now_monotonic_ns, bool allow_normal_timeout);
     void action_timeout_loop();
+    void track_view_locked(View& view, bool is_active);
     std::optional<std::chrono::steady_clock::time_point> run_upload_cycle(bool force_seal);
     void upload_loop();
     void notify_upload_worker();
