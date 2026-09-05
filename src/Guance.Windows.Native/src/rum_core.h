@@ -238,10 +238,12 @@ private:
         std::chrono::steady_clock::time_point retry_at{};
     };
 
-    RumEvent base_event(const std::string& measurement, int64_t timestamp_ns);
-    void apply_user_identity(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
+    // Caller holds mutex_. Copy all mutable context into the event before releasing it.
+    RumEvent base_event_locked(const std::string& measurement, int64_t timestamp_ns);
+    void apply_user_identity_locked(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
     bool enqueue(RumEvent event);
     void apply_modifiers(RumEvent& event);
+    std::string format_event_line(const RumEvent& event) const;
     bool sampled_for(const std::string& measurement) const;
     void capture_session_replay_snapshot();
     std::string build_session_replay_snapshot_record(int64_t timestamp_ms);

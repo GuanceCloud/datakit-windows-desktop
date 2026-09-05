@@ -22,3 +22,18 @@ internal class ButtonBase
 }
 
 internal sealed class Button : ButtonBase;
+
+internal class TextBox
+{
+    public string? Name { get; init; }
+    public string? Text { get; init; }
+    public event EventHandler? GotFocus;
+    public void RaiseGotFocus() => GotFocus?.Invoke(this, EventArgs.Empty);
+}
+
+internal sealed class PasswordBox : TextBox;
+internal sealed class ComboBox : TextBox
+{
+    public event EventHandler? SelectionChanged;
+    public void RaiseSelectionChanged() => SelectionChanged?.Invoke(this, EventArgs.Empty);
+}

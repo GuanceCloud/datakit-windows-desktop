@@ -67,10 +67,19 @@ std::string random_base62(std::size_t length) {
     return result;
 }
 
-std::string escape_measurement(std::string value) {
+char normalize_identifier_character(char value, std::size_t& normalized_line_breaks) {
+    if (value == '\r' || value == '\n') {
+        ++normalized_line_breaks;
+        return ' ';
+    }
+    return value;
+}
+
+std::string escape_measurement(std::string value, std::size_t& normalized_line_breaks) {
     std::string out;
     out.reserve(value.size());
-    for (const char c : value) {
+    for (const char raw : value) {
+        const char c = normalize_identifier_character(raw, normalized_line_breaks);
         if (c == ',' || c == ' ') {
             out.push_back('\\');
         }
@@ -79,10 +88,11 @@ std::string escape_measurement(std::string value) {
     return out;
 }
 
-std::string escape_key(std::string value) {
+std::string escape_key(std::string value, std::size_t& normalized_line_breaks) {
     std::string out;
     out.reserve(value.size());
-    for (const char c : value) {
+    for (const char raw : value) {
+        const char c = normalize_identifier_character(raw, normalized_line_breaks);
         if (c == ',' || c == ' ' || c == '=') {
             out.push_back('\\');
         }
@@ -267,18 +277,19 @@ bool parse_field_value(std::string_view value, FieldValue& result) {
 
 } // namespace
 
-std::string format_line_protocol(const RumEvent& event) {
+std::string format_line_protocol(const RumEvent& event, std::size_t* normalized_line_breaks) {
     if (event.fields.empty()) {
         throw std::invalid_argument("line protocol requires at least one field");
     }
 
     std::ostringstream ss;
-    ss << escape_measurement(event.measurement);
+    std::size_t normalized = 0;
+    ss << escape_measurement(event.measurement, normalized);
     for (const auto& [key, value] : event.tags) {
         if (value.empty()) {
             continue;
         }
-        ss << "," << escape_key(key) << "=" << escape_key(value);
+        ss << "," << escape_key(key, normalized) << "=" << escape_key(value, normalized);
     }
 
     ss << " ";
@@ -288,10 +299,11 @@ std::string format_line_protocol(const RumEvent& event) {
             ss << ",";
         }
         first = false;
-        ss << escape_key(key) << "=" << field_value_to_string(value);
+        ss << escape_key(key, normalized) << "=" << field_value_to_string(value);
     }
 
     ss << " " << event.timestamp_ns << "\n";
+    if (normalized_line_breaks != nullptr) *normalized_line_breaks = normalized;
     return ss.str();
 }
 

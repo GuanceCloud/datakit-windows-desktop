@@ -345,6 +345,14 @@ internal static class WinUIReflectionInstrumentation
 
     private static string ElementName(object element)
     {
+        // Input values must never become telemetry identifiers, even when replay is off.
+        // Check the full type hierarchy so custom subclasses (including PasswordBox) stay protected.
+        if (HasTypeName(element, "TextBox", "RichEditBox", "PasswordBox", "ComboBox",
+            "AutoSuggestBox", "NumberBox", "DatePicker", "TimePicker", "CalendarDatePicker"))
+        {
+            return ReadString(element, "Name") ?? element.GetType().Name;
+        }
+
         return ReadString(element, "Name") ??
                ReadString(element, "Text") ??
                ReadString(element, "Header") ??
