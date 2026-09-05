@@ -20,7 +20,9 @@ struct RumEvent {
     int64_t timestamp_ns = 0;
 };
 
-std::string format_line_protocol(const RumEvent& event);
+// CR/LF in measurements, tag keys/values and field keys become escaped spaces.
+// String fields keep their lossless escaping. The optional count excludes string fields.
+std::string format_line_protocol(const RumEvent& event, std::size_t* normalized_line_breaks = nullptr);
 bool parse_line_protocol(std::string_view line, RumEvent& event);
 void assign_sdk_data_id(RumEvent& event);
 std::string add_sdk_package_id(std::string line, const std::string& package_id);

@@ -65,6 +65,30 @@ std::vector<std::string> drain(QueueStore& store) {
 
 int main() {
     {
+        const auto root = unique_cache_directory("invalid-record");
+        auto quota = std::make_shared<CacheQuota>(root, 1024 * 1024, 64);
+        QueueStore rum(root, "rum", QueueStreamKind::rum, quota, 50, 4096, 3600);
+        QueueStore logs(root, "logs", QueueStreamKind::log, quota, 50, 4096, 3600);
+        std::atomic<std::size_t> rum_failures{0}, log_failures{0};
+        AsyncPersistence persistence(
+            rum, logs, AsyncIngressLimits{8, 32768, 4096}, AsyncIngressLimits{8, 32768, 4096},
+            1000, 15000, {}, [&](AsyncQueueStream stream, std::size_t count) {
+                (stream == AsyncQueueStream::rum ? rum_failures : log_failures).fetch_add(count);
+            });
+        for (const auto stream : {AsyncQueueStream::rum, AsyncQueueStream::log}) {
+            assert(persistence.enqueue(stream, "first\n"));
+            assert(persistence.enqueue(stream, "invalid\ninjected\n"));
+            assert(persistence.enqueue(stream, "last\n"));
+        }
+        persistence.flush();
+        persistence.stop();
+        assert(rum_failures == 1 && log_failures == 1);
+        assert((drain(rum) == std::vector<std::string>{"first\n", "last\n"}));
+        assert((drain(logs) == std::vector<std::string>{"first\n", "last\n"}));
+        std::filesystem::remove_all(root);
+    }
+
+    {
         const auto root = unique_cache_directory("boundary");
         auto quota = std::make_shared<CacheQuota>(root, 1024 * 1024, 64);
         BlockingFlush blocking;

@@ -200,6 +200,16 @@ if(BUILD_TESTING)
     target_compile_features(native_line_protocol_smoke PRIVATE cxx_std_17)
     add_test(NAME native_line_protocol_smoke COMMAND native_line_protocol_smoke)
 
+    add_executable(native_line_boundary_smoke
+        tests/native_line_boundary_smoke.cpp
+        src/line_protocol.cpp
+        src/queue_store.cpp)
+    target_include_directories(native_line_boundary_smoke PRIVATE include src)
+    target_compile_features(native_line_boundary_smoke PRIVATE cxx_std_17)
+    add_test(NAME native_line_boundary_smoke COMMAND native_line_boundary_smoke)
+    add_test(NAME native_invalid_record_smoke COMMAND native_line_boundary_smoke raw)
+    list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_line_boundary_smoke)
+
     add_executable(native_monitoring_state_smoke
         tests/native_monitoring_state_smoke.cpp
         src/crash_envelope.cpp

@@ -1223,7 +1223,7 @@ bool RumCore::write_line(const char* line, std::size_t length) {
         apply_user_identity_locked(event, true, true);
     }
     apply_modifiers(event);
-    const auto modified_line = format_line_protocol(event);
+    const auto modified_line = format_event_line(event);
     const auto outcome = persistence_->enqueue(AsyncQueueStream::rum, modified_line);
     if (!outcome.accepted) return false;
     rum_events_enqueued_.fetch_add(1);
@@ -1766,7 +1766,7 @@ bool RumCore::add_log(
     apply_modifiers(event);
     const auto outcome = persistence_->enqueue(
         AsyncQueueStream::log,
-        format_line_protocol(event));
+        format_event_line(event));
     if (!outcome.accepted) {
         logs_dropped_.fetch_add(1);
         return false;
@@ -2474,7 +2474,7 @@ bool RumCore::enqueue(RumEvent event) {
     apply_modifiers(event);
     const auto outcome = persistence_->enqueue(
         AsyncQueueStream::rum,
-        format_line_protocol(event));
+        format_event_line(event));
     if (outcome.accepted) {
         rum_events_enqueued_.fetch_add(1);
     }
@@ -2484,6 +2484,17 @@ bool RumCore::enqueue(RumEvent event) {
 void RumCore::apply_modifiers(RumEvent& event) {
     std::shared_lock lock(data_modifier_mutex_);
     apply_data_modifiers(event, modifier_privacy_config_, data_modifier_config_);
+}
+
+std::string RumCore::format_event_line(const RumEvent& event) const {
+    std::size_t normalized_line_breaks = 0;
+    auto line = format_line_protocol(event, &normalized_line_breaks);
+    if (config_.debug && normalized_line_breaks > 0) {
+        // Report only counts, never potentially private identifiers or input values.
+        std::cerr << "[Guance.RUM.Native.Serialization] replaced " << normalized_line_breaks
+                  << " CR/LF character(s) in measurement/tags/keys with spaces" << std::endl;
+    }
+    return line;
 }
 
 void RumCore::refill_upload_budget(std::chrono::steady_clock::time_point now) {

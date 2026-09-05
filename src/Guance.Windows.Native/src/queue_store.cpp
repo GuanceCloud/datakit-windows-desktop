@@ -348,6 +348,13 @@ QueueStore::~QueueStore() {
 
 EnqueueOutcome QueueStore::enqueue(const std::string& line) {
     if (line.empty() || static_cast<int64_t>(line.size()) > max_batch_bytes_) return {};
+    // Validate framing before touching the active batch. RUM/log records use exactly
+    // one terminal LF; replay uses its own single-item binary/multipart framing.
+    if (stream_kind_ != QueueStreamKind::replay &&
+        (line.size() < 2 || line.back() != '\n' ||
+         line.find('\n') != line.size() - 1 || line.find('\r') != std::string::npos)) {
+        return {};
+    }
     std::lock_guard lock(mutex_);
     if (single_item_batch_) {
         const bool stored = write_single_batch_locked(line);
