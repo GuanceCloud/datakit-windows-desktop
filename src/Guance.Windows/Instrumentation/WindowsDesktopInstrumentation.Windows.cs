@@ -861,6 +861,14 @@ internal static partial class WindowsDesktopInstrumentation
             return control.Name;
         }
 
+        // Text is the current value for input controls, including both password modes.
+        // Never use it in action or replay interaction names, regardless of replay privacy.
+        if (control is WinForms.TextBoxBase or WinForms.ComboBox or WinForms.UpDownBase or
+            WinForms.DateTimePicker or WinForms.ListControl or WinForms.DataGridView or WinForms.TrackBar)
+        {
+            return control.GetType().Name;
+        }
+
         return string.IsNullOrWhiteSpace(control.Text) ? control.GetType().Name : control.Text;
     }
 
@@ -879,6 +887,11 @@ internal static partial class WindowsDesktopInstrumentation
         if (!string.IsNullOrWhiteSpace(item.Name))
         {
             return item.Name;
+        }
+
+        if (item is WinForms.ToolStripControlHost host)
+        {
+            return ControlName(host.Control);
         }
 
         return string.IsNullOrWhiteSpace(item.Text) ? item.GetType().Name : item.Text;
