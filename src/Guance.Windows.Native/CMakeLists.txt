@@ -169,6 +169,9 @@ if(BUILD_TESTING)
     target_include_directories(native_cache_ownership_smoke PRIVATE include src)
     target_compile_features(native_cache_ownership_smoke PRIVATE cxx_std_17)
     add_test(NAME native_cache_isolation COMMAND native_cache_ownership_smoke)
+    add_test(NAME native_cache_live_lease COMMAND native_cache_ownership_smoke live)
+    add_test(NAME native_cache_process_lease COMMAND native_cache_ownership_smoke process)
+    set_tests_properties(native_cache_process_lease PROPERTIES TIMEOUT 45)
 
     add_executable(native_anonymous_user_id_smoke
         tests/native_anonymous_user_id_smoke.cpp
@@ -428,4 +431,3 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/GuanceWindowsNativeConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/GuanceWindowsNativeConfigVersion.cmake"
     DESTINATION "${GUANCE_WINDOWS_NATIVE_INSTALL_CMAKEDIR}")
-

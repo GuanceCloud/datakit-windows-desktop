@@ -76,8 +76,10 @@ public sealed class BatchFileQueueTests
     public async Task RumQueue_RepairsCompleteLinesFromAnInterruptedActiveFile()
     {
         var config = CreateConfig(maxFiles: 4, maxBatchItems: 10);
-        var activeDirectory = Path.Combine(CachePath.GetRoot(config), "v1", "rum", "active");
+        var abandonedOwner = Path.Combine(CachePath.GetRoot(config), "v1", "rum", "owners", Guid.NewGuid().ToString("N"));
+        var activeDirectory = Path.Combine(abandonedOwner, "active");
         Directory.CreateDirectory(activeDirectory);
+        File.WriteAllBytes(Path.Combine(abandonedOwner, "owner.lock"), Array.Empty<byte>());
         var path = Path.Combine(activeDirectory, "interrupted.tmp");
         var payload = System.Text.Encoding.UTF8.GetBytes("complete\npartial");
         var header = BatchFileFormat.CreateHeader(

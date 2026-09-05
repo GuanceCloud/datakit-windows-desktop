@@ -14,6 +14,8 @@
 
 namespace guance::rum {
 
+class CacheOwnerLock;
+
 enum class QueueStreamKind : int32_t {
     rum = 1,
     log = 2,
@@ -104,14 +106,14 @@ private:
     bool seal_locked();
     bool write_single_batch_locked(const std::string& payload);
     void recover_locked();
-    void recover_sending_locked();
-    void recover_active_locked();
+    void recover_owners_locked();
+    void recover_sending_locked(const std::filesystem::path& directory);
+    void recover_active_locked(const std::filesystem::path& directory);
     void recover_ready_locked();
     bool recover_line_batch_locked(const std::filesystem::path& path);
     QueuedBatch read_batch_locked(const std::filesystem::path& path) const;
     void delete_locked(const std::filesystem::path& path);
     std::filesystem::path unique_path(const std::filesystem::path& directory, const char* extension) const;
-    bool valid_lease_path(const std::filesystem::path& path) const;
     void reset_active_locked();
     bool has_ownership(const std::filesystem::path& path) const;
     void quarantine_locked(const std::filesystem::path& path);
@@ -126,6 +128,11 @@ private:
     DurabilityFlush durability_flush_;
     std::string scope_;
     std::filesystem::path quarantine_directory_;
+    std::filesystem::path owners_directory_;
+    std::filesystem::path owner_directory_;
+    std::string owner_id_;
+    std::unique_ptr<CacheOwnerLock> owner_lock_;
+    std::set<std::string> leases_;
     std::filesystem::path active_directory_;
     std::filesystem::path ready_directory_;
     std::filesystem::path sending_directory_;

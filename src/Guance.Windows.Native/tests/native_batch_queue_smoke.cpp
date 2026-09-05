@@ -150,7 +150,8 @@ int main(int argc, char** argv) {
     }
 
     {
-        const auto active = root / "partial-line" / "active";
+        const auto abandoned_owner = root / "partial-line" / "owners" / "synthetic-owner";
+        const auto active = abandoned_owner / "active";
         std::error_code ec;
         std::filesystem::create_directories(active, ec);
         assert(!ec);
@@ -165,6 +166,7 @@ int main(int argc, char** argv) {
             input.close();
             writer.complete(seed.lease_id);
         }
+        std::ofstream(abandoned_owner / "owner.lock").close();
         std::ofstream file(active / "interrupted.tmp", std::ios::binary | std::ios::trunc);
         file.write(incomplete_header.data(), static_cast<std::streamsize>(incomplete_header.size()));
         file << "complete\npartial";

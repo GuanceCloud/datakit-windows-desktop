@@ -1,5 +1,6 @@
 #include "queue_store.h"
 #include "cache_namespace.h"
+#include "cache_owner.h"
 
 #include <algorithm>
 #include <array>
@@ -93,6 +94,12 @@ std::string read_file(const std::filesystem::path& path) {
 
 bool is_ready_batch(const std::filesystem::path& path) {
     return path.extension() == ".batch" && path.parent_path().filename() == "ready";
+}
+
+std::string ready_name(const std::filesystem::path& path) {
+    const auto name = path.filename().string();
+    const auto separator = name.find('_');
+    return separator == std::string::npos ? name : name.substr(separator + 1);
 }
 
 QueueStreamKind stream_from_path(const std::filesystem::path& path) {
@@ -338,9 +345,16 @@ QueueStore::QueueStore(
     if (scope_.size() != 64) throw std::invalid_argument("Invalid cache ownership digest");
     const auto stream_root = std::move(cache_root) / std::move(stream_name);
     quarantine_directory_ = stream_root / "quarantine";
-    active_directory_ = stream_root / "active";
+    owners_directory_ = stream_root / "owners";
+    owner_id_ = cache_owner_id();
+    owner_directory_ = owners_directory_ / owner_id_;
+    std::filesystem::create_directories(owners_directory_);
+    if (!std::filesystem::create_directory(owner_directory_)) throw std::runtime_error("Cache owner already exists");
+    owner_lock_ = std::make_unique<CacheOwnerLock>(owner_directory_ / "owner.lock", true);
+    if (!owner_lock_->valid()) throw std::runtime_error("Cannot lock cache owner");
+    active_directory_ = owner_directory_ / "active";
     ready_directory_ = stream_root / "ready";
-    sending_directory_ = stream_root / "sending";
+    sending_directory_ = owner_directory_ / "sending";
     std::error_code ec;
     std::filesystem::create_directories(active_directory_, ec);
     std::filesystem::create_directories(ready_directory_, ec);
@@ -352,6 +366,10 @@ QueueStore::QueueStore(
 QueueStore::~QueueStore() {
     std::lock_guard lock(mutex_);
     seal_locked();
+    recover_sending_locked(sending_directory_);
+    reset_active_locked();
+    owner_lock_.reset();
+    remove_empty_cache_owner(owner_directory_);
 }
 
 EnqueueOutcome QueueStore::enqueue(const std::string& line) {
@@ -410,6 +428,8 @@ bool QueueStore::seal_if_older(int64_t maximum_age_ms) {
 
 QueuedBatch QueueStore::acquire() {
     std::lock_guard lock(mutex_);
+    recover_owners_locked();
+    recover_ready_locked();
     std::error_code ec;
     while (!ready_paths_.empty()) {
         const auto source = *ready_paths_.begin();
@@ -421,7 +441,7 @@ QueuedBatch QueueStore::acquire() {
             continue;
         }
         ec.clear();
-        const auto leased = sending_directory_ / source.filename();
+        const auto leased = sending_directory_ / (cache_owner_id() + '_' + source.filename().string());
         std::filesystem::rename(source, leased, ec);
         if (ec) {
             ec.clear();
@@ -433,7 +453,10 @@ QueuedBatch QueueStore::acquire() {
             continue;
         }
         auto batch = read_batch_locked(leased);
-        if (batch) return batch;
+        if (batch) {
+            leases_.insert(batch.lease_id);
+            return batch;
+        }
         delete_locked(leased);
     }
     return {};
@@ -442,20 +465,23 @@ QueuedBatch QueueStore::acquire() {
 void QueueStore::complete(const std::string& lease_id) {
     std::lock_guard lock(mutex_);
     const std::filesystem::path path(lease_id);
-    if (valid_lease_path(path)) delete_locked(path);
+    if (leases_.find(lease_id) == leases_.end()) return;
+    delete_locked(path);
+    if (!std::filesystem::exists(path)) leases_.erase(lease_id);
 }
 
 void QueueStore::abandon(const std::string& lease_id) {
     std::lock_guard lock(mutex_);
     const std::filesystem::path source(lease_id);
-    if (!valid_lease_path(source) || !std::filesystem::exists(source)) return;
-    auto destination = ready_directory_ / source.filename();
+    if (leases_.find(lease_id) == leases_.end() || !std::filesystem::exists(source)) return;
+    auto destination = ready_directory_ / ready_name(source);
     if (std::filesystem::exists(destination)) destination = unique_path(ready_directory_, ".batch");
     std::error_code ec;
     std::filesystem::rename(source, destination, ec);
     if (!ec) {
         quota_->move(source, destination);
         ready_paths_.insert(destination);
+        leases_.erase(lease_id);
     }
 }
 
@@ -586,16 +612,30 @@ bool QueueStore::write_single_batch_locked(const std::string& payload) {
 }
 
 void QueueStore::recover_locked() {
-    recover_sending_locked();
-    recover_active_locked();
+    recover_owners_locked();
     recover_ready_locked();
 }
 
-void QueueStore::recover_sending_locked() {
+void QueueStore::recover_owners_locked() {
     std::error_code ec;
-    for (const auto& entry : std::filesystem::directory_iterator(sending_directory_, ec)) {
+    for (std::filesystem::directory_iterator it(owners_directory_, ec), end; !ec && it != end; it.increment(ec)) {
+        const auto directory = it->path();
+        if (directory == owner_directory_) continue;
+        {
+            CacheOwnerLock recovery(directory / "owner.lock", false);
+            if (!recovery.valid()) continue;
+            recover_sending_locked(directory / "sending");
+            recover_active_locked(directory / "active");
+        }
+        remove_empty_cache_owner(directory);
+    }
+}
+
+void QueueStore::recover_sending_locked(const std::filesystem::path& directory) {
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(directory, ec)) {
         if (ec || !entry.is_regular_file() || entry.path().extension() != ".batch") continue;
-        auto destination = ready_directory_ / entry.path().filename();
+        auto destination = ready_directory_ / ready_name(entry.path());
         if (std::filesystem::exists(destination)) destination = unique_path(ready_directory_, ".batch");
         std::filesystem::rename(entry.path(), destination, ec);
         if (!ec) quota_->move(entry.path(), destination);
@@ -614,9 +654,9 @@ void QueueStore::recover_ready_locked() {
     }
 }
 
-void QueueStore::recover_active_locked() {
+void QueueStore::recover_active_locked(const std::filesystem::path& directory) {
     std::error_code ec;
-    for (const auto& entry : std::filesystem::directory_iterator(active_directory_, ec)) {
+    for (const auto& entry : std::filesystem::directory_iterator(directory, ec)) {
         if (ec || !entry.is_regular_file() || entry.path().extension() != ".tmp") continue;
         if (!has_ownership(entry.path())) {
             quarantine_locked(entry.path());
@@ -725,13 +765,8 @@ void QueueStore::quarantine_locked(const std::filesystem::path& path) {
 std::filesystem::path QueueStore::unique_path(const std::filesystem::path& directory, const char* extension) const {
     static std::atomic<uint64_t> sequence{0};
     std::ostringstream name;
-    name << unix_time_milliseconds() << '-' << ++sequence << extension;
+    name << unix_time_milliseconds() << '-' << owner_id_ << '-' << ++sequence << extension;
     return directory / name.str();
-}
-
-bool QueueStore::valid_lease_path(const std::filesystem::path& path) const {
-    std::error_code ec;
-    return std::filesystem::equivalent(path.parent_path(), sending_directory_, ec) && !ec;
 }
 
 void QueueStore::reset_active_locked() {

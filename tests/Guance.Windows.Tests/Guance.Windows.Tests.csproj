@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Guance.Windows/Guance.Windows.csproj" />
+    <ProjectReference Include="../Guance.Windows.QueueProcess/Guance.Windows.QueueProcess.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="../../samples/Shared/SampleGuanceConfig.cs" Link="Samples/SampleGuanceConfig.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45"
