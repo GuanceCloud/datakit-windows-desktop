@@ -97,7 +97,9 @@ bool launch_crash_child(
 std::string cached_content(const std::filesystem::path& root) {
     std::string content;
     std::error_code ec;
-    for (std::filesystem::recursive_directory_iterator iterator(root, ec), end;
+    // Owner/scoping directories may exceed MAX_PATH even with a short temporary root.
+    const auto long_root = std::filesystem::path(L"\\\\?\\" + std::filesystem::absolute(root).wstring());
+    for (std::filesystem::recursive_directory_iterator iterator(long_root, ec), end;
          !ec && iterator != end;
          iterator.increment(ec)) {
         if (!iterator->is_regular_file(ec)) {
@@ -196,11 +198,11 @@ int64_t recover_once(const std::filesystem::path& crash_directory) {
     return diagnostics.rum_events_enqueued;
 }
 
-int64_t recover_default_on_init(const std::filesystem::path& root_directory) {
+int64_t recover_default_on_init(const std::filesystem::path& root_directory, const char* app = "native-crash-child") {
     const auto queue_path = (root_directory / "cache").string();
     guance_sdk_config core_config{};
     guance_sdk_config_init(&core_config);
-    core_config.rum_app_id = "native-crash-parent";
+    core_config.rum_app_id = app;
     core_config.sample_rate = 1.0;
     core_config.cache_path = queue_path.c_str();
     const auto handle = guance_sdk_init(&core_config);
@@ -300,6 +302,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto default_directory = crash_directory / "default-recovery";
     std::filesystem::create_directories(default_directory);
     if (!launch_crash_child(executable, default_directory, L"access-default") ||
+        recover_default_on_init(default_directory, "other-app") != 0 ||
         recover_default_on_init(default_directory) != 1 ||
         recover_default_on_init(default_directory) != 0) {
         std::cerr << "Default crash path was not recovered during initialization" << std::endl;

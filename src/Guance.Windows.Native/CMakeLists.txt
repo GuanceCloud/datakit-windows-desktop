@@ -165,6 +165,11 @@ if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE)
 endif()
 
 if(BUILD_TESTING)
+    add_executable(native_cache_ownership_smoke tests/native_cache_ownership_smoke.cpp src/queue_store.cpp)
+    target_include_directories(native_cache_ownership_smoke PRIVATE include src)
+    target_compile_features(native_cache_ownership_smoke PRIVATE cxx_std_17)
+    add_test(NAME native_cache_isolation COMMAND native_cache_ownership_smoke)
+
     add_executable(native_anonymous_user_id_smoke
         tests/native_anonymous_user_id_smoke.cpp
         src/anonymous_user_id.cpp
@@ -423,3 +428,4 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/GuanceWindowsNativeConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/GuanceWindowsNativeConfigVersion.cmake"
     DESTINATION "${GUANCE_WINDOWS_NATIVE_INSTALL_CMAKEDIR}")
+

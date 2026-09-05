@@ -15,6 +15,8 @@ internal sealed class BatchFileStore : IAsyncDisposable
     private readonly string activeDirectory;
     private readonly string readyDirectory;
     private readonly string sendingDirectory;
+    private readonly string scope;
+    private readonly string quarantineDirectory;
     private readonly SemaphoreSlim gate = new(1, 1);
     private FileStream? activeStream;
     private string? activePath;
@@ -36,6 +38,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
         this.lineDelimited = lineDelimited;
         this.admissionPolicy = admissionPolicy;
         options = config.Cache;
+        scope = CachePath.GetScope(config);
         maximumPayloadBytes = lineDelimited
             ? options.MaxBatchBytes
             : checked(config.SessionReplay.SegmentBytesLimit + CacheOptions.ReplayEnvelopeAllowanceBytes);
@@ -49,6 +52,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         var streamRoot = Path.Combine(cacheRoot, streamName);
+        quarantineDirectory = Path.Combine(streamRoot, "quarantine");
         activeDirectory = Path.Combine(streamRoot, "active");
         readyDirectory = Path.Combine(streamRoot, "ready");
         sendingDirectory = Path.Combine(streamRoot, "sending");
@@ -183,7 +187,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
                     recordCount,
                     batchContentType,
                     payload.LongLength,
-                    BatchCrc32.Compute(payload));
+                    BatchCrc32.Compute(payload), scope);
                 await using (var stream = CreateFile(tempPath))
                 {
                     await stream.WriteAsync(header.AsMemory(), cancellationToken).ConfigureAwait(false);
@@ -267,6 +271,11 @@ internal sealed class BatchFileStore : IAsyncDisposable
 
                 try
                 {
+                    if (!HasOwnership(leasedPath))
+                    {
+                        Quarantine(leasedPath);
+                        continue;
+                    }
                     var batch = ReadBatch(leasedPath);
                     return new StoredBatchLease(
                         leasedPath,
@@ -365,7 +374,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
         {
             activeStream = CreateFile(activePath);
             activeChecksum = BatchCrc32.Create();
-            var header = BatchFileFormat.CreateHeader(kind, activeCreatedAt, 0, contentType, 0, 0);
+            var header = BatchFileFormat.CreateHeader(kind, activeCreatedAt, 0, contentType, 0, 0, scope);
             await activeStream.WriteAsync(header.AsMemory(), cancellationToken).ConfigureAwait(false);
             await activeStream.WriteAsync(firstPayload.AsMemory(), cancellationToken).ConfigureAwait(false);
             return true;
@@ -397,7 +406,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
                 activeRecordCount,
                 contentType,
                 activePayloadBytes,
-                activeChecksum.GetCurrentHash());
+                activeChecksum.GetCurrentHash(), scope);
             activeStream.Position = 0;
             await activeStream.WriteAsync(header.AsMemory(), cancellationToken).ConfigureAwait(false);
             await activeStream.FlushAsync(cancellationToken).ConfigureAwait(false);
@@ -472,6 +481,11 @@ internal sealed class BatchFileStore : IAsyncDisposable
         {
             try
             {
+                if (!HasOwnership(path))
+                {
+                    Quarantine(path);
+                    continue;
+                }
                 if (TryPromoteCompletedBatch(path))
                 {
                     continue;
@@ -547,7 +561,7 @@ internal sealed class BatchFileStore : IAsyncDisposable
             recordCount,
             contentType,
             finalPayloadLength,
-            BatchCrc32.Compute(completePayload));
+            BatchCrc32.Compute(completePayload), scope);
         using (var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             stream.SetLength(BatchFileFormat.HeaderSize + finalPayloadLength);
@@ -602,6 +616,8 @@ internal sealed class BatchFileStore : IAsyncDisposable
             throw new InvalidDataException("Cache batch is truncated.");
         }
 
+        if (!BatchFileFormat.HasOwnership(bytes, scope))
+            throw new InvalidDataException("Cache batch ownership does not match this queue.");
         var header = BatchFileFormat.ReadHeader(bytes.AsSpan(0, BatchFileFormat.HeaderSize));
         if (header.Kind != kind || header.PayloadLength != bytes.LongLength - BatchFileFormat.HeaderSize ||
             header.PayloadLength > maximumPayloadBytes)
@@ -616,6 +632,27 @@ internal sealed class BatchFileStore : IAsyncDisposable
         }
 
         return (header, payload);
+    }
+
+    private bool HasOwnership(string path)
+    {
+        using var stream = File.OpenRead(path);
+        var header = new byte[BatchFileFormat.HeaderSize];
+        var read = 0;
+        while (read < header.Length)
+        {
+            var count = stream.Read(header, read, header.Length - read);
+            if (count == 0) return false;
+            read += count;
+        }
+        return BatchFileFormat.HasOwnership(header, scope);
+    }
+
+    private void Quarantine(string path)
+    {
+        Directory.CreateDirectory(quarantineDirectory);
+        File.Move(path, Path.Combine(quarantineDirectory, Guid.NewGuid().ToString("N") + ".unowned"));
+        quota.Release(path);
     }
 
     private static FileStream CreateFile(string path) =>

@@ -76,7 +76,7 @@ public sealed class BatchFileQueueTests
     public async Task RumQueue_RepairsCompleteLinesFromAnInterruptedActiveFile()
     {
         var config = CreateConfig(maxFiles: 4, maxBatchItems: 10);
-        var activeDirectory = Path.Combine(config.CacheDirectory!, "v1", "rum", "active");
+        var activeDirectory = Path.Combine(CachePath.GetRoot(config), "v1", "rum", "active");
         Directory.CreateDirectory(activeDirectory);
         var path = Path.Combine(activeDirectory, "interrupted.tmp");
         var payload = System.Text.Encoding.UTF8.GetBytes("complete\npartial");
@@ -86,7 +86,7 @@ public sealed class BatchFileQueueTests
             0,
             "text/plain; charset=utf-8",
             0,
-            0);
+            0, CachePath.GetScope(config));
         File.WriteAllBytes(path, header.Concat(payload).ToArray());
 
         await using var queue = new BatchFileRumQueue(config);
@@ -102,7 +102,7 @@ public sealed class BatchFileQueueTests
         await using var queue = new BatchFileRumQueue(config);
         await queue.EnqueueAsync("corrupt-me\n", CancellationToken.None);
         var batchPath = Assert.Single(Directory.EnumerateFiles(
-            Path.Combine(config.CacheDirectory!, "v1", "rum", "ready"),
+            Path.Combine(CachePath.GetRoot(config), "v1", "rum", "ready"),
             "*.batch"));
         var bytes = File.ReadAllBytes(batchPath);
         bytes[^1] ^= 0x7f;

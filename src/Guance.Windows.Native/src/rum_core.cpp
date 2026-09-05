@@ -1,4 +1,5 @@
 #include "rum_core.h"
+#include "cache_namespace.h"
 
 #include "application_launch_monitor.h"
 #include "anonymous_user_id.h"
@@ -789,9 +790,10 @@ RumCore::RumCore(Config config)
         config_.session_replay_enabled && !session_replay_sampled_ &&
         hit_rate(config_.session_replay_on_error_sample_rate);
     session_replay_recording_ = session_replay_sampled_ || session_replay_error_sampled_;
-    const auto cache_root = cache_root_path(config_.cache_path);
+    const auto scope = cache_scope(config_.rum_app_id, config_.dataway_url, config_.datakit_url, config_.client_token);
+    const auto cache_root = scoped_queue_path(cache_root_path(config_.cache_path), scope);
     const auto anonymous_identity = load_or_create_anonymous_user_id(
-        cache_root,
+        cache_root_path(config_.cache_path),
         config_.rum_app_id);
     anonymous_user_id_ = anonymous_identity.value;
     if (!anonymous_identity.persistence_error.empty()) {
@@ -811,7 +813,7 @@ RumCore::RumCore(Config config)
         cache_quota_,
         config_.max_batch_items,
         config_.max_batch_bytes,
-        config_.max_cache_age_seconds);
+        config_.max_cache_age_seconds, false, false, QueueStore::DurabilityFlush{}, scope);
     replay_queue_ = std::make_unique<QueueStore>(
         cache_root,
         "replay",
@@ -821,7 +823,7 @@ RumCore::RumCore(Config config)
         config_.session_replay_segment_bytes_limit + kReplayEnvelopeAllowanceBytes,
         config_.max_cache_age_seconds,
         false,
-        true);
+        true, QueueStore::DurabilityFlush{}, scope);
     log_queue_ = std::make_unique<QueueStore>(
         cache_root,
         "logs",
@@ -830,7 +832,7 @@ RumCore::RumCore(Config config)
         config_.max_batch_items,
         config_.max_batch_bytes,
         config_.max_cache_age_seconds,
-        true);
+        true, false, QueueStore::DurabilityFlush{}, scope);
     const auto limits = ingress_limits(config_);
     persistence_ = std::make_unique<AsyncPersistence>(
         *queue_,
@@ -2016,7 +2018,8 @@ bool RumCore::add_recovered_crash(
 }
 
 std::filesystem::path RumCore::default_native_crash_path() const {
-    return cache_root_path(config_.cache_path) / "crashes";
+    return scoped_queue_path(cache_root_path(config_.cache_path),
+        cache_scope(config_.rum_app_id, config_.dataway_url, config_.datakit_url, config_.client_token)) / "crashes";
 }
 
 void RumCore::log_native_monitoring(const std::string& message) const {
