@@ -54,7 +54,9 @@ public sealed class GuanceConfig
     public TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(10);
     /// <summary>Enables compression of intake request bodies; enabled by default.</summary>
     public bool CompressIntakeRequests { get; init; } = true;
-    /// <summary>Gets an optional directory for persistent telemetry queues.</summary>
+    /// <summary>Gets an optional parent directory for persistent telemetry queues. Queues are isolated
+    /// below it by application, intake URL and credential. Old unscoped caches are retained without
+    /// automatic migration or upload; changing the intake or token starts a separate cache.</summary>
     public string? CacheDirectory { get; init; }
     /// <summary>Gets an optional factory for the HTTP handler used by intake transports.</summary>
     public Func<HttpMessageHandler>? HttpMessageHandlerFactory { get; init; }

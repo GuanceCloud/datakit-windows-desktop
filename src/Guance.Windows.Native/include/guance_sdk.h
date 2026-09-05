@@ -32,7 +32,10 @@ typedef struct guance_sdk_config {
     double session_replay_sample_rate; /**< Replay sampling rate for normal sessions. */
     double session_replay_on_error_sample_rate; /**< Additional Replay error-session sampling rate. */
     int debug; /**< Non-zero to enable SDK diagnostic output. */
-    const char* cache_path; /**< Optional persistent queue directory. Ordinary RUM/log records first
+    const char* cache_path; /**< Optional persistent queue parent directory. Application, intake URL
+                                and credential select an isolated subdirectory. Old unscoped queues
+                                are retained without automatic migration/upload; changing intake or
+                                token starts a separate cache. Ordinary RUM/log records first
                                 enter a bounded in-memory ingress; a dedicated worker persists them
                                 on a one-second flush cadence, and shutdown seals them durably. */
     int64_t max_cache_bytes; /**< Shared telemetry cache byte limit. */

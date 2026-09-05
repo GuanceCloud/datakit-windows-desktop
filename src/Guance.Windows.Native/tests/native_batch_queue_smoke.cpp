@@ -150,12 +150,24 @@ int main(int argc, char** argv) {
     }
 
     {
-        const auto active = root / "partial-line" / "active";
+        const auto abandoned_owner = root / "partial-line" / "owners" / "synthetic-owner";
+        const auto active = abandoned_owner / "active";
         std::error_code ec;
         std::filesystem::create_directories(active, ec);
         assert(!ec);
+        // Interrupted payloads are recoverable only with a valid ownership header.
+        std::array<char, 256> incomplete_header{};
+        {
+            QueueStore writer(root, "partial-line", QueueStreamKind::rum, quota, 1, 4096, 3600);
+            assert(writer.enqueue("header-source\n"));
+            const auto seed = writer.acquire();
+            std::ifstream input(seed.lease_id, std::ios::binary);
+            input.read(incomplete_header.data(), incomplete_header.size());
+            input.close();
+            writer.complete(seed.lease_id);
+        }
+        std::ofstream(abandoned_owner / "owner.lock").close();
         std::ofstream file(active / "interrupted.tmp", std::ios::binary | std::ios::trunc);
-        const std::array<char, 256> incomplete_header{};
         file.write(incomplete_header.data(), static_cast<std::streamsize>(incomplete_header.size()));
         file << "complete\npartial";
         file.close();
