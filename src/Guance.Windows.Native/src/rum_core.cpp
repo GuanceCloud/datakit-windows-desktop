@@ -1220,7 +1220,7 @@ bool RumCore::write_line(const char* line, std::size_t length) {
         for (const auto& [key, value] : rum_context_) {
             event.tags[key] = value;
         }
-        apply_user_identity(event, true, true);
+        apply_user_identity_locked(event, true, true);
     }
     apply_modifiers(event);
     const auto modified_line = format_line_protocol(event);
@@ -1265,12 +1265,16 @@ void RumCore::add_rum_context(const char* key, const char* value) {
 
 void RumCore::start_view(const char* name) {
     std::optional<View> previous;
+    RumEvent event;
     bool action_closed = false;
     {
         std::lock_guard lock(mutex_);
         action_closed = close_current_action_locked(monotonic_time_nanoseconds());
         flush_replay_pending_locked();
         previous = active_view_;
+        if (previous) {
+            event = base_event_locked("view", previous->started_ns);
+        }
         active_view_ = View{uuid32(), str_or_empty(name), previous ? previous->name : std::string{}, unix_time_nanoseconds(), monotonic_time_nanoseconds()};
         replay_index_in_view_ = 0;
         if (session_replay_recording_) {
@@ -1281,7 +1285,6 @@ void RumCore::start_view(const char* name) {
         action_timeout_cv_.notify_all();
     }
     if (previous) {
-        RumEvent event = base_event("view", previous->started_ns);
         event.tags["view_id"] = previous->id;
         event.tags["view_name"] = previous->name;
         event.tags["view_referrer"] = previous->referrer;
@@ -1297,12 +1300,16 @@ void RumCore::start_view(const char* name) {
 
 void RumCore::stop_view() {
     std::optional<View> view;
+    RumEvent event;
     bool action_closed = false;
     {
         std::lock_guard lock(mutex_);
         action_closed = close_current_action_locked(monotonic_time_nanoseconds());
         flush_replay_pending_locked();
         view = active_view_;
+        if (view) {
+            event = base_event_locked("view", view->started_ns);
+        }
         active_view_.reset();
     }
     if (action_closed) {
@@ -1311,7 +1318,6 @@ void RumCore::stop_view() {
     if (!view) {
         return;
     }
-    RumEvent event = base_event("view", view->started_ns);
     event.tags["view_id"] = view->id;
     event.tags["view_name"] = view->name;
     event.tags["view_referrer"] = view->referrer;
@@ -1533,7 +1539,7 @@ void RumCore::action_timeout_loop() {
 }
 
 void RumCore::track_action(const Action& action, int64_t duration_ns) {
-    RumEvent event = base_event("action", action.started_ns);
+    RumEvent event = base_event_locked("action", action.started_ns);
     event.tags["action_id"] = action.id;
     event.tags["action_name"] = action.name;
     event.tags["action_type"] = action.type;
@@ -1732,7 +1738,7 @@ bool RumCore::add_log(
         for (const auto& [key, value] : log_config_.global_context) {
             event.tags.emplace(key, value);
         }
-        apply_user_identity(event, false, log_config_.enable_link_rum_data);
+        apply_user_identity_locked(event, false, log_config_.enable_link_rum_data);
         if (log_config_.enable_link_rum_data) {
             event.tags["session_id"] = session_id_;
             event.tags["session_type"] = "user";
@@ -1789,6 +1795,7 @@ void RumCore::stop_resource(const char* resource_id, int status_code, int64_t re
 
 void RumCore::stop_resource_ext(const char* resource_id, int status_code, int64_t response_size, int64_t request_size, const char* resource_type, const char* trace_id, const char* span_id, const char* http_protocol, const char* request_header, const char* response_header) {
     Resource resource;
+    RumEvent event;
     {
         std::lock_guard lock(mutex_);
         const auto it = resources_.find(str_or_empty(resource_id));
@@ -1807,9 +1814,9 @@ void RumCore::stop_resource_ext(const char* resource_id, int status_code, int64_
             }
         }
         close_current_action_if_needed_locked(monotonic_time_nanoseconds(), true);
+        event = base_event_locked("resource", resource.started_ns);
     }
 
-    RumEvent event = base_event("resource", resource.started_ns);
     const auto path = path_from_url(resource.url);
     event.tags["resource_id"] = resource.id;
     event.tags["resource_url"] = resource.url;
@@ -1841,7 +1848,7 @@ void RumCore::stop_resource_ext(const char* resource_id, int status_code, int64_
 
 void RumCore::add_error(const char* stack, const char* message, const char* error_type, const char* source) {
     std::lock_guard lock(mutex_);
-    RumEvent event = base_event("error", unix_time_nanoseconds());
+    RumEvent event = base_event_locked("error", unix_time_nanoseconds());
     event.tags["error_type"] = str_or_empty(error_type);
     event.tags["error_source"] = str_or_empty(source).empty() ? "logger" : str_or_empty(source);
     event.tags["error_situation"] = "run";
@@ -1883,7 +1890,7 @@ void RumCore::add_error(const char* stack, const char* message, const char* erro
 void RumCore::add_long_task(int64_t duration_ns, const char* stack) {
     std::lock_guard lock(mutex_);
     const auto safe_duration_ns = non_negative_duration(duration_ns);
-    RumEvent event = base_event("long_task", unix_time_before(safe_duration_ns));
+    RumEvent event = base_event_locked("long_task", unix_time_before(safe_duration_ns));
     if (active_view_) {
         event.tags["view_id"] = active_view_->id;
         event.tags["view_name"] = active_view_->name;
@@ -1915,7 +1922,7 @@ void RumCore::add_ui_hang_event(const HangEvent& hang, const std::string& stack)
                       << hang.incident_id << " kind=long_task duration_ms="
                       << hang.duration_ms << std::endl;
         }
-        RumEvent event = base_event("long_task", unix_time_before(duration_ns));
+        RumEvent event = base_event_locked("long_task", unix_time_before(duration_ns));
         event.tags["long_task_detection"] = "ui_watchdog";
         event.tags["hang_id"] = hang.incident_id;
         if (active_view_) {
@@ -1945,7 +1952,7 @@ void RumCore::add_ui_hang_event(const HangEvent& hang, const std::string& stack)
                   << hang.incident_id << " kind=hang duration_ms="
                   << hang.duration_ms << std::endl;
     }
-    RumEvent event = base_event("error", unix_time_before(duration_ns));
+    RumEvent event = base_event_locked("error", unix_time_before(duration_ns));
     event.tags["error_type"] = "anr_error";
     event.tags["error_source"] = "logger";
     event.tags["error_situation"] = "run";
@@ -1977,7 +1984,7 @@ bool RumCore::add_recovered_crash(
     const CrashEnvelope& crash,
     const std::filesystem::path& minidump_path) {
     std::lock_guard lock(mutex_);
-    RumEvent event = base_event("error", crash.timestamp_ns);
+    RumEvent event = base_event_locked("error", crash.timestamp_ns);
     const bool cpp_terminate = (crash.flags & CrashEnvelopeCppTerminate) != 0;
     event.tags["error_type"] = "native_crash";
     event.tags["error_source"] = "logger";
@@ -2411,7 +2418,7 @@ void RumCore::enqueue_replay_segment(std::string content_type, std::string body)
     }
 }
 
-RumEvent RumCore::base_event(const std::string& measurement, int64_t timestamp_ns) {
+RumEvent RumCore::base_event_locked(const std::string& measurement, int64_t timestamp_ns) {
     RumEvent event{measurement, {}, {}, timestamp_ns};
     event.tags["app_id"] = config_.rum_app_id;
     event.tags["service"] = config_.service_name;
@@ -2427,11 +2434,11 @@ RumEvent RumCore::base_event(const std::string& measurement, int64_t timestamp_n
     for (const auto& [key, value] : rum_context_) {
         event.tags[key] = value;
     }
-    apply_user_identity(event, false, true);
+    apply_user_identity_locked(event, false, true);
     return event;
 }
 
-void RumCore::apply_user_identity(
+void RumCore::apply_user_identity_locked(
     RumEvent& event,
     bool preserve_existing_user,
     bool include_anonymous) const {
