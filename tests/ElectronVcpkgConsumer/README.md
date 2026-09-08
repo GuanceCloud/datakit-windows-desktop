@@ -27,6 +27,34 @@ The public npm entries are:
 Files under the package's `internal` directory belong to the SDK and are not application
 integration points.
 
+## Electron compatibility
+
+Both fixtures pin Electron `43.4.0` for modern Windows coverage. The shared
+adapter also preserves Electron `22.3.27` for Windows 7 SP1 through Windows 11;
+`samples/ElectronSample` pins that legacy baseline. Development tools still
+require Node.js `>=22.12`. Intermediate Electron majors are not yet validated.
+
+After installing both fixtures and building the Mixed Mode host and preload,
+run the default `npm run verify:electron` in each fixture for Electron 43.
+To run the same Renderer -> Preload -> Main -> Native checks with Electron 22,
+install the ElectronSample dependencies and runtime, then run from this directory:
+
+```powershell
+$env:ELECTRON_COMPAT_EXECUTABLE = (Resolve-Path ../../samples/ElectronSample/node_modules/electron/dist/electron.exe).Path
+try {
+    node FullMode/scripts/verify-electron.cjs
+    if ($LASTEXITCODE -ne 0) { throw "Electron 22 Full Mode verification failed" }
+    node MixedMode/scripts/verify-electron.cjs
+    if ($LASTEXITCODE -ne 0) { throw "Electron 22 Mixed Mode verification failed" }
+} finally {
+    Remove-Item Env:ELECTRON_COMPAT_EXECUTABLE
+}
+```
+
+Electron 22 no longer receives upstream security updates. Passing these checks
+on modern Windows validates the Electron runtime paths; Windows 7 SP1, 8, and
+8.1 still require OS-specific acceptance runs.
+
 The install scripts build a local overlay port from the current source tree and
 label it with the development-only version `0.0.0`. The fixture manifests do
 not declare a minimum published SDK version or consult the Guance registry.

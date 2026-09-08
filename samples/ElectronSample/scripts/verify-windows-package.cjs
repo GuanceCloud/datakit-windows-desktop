@@ -50,8 +50,8 @@ if (!fs.existsSync(nativeCorePath)) {
 
 const expectedElectronVersion = packageMetadata.devDependencies.electron;
 const packagedElectronVersion = fs.readFileSync(electronVersionPath, "utf8").trim();
-if (expectedElectronVersion !== "43.4.0") {
-  fail(`Electron native adapter baseline must be 43.4.0, got ${expectedElectronVersion}`);
+if (expectedElectronVersion !== "22.3.27") {
+  fail(`Legacy Windows compatibility baseline must be 22.3.27, got ${expectedElectronVersion}`);
 }
 if (packagedElectronVersion !== expectedElectronVersion) {
   fail(

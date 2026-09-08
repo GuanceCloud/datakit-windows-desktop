@@ -12,7 +12,9 @@ same `defaultPage` plus `pages` overrides, preload arguments, and trusted
 
 Configuration, collector-only Browser initialization, native ownership boundaries, Replay opt-in, run instructions, and verification are documented in the [official Electron integration guide](https://docs.guance.com/real-user-monitoring/windows/advanced-electron/).
 
-Security scope: this directory is an acceptance sample, not a production application and not part of the `Guance.Windows` NuGet package. It uses the Electron `43.x` line verified by `@cloudcare/electron-native-adapter` and targets Windows 10 or later. Applications that adopt the integration pattern must select and maintain an Electron release appropriate for their own security and operating-system requirements.
+Compatibility scope: this directory preserves the Electron `22.3.27` Windows x64 baseline targeting Windows 7 SP1 through Windows 11 after migration to `@cloudcare/electron-native-adapter`. The vcpkg Full Mode and Mixed Mode fixtures retain Electron `43.4.0` for modern Windows coverage and can also run against the Electron 22 runtime. The renderer remains compiled for Chromium 108. Node.js `>=22.12` is required for development tools, not on the machine running the packaged application. The managed `Guance.Windows` SDK remains a Windows 10+ target.
+
+This is a legacy compatibility and acceptance sample, not a production application or part of the NuGet package. Electron 22 is end-of-life and receives no upstream security updates. See the [Electron Windows 7/8/8.1 support notice](https://www.electronjs.org/blog/electron-22-0). Runtime checks on a modern Windows machine do not replace acceptance tests on Windows 7 SP1, 8, and 8.1.
 
 The main process also translates each window's `unresponsive`/`responsive` and
 `render-process-gone` signals into a strict, allow-listed native bridge command.

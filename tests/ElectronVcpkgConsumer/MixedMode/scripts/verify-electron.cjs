@@ -7,7 +7,8 @@ const { once } = require("node:events");
 const { spawn } = require("node:child_process");
 
 const sampleRoot = path.resolve(__dirname, "..");
-const electronPath = path.join(sampleRoot, "node_modules", "electron", "dist", "electron.exe");
+const electronPath = process.env.ELECTRON_COMPAT_EXECUTABLE ||
+  path.join(sampleRoot, "node_modules", "electron", "dist", "electron.exe");
 const hostPath = path.join(
   sampleRoot,
   "native-host",
