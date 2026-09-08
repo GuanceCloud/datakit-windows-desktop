@@ -7,8 +7,8 @@ using Xunit;
 
 namespace Guance.Windows.Tests;
 
-[Collection(nameof(SampleGuanceConfigEnvironmentCollection))]
-public sealed class SampleGuanceConfigTests : IDisposable
+[Collection(nameof(SampleRumConfigEnvironmentCollection))]
+public sealed class SampleRumConfigTests : IDisposable
 {
     private static readonly string[] EnvironmentVariableNames =
     {
@@ -50,7 +50,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
         $"guance-rum-sample-config-{Guid.NewGuid():N}");
     private readonly Dictionary<string, string?> originalEnvironment = new(StringComparer.Ordinal);
 
-    public SampleGuanceConfigTests()
+    public SampleRumConfigTests()
     {
         Directory.CreateDirectory(temporaryDirectory);
         Environment.CurrentDirectory = temporaryDirectory;
@@ -75,11 +75,11 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var config = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.Equal("json-app", config.RumAppId);
         Assert.Equal("json-service", config.ServiceName);
-        Assert.Equal("https://example.test/webview", SampleGuanceConfig.WebViewUrl);
+        Assert.Equal("https://example.test/webview", SampleRumConfig.WebViewUrl);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var config = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.Equal(0.8, config.SampleRate);
         Assert.True(config.SessionReplay.Enabled);
@@ -137,7 +137,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var config = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.True(config.Logging.EnableCustomLog);
         Assert.Equal(0.6, config.Logging.SampleRate);
@@ -170,7 +170,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var config = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.False(config.Trace.EnableAutoTrace);
         Assert.False(config.Trace.ShouldTrace!(new Uri("https://api.example.test/")));
@@ -191,11 +191,11 @@ public sealed class SampleGuanceConfigTests : IDisposable
             "GUANCE_RUM_WEBVIEW_TEST_URL",
             "https://environment.example.test");
 
-        _ = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        _ = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.Equal(
             "https://environment.example.test",
-            SampleGuanceConfig.WebViewUrl);
+            SampleRumConfig.WebViewUrl);
     }
 
     [Fact]
@@ -213,12 +213,12 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var config = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.Equal("shared-json-app", config.RumAppId);
         Assert.Equal(
             "https://shared.example.test/webview",
-            SampleGuanceConfig.WebViewUrl);
+            SampleRumConfig.WebViewUrl);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
             "GUANCE_RUM_WEBVIEW_TEST_URL",
             "https://environment.example.test");
 
-        var settings = SampleGuanceConfig.Resolve(
+        var settings = SampleRumConfig.Resolve(
             "default-app",
             "default-service",
             new[] { "--webview-url=https://command-line.example.test" });
@@ -258,7 +258,7 @@ public sealed class SampleGuanceConfigTests : IDisposable
               "diagnosticConsoleEnabled": false
             }
             """);
-        _ = SampleGuanceConfig.Load("default-app", "default-service", Array.Empty<string>());
+        _ = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
         File.WriteAllText(
             settingsPath,
             """
@@ -268,13 +268,13 @@ public sealed class SampleGuanceConfigTests : IDisposable
             }
             """);
 
-        var settings = SampleGuanceConfig.Resolve(
+        var settings = SampleRumConfig.Resolve(
             "default-app",
             "default-service",
             Array.Empty<string>());
 
         Assert.Equal("https://resolved.example.test", settings.WebViewUrl);
-        Assert.Equal("https://loaded.example.test", SampleGuanceConfig.WebViewUrl);
+        Assert.Equal("https://loaded.example.test", SampleRumConfig.WebViewUrl);
     }
 
     public void Dispose()
@@ -290,8 +290,8 @@ public sealed class SampleGuanceConfigTests : IDisposable
 }
 
 [CollectionDefinition(
-    nameof(SampleGuanceConfigEnvironmentCollection),
+    nameof(SampleRumConfigEnvironmentCollection),
     DisableParallelization = true)]
-public sealed class SampleGuanceConfigEnvironmentCollection
+public sealed class SampleRumConfigEnvironmentCollection
 {
 }

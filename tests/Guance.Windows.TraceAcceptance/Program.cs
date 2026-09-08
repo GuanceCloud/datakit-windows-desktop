@@ -12,7 +12,7 @@ if (!Uri.TryCreate(targetValue, UriKind.Absolute, out var target) ||
     return 2;
 }
 
-var local = SampleGuanceConfig.Resolve(
+var local = SampleRumConfig.Resolve(
     "windows-trace-live-acceptance",
     "windows-trace-live-acceptance").Rum;
 var cacheDirectory = Path.Combine(

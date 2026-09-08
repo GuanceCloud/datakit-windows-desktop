@@ -13,7 +13,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        GuanceSdk.Init(SampleGuanceConfig.Load("rum-winui-demo", "winui-sample"));
+        GuanceSdk.Init(SampleRumConfig.Load("rum-winui-demo", "winui-sample"));
         GuanceSdk.EnableAutomaticInstrumentation();
         GuanceSdk.AddLog("WinUI 3 sample started.", LogStatus.Info);
     }

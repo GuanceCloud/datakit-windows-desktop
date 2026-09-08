@@ -515,7 +515,7 @@ public sealed class WebView2RuntimeSmokeTests
 
     private static SampleRumSettings LoadRuntimeSettings()
     {
-        return SampleGuanceConfig.Resolve("", "", Array.Empty<string>());
+        return SampleRumConfig.Resolve("", "", Array.Empty<string>());
     }
 
     private static bool ContainsMeasurements(MemoryRumQueue queue, params string[] measurements)

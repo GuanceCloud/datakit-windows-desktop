@@ -6,7 +6,7 @@ using Guance.Windows;
 
 namespace Guance.Windows.Samples;
 
-internal static class SampleGuanceConfig
+internal static class SampleRumConfig
 {
     private const string LocalSettingsFileName = "rum.local.json";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

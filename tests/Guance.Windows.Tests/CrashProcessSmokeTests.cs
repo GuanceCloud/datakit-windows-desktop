@@ -169,7 +169,7 @@ public sealed class CrashProcessSmokeTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "Guance.Windows.sln")))
+            if (File.Exists(Path.Combine(directory.FullName, "Windows.Rum.sln")))
             {
                 return directory.FullName;
             }
