@@ -6,26 +6,18 @@ const { EventEmitter } = require("node:events");
 const { startFullMode } = require("@cloudcare/electron-native-adapter");
 
 const sampleRoot = path.resolve(__dirname, "..");
-const nativeDirectory = path.join(
-  sampleRoot,
-  "vcpkg_installed",
-  "x64-windows",
-  "tools",
-  "guance-windows-native",
-);
 async function main() {
   const ipcMain = new EventEmitter();
   let nativeOutput = "";
   const bridge = await startFullMode({
     ipcMain,
-    nativeDirectory,
     nativeSettings: {
       applicationId: "electron-full-native-smoke",
       datakitUrl: "http://127.0.0.1:9",
       service: "electron-full-native-smoke",
       environment: "test",
       version: "0.1.0",
-      cachePath: path.join(sampleRoot, "vcpkg_installed", "verify-native-cache"),
+      cachePath: path.join(sampleRoot, ".build", "verify-native-cache"),
       sampleRate: 1,
       replayEnabled: true,
       replaySampleRate: 1,
@@ -84,7 +76,7 @@ async function main() {
   assert.match(nativeOutput, /@guance-capabilities\tprotocol=1\trum=1\tlog=0\treplay=1\treplay_privacy=mask-user-input/);
   assert.match(nativeOutput, /\[Guance\.RUM\.NativeBridge\] ready/);
   assert.match(nativeOutput, /\benqueued=2\b/);
-  console.log("PASS Full Mode native path: local npm adapter -> Bridge EXE -> owned SDK.");
+  console.log("PASS Full Mode native path: npm tarball adapter -> Bridge EXE -> owned SDK.");
 }
 
 main().catch((error) => {

@@ -17,7 +17,10 @@ Jenkins must:
 The preparation script rejects unsupported tags and verifies the native
 changelog before rendering. The port is dynamic x64-windows only. Session
 Replay is experimental and runtime opt-in. SQLite is not a default dependency.
-The `electron-bridge` feature installs only the Full Mode Bridge EXE and its
+The `electron-bridge` feature is deprecated and retained for one transition cycle.
+New Full Mode consumers use the npm adapter's win32-x64 optional runtime package;
+Mixed Mode continues to install the native SDK through vcpkg. Future feature
+removal requires a separate breaking release. The legacy feature installs only the Full Mode Bridge EXE and its
 adjacent runtime dependency under `tools/guance-windows-native`. Electron
 applications install `@cloudcare/electron-native-adapter` separately with npm
 for both Full Mode and Mixed Mode. The vcpkg port does not install JavaScript

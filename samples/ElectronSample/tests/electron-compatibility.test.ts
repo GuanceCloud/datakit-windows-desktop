@@ -23,7 +23,7 @@ describe("Electron compatibility baseline", () => {
   it("preserves the Electron 22 baseline for Windows 7 SP1 through Windows 11", () => {
     expect(packageMetadata.devDependencies.electron).toBe("22.3.27");
     expect(packageMetadata.dependencies["@cloudcare/electron-native-adapter"]).toBe(
-      "file:../../../ft-sdk-electron-native-adapter",
+      "file:../../artifacts/npm/electron-native-adapter.tgz",
     );
     expect(packageMetadata.devDependencies["@electron/packager"]).toBe(
       "20.0.4",

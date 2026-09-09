@@ -7,7 +7,7 @@ const { spawnSync } = require("node:child_process");
 const sampleRoot = path.resolve(__dirname, "..");
 const packageMetadata = require(path.join(sampleRoot, "package.json"));
 const applicationName = packageMetadata.config.windowsArtifactName;
-const packageDirectory = path.join(
+const packageDirectory = process.env.GUANCE_ELECTRON_PACKAGE_DIRECTORY || path.join(
   sampleRoot,
   "release",
   `${applicationName}-win32-x64`,

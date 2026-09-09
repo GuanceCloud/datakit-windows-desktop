@@ -22,6 +22,7 @@ endif()
 
 set(GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE OFF)
 if("electron-bridge" IN_LIST FEATURES)
+    message(WARNING "electron-bridge is deprecated; use the npm Windows runtime for new Electron Full Mode applications. Mixed Mode continues to use vcpkg.")
     set(GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE ON)
 endif()
 

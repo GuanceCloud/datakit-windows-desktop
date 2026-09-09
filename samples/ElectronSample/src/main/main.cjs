@@ -321,9 +321,7 @@ async function initializeNativeRumHost() {
   if (process.arch !== "x64") {
     throw new Error(`Electron Sample native RUM bridge does not include ${process.arch} binaries.`);
   }
-  const nativeDirectory = app.isPackaged
-    ? path.join(process.resourcesPath, "native")
-    : path.resolve(SAMPLE_ROOT, "..", "..", "src", "Guance.Windows.Native", "bin", "win-x64");
+  const nativeDirectory = process.env.GUANCE_ELECTRON_NATIVE_DIRECTORY;
   electronMonitoring = await bootstrap({
     electron: { ipcMain },
     native: {
@@ -364,7 +362,7 @@ async function initializeNativeRumHost() {
     onError: (error) => console.error("[electron-main][native-adapter]", error),
   });
   console.log(
-    `[electron-main][native-adapter] Browser RUM -> C++ Core enabled (${nativeDirectory})`,
+    `[electron-main][native-adapter] Browser RUM -> C++ Core enabled (${nativeDirectory || "npm runtime"})`,
   );
 }
 
