@@ -9,30 +9,22 @@ const { spawn } = require("node:child_process");
 const sampleRoot = path.resolve(__dirname, "..");
 const electronPath = process.env.ELECTRON_COMPAT_EXECUTABLE ||
   path.join(sampleRoot, "node_modules", "electron", "dist", "electron.exe");
-const bridgePath = path.join(
-  sampleRoot,
-  "vcpkg_installed",
-  "x64-windows",
-  "tools",
-  "guance-windows-native",
-  "guance_windows_electron_bridge.exe",
-);
+const packagedApp = process.env.ELECTRON_PACKAGED_EXECUTABLE;
 
 async function main() {
   assert.ok(fs.existsSync(electronPath), `Missing Electron runtime: ${electronPath}`);
-  assert.ok(fs.existsSync(bridgePath), `Missing full-mode Bridge EXE: ${bridgePath}`);
   const profilePath = path.join(
-    sampleRoot,
-    "vcpkg_installed",
+    ...(packagedApp ? [] : [sampleRoot]),
+    ".build",
     `verify-electron-profile-${process.pid}`,
   );
-  const child = spawn(electronPath, [
+  const child = spawn(packagedApp || electronPath, [
     "--disable-gpu",
     `--user-data-dir=${profilePath}`,
     sampleRoot,
     "--guance-smoke",
   ], {
-    cwd: sampleRoot,
+    cwd: packagedApp ? path.dirname(packagedApp) : sampleRoot,
     env: {
       ...process.env,
       GUANCE_RUM_APP_ID: "electron-full-electron-smoke",
@@ -51,6 +43,7 @@ async function main() {
   child.stderr.setEncoding("utf8");
   child.stdout.on("data", (chunk) => { stdout += chunk; });
   child.stderr.on("data", (chunk) => { stderr += chunk; });
+  const timeout = setTimeout(() => child.kill(), 30000);
   try {
     const [code, signal] = await once(child, "exit");
     assert.equal(signal, null, stderr);
@@ -60,6 +53,7 @@ async function main() {
     assert.match(stdout, /\benqueued=[1-9][0-9]*\b/);
     console.log("PASS full Electron path: Renderer -> Preload -> Main -> Bridge EXE.");
   } finally {
+    clearTimeout(timeout);
     if (child.exitCode === null) child.kill();
     fs.rmSync(profilePath, { recursive: true, force: true });
   }

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { packager } from "@electron/packager";
+import { stageWindowsRuntime } from "@cloudcare/electron-native-adapter/packaging/windows";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const sampleRoot = path.resolve(scriptDirectory, "..");
@@ -10,19 +11,6 @@ const packageMetadata = JSON.parse(
   fs.readFileSync(path.join(sampleRoot, "package.json"), "utf8"),
 );
 const applicationName = packageMetadata.config.windowsArtifactName;
-const nativeSourceDirectory = path.resolve(
-  sampleRoot,
-  "..",
-  "..",
-  "src",
-  "Guance.Windows.Native",
-  "bin",
-  "win-x64",
-);
-const nativeFiles = [
-  "guance_windows_native.dll",
-  "guance_windows_electron_bridge.exe",
-];
 const expectedApplicationPath = path.join(
   sampleRoot,
   "release",
@@ -37,13 +25,6 @@ const settingsExamplePath = path.resolve(
   "..",
   "rum.local.json.example",
 );
-
-for (const nativeFile of nativeFiles) {
-  const sourcePath = path.join(nativeSourceDirectory, nativeFile);
-  if (!fs.existsSync(sourcePath)) {
-    throw new Error(`Missing native RUM bridge artifact: ${sourcePath}`);
-  }
-}
 
 const applicationPaths = await packager({
   dir: sampleRoot,
@@ -76,14 +57,11 @@ const applicationPaths = await packager({
 });
 
 for (const applicationPath of applicationPaths) {
-  const nativeTargetDirectory = path.join(applicationPath, "resources", "native");
-  fs.mkdirSync(nativeTargetDirectory, { recursive: true });
-  for (const nativeFile of nativeFiles) {
-    fs.copyFileSync(
-      path.join(nativeSourceDirectory, nativeFile),
-      path.join(nativeTargetDirectory, nativeFile),
-    );
-  }
+  stageWindowsRuntime({
+    resourcesDirectory: path.join(applicationPath, "resources"),
+    nativeDirectory: process.env.GUANCE_ELECTRON_NATIVE_DIRECTORY,
+    arch: "x64",
+  });
   fs.copyFileSync(
     settingsExamplePath,
     path.join(applicationPath, "rum.local.json.example"),

@@ -12,7 +12,7 @@ same `defaultPage` plus `pages` overrides, preload arguments, and trusted
 
 Configuration, collector-only Browser initialization, native ownership boundaries, Replay opt-in, run instructions, and verification are documented in the [official Electron integration guide](https://docs.guance.com/real-user-monitoring/windows/advanced-electron/).
 
-Compatibility scope: this directory preserves the Electron `22.3.27` Windows x64 baseline targeting Windows 7 SP1 through Windows 11 after migration to `@cloudcare/electron-native-adapter`. The vcpkg Full Mode and Mixed Mode fixtures retain Electron `43.4.0` for modern Windows coverage and can also run against the Electron 22 runtime. The renderer remains compiled for Chromium 108. Node.js `>=22.12` is required for development tools, not on the machine running the packaged application. The managed `Guance.Windows` SDK remains a Windows 10+ target.
+Compatibility scope: this directory preserves the Electron `22.3.27` Windows x64 baseline targeting Windows 7 SP1 through Windows 11 after migration to `@cloudcare/electron-native-adapter`. The npm Full Mode and vcpkg Mixed Mode fixtures retain Electron `43.4.0` for modern Windows coverage and can also run against the Electron 22 runtime. The renderer remains compiled for Chromium 108. Node.js `>=22.12` is required for development tools, not on the machine running the packaged application. The managed `Guance.Windows` SDK remains a Windows 10+ target.
 
 This is a legacy compatibility and acceptance sample, not a production application or part of the NuGet package. Electron 22 is end-of-life and receives no upstream security updates. See the [Electron Windows 7/8/8.1 support notice](https://www.electronjs.org/blog/electron-22-0). Runtime checks on a modern Windows machine do not replace acceptance tests on Windows 7 SP1, 8, and 8.1.
 
@@ -23,7 +23,15 @@ incident. Browser RUM continues to own renderer JavaScript long tasks. This
 adapter observes renderer/window process events; it does not claim to recover a
 crash of the Electron main process itself.
 
-Quick start:
+Full Mode development and `package:win` consume npm tarballs. Stage both tarballs
+with `../../build/install-electron-npm-tarballs.ps1 -MainTarball <main.tgz>
+-PlatformTarball <win32-x64.tgz>` before installing dependencies. No native build
+is needed for Full Mode. The packaging helper places the runtime outside ASAR
+under `resources/native`; startup resolves it automatically. Set
+`GUANCE_ELECTRON_NATIVE_DIRECTORY` only for an explicit local native build override.
+The target machine needs the Microsoft Visual C++ v14 x64 Redistributable and UCRT.
+
+Quick start after staging the tarballs:
 
 ```powershell
 npm install

@@ -8,7 +8,7 @@
   "supports": "windows & x64 & !uwp",
   "features": {
     "electron-bridge": {
-      "description": "Install the native Bridge EXE for Electron Full Mode"
+      "description": "Deprecated: legacy Electron Full Mode EXE; new consumers should use the npm Windows runtime package"
     }
   },
   "dependencies": [
