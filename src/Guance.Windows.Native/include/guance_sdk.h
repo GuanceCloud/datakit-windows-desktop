@@ -17,12 +17,12 @@
 extern "C" {
 #endif
 
-/** @brief Configuration used to initialize one Guance Windows native SDK instance. */
+/** @brief Configuration used to initialize a native SDK instance. */
 typedef struct guance_sdk_config {
     const char* dataway_url; /**< Public DataWay intake base URL, or NULL for DataKit mode. */
     const char* datakit_url; /**< Local DataKit intake base URL, or NULL for DataWay mode. */
     const char* client_token; /**< DataWay client token; not required for local DataKit intake. */
-    const char* rum_app_id; /**< RUM application identifier created in Guance. */
+    const char* rum_app_id; /**< RUM application identifier. */
     const char* service_name; /**< Service tag attached to RUM and log data. */
     const char* env; /**< Deployment environment: prod, gray, pre, common, or local. */
     const char* version; /**< Monitored application version. */

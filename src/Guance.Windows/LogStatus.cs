@@ -1,6 +1,6 @@
 namespace Guance.Windows;
 
-/// <summary>Specifies a predefined Guance log status.</summary>
+/// <summary>Specifies a predefined log status.</summary>
 public enum LogStatus
 {
     /// <summary>Debug diagnostic information.</summary>

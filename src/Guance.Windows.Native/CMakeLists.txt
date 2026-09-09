@@ -6,7 +6,7 @@ set(
     GUANCE_WINDOWS_NATIVE_SDK_VERSION
     "${PROJECT_VERSION}"
     CACHE STRING
-    "Version reported by the Guance Windows Native SDK")
+    "Version reported by the native SDK")
 if(NOT GUANCE_WINDOWS_NATIVE_SDK_VERSION MATCHES
    "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(alpha|beta)\\.[1-9][0-9]*)?$")
     message(FATAL_ERROR
@@ -22,7 +22,7 @@ include(CMakePackageConfigHelpers)
 include(CTest)
 include(GNUInstallDirs)
 
-option(BUILD_SHARED_LIBS "Build Guance Windows Native as a shared library" ON)
+option(BUILD_SHARED_LIBS "Build the native SDK as a shared library" ON)
 option(
     GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE
     "Build the optional Electron native bridge executable"

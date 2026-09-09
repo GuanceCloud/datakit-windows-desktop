@@ -40,7 +40,7 @@ int main(void) {
 
     guance_sdk_handle sdk = guance_sdk_init(&sdk_config);
     if (sdk == NULL) {
-        fputs("Guance SDK initialization failed.\n", stderr);
+        fputs("SDK initialization failed.\n", stderr);
         return 1;
     }
 
@@ -49,7 +49,7 @@ int main(void) {
     log_config.enable_custom_log = 1;
     log_config.enable_link_rum_data = 1;
     if (!guance_log_configure(sdk, &log_config)) {
-        fputs("Guance log configuration failed.\n", stderr);
+        fputs("Log configuration failed.\n", stderr);
         guance_sdk_shutdown(sdk);
         return 1;
     }

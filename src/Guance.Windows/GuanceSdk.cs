@@ -2,7 +2,7 @@ using System.Net.Http;
 
 namespace Guance.Windows;
 
-/// <summary>Provides process-wide access to the current Guance Windows client.</summary>
+/// <summary>Provides process-wide access to the current SDK client.</summary>
 public static class GuanceSdk
 {
     private static readonly object Gate = new();
