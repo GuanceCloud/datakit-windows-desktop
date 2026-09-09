@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../Shared/SampleGuanceConfig.cs" Link="SampleGuanceConfig.cs" />
+    <Compile Include="../Shared/SampleRumConfig.cs" Link="SampleRumConfig.cs" />
     <ProjectReference Include="../../src/Guance.Windows/Guance.Windows.csproj" />
   </ItemGroup>
 </Project>

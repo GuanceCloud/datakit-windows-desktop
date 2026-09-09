@@ -6,7 +6,7 @@ set(
     GUANCE_WINDOWS_NATIVE_SDK_VERSION
     "${PROJECT_VERSION}"
     CACHE STRING
-    "Version reported by the Guance Windows Native SDK")
+    "Version reported by the native SDK")
 if(NOT GUANCE_WINDOWS_NATIVE_SDK_VERSION MATCHES
    "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(alpha|beta)\\.[1-9][0-9]*)?$")
     message(FATAL_ERROR
@@ -14,15 +14,15 @@ if(NOT GUANCE_WINDOWS_NATIVE_SDK_VERSION MATCHES
 endif()
 
 configure_file(
-    src/guance_sdk_version.h.in
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/guance_sdk_version.h"
+    src/sdk_version.h.in
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/sdk_version.h"
     @ONLY)
 
 include(CMakePackageConfigHelpers)
 include(CTest)
 include(GNUInstallDirs)
 
-option(BUILD_SHARED_LIBS "Build Guance Windows Native as a shared library" ON)
+option(BUILD_SHARED_LIBS "Build the native SDK as a shared library" ON)
 option(
     GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE
     "Build the optional Electron native bridge executable"
@@ -53,7 +53,7 @@ add_library(guance_windows_native
     src/deflate.cpp
     src/electron_bridge_protocol.cpp
     src/electron_bridge_server.cpp
-    src/guance_sdk.cpp
+    src/sdk.cpp
     src/line_protocol.cpp
     src/crash_envelope.cpp
     src/hang_state_machine.cpp
@@ -441,7 +441,7 @@ install(DIRECTORY include/
 set(GUANCE_WINDOWS_NATIVE_INSTALL_CMAKEDIR
     "${CMAKE_INSTALL_LIBDIR}/cmake/GuanceWindowsNative")
 configure_package_config_file(
-    cmake/GuanceWindowsNativeConfig.cmake.in
+    cmake/NativeSdkConfig.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/GuanceWindowsNativeConfig.cmake"
     INSTALL_DESTINATION "${GUANCE_WINDOWS_NATIVE_INSTALL_CMAKEDIR}")
 write_basic_package_version_file(

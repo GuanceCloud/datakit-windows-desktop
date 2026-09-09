@@ -3,7 +3,7 @@
 
 #include "application_launch_monitor.h"
 #include "anonymous_user_id.h"
-#include "guance_sdk_version.h"
+#include "sdk_version.h"
 #include "native_monitoring.h"
 #include "transport.h"
 

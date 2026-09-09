@@ -20,7 +20,7 @@ public sealed class GuanceConfig
     public string? DatakitUrl { get; init; }
     /// <summary>Gets the DataWay client token. It is not required for local DataKit intake.</summary>
     public string? ClientToken { get; init; }
-    /// <summary>Gets the RUM application identifier created in Guance.</summary>
+    /// <summary>Gets the RUM application identifier.</summary>
     public string RumAppId { get; init; } = string.Empty;
     /// <summary>Gets the service name attached to RUM and log data.</summary>
     public string ServiceName { get; init; } = "df_rum_windows";

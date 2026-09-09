@@ -21,7 +21,7 @@ Set-StrictMode -Version Latest
 Repair-ProcessPath
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$solution = Join-Path $repositoryRoot "Guance.Windows.sln"
+$solution = Join-Path $repositoryRoot "Windows.Rum.sln"
 $project = Join-Path $repositoryRoot "src\Guance.Windows\Guance.Windows.csproj"
 $tests = Join-Path $repositoryRoot "tests\Guance.Windows.Tests\Guance.Windows.Tests.csproj"
 $resolver = Join-Path $PSScriptRoot "resolve-release-tag.ps1"

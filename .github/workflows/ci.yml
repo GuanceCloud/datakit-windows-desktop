@@ -64,7 +64,7 @@ jobs:
         with:
           name: native-win-x86
           path: src/Guance.Windows.Native/bin/win-x86
-      - run: dotnet restore Guance.Windows.sln
+      - run: dotnet restore Windows.Rum.sln
       - name: Run managed tests
         shell: pwsh
         env:

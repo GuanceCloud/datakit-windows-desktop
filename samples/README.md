@@ -15,7 +15,7 @@ Trace injection is enabled only when `traceEnabled` is true and `allowedTracingU
 Build all managed samples:
 
 ```powershell
-dotnet build ../Guance.Windows.sln
+dotnet build ../Windows.Rum.sln
 ```
 
 Run an individual application:

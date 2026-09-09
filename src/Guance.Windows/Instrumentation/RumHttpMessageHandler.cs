@@ -9,7 +9,7 @@ public sealed class RumHttpMessageHandler : DelegatingHandler
     private readonly GuanceClient client;
 
     /// <summary>Creates an instrumented HTTP delegating handler.</summary>
-    /// <param name="client">The Guance client that owns the resource lifecycle.</param>
+    /// <param name="client">The client that owns the resource lifecycle.</param>
     /// <param name="innerHandler">The handler that sends the request.</param>
     public RumHttpMessageHandler(GuanceClient client, HttpMessageHandler innerHandler)
         : base(innerHandler)

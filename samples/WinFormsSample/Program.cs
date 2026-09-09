@@ -10,7 +10,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        GuanceSdk.Init(SampleGuanceConfig.Load("rum-winforms-demo", "winforms-sample", args));
+        GuanceSdk.Init(SampleRumConfig.Load("rum-winforms-demo", "winforms-sample", args));
         GuanceSdk.EnableAutomaticInstrumentation();
         GuanceSdk.AddLog("WinForms sample started.", LogStatus.Info);
         GuanceSdk.AddLogs(new[]

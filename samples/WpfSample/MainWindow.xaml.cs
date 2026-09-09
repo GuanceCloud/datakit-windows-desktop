@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var configuredUrl = SampleGuanceConfig.WebViewUrl;
+        var configuredUrl = SampleRumConfig.WebViewUrl;
         if (string.IsNullOrWhiteSpace(configuredUrl))
         {
             WebViewTestStatus.Text = "WebView2 smoke page skipped: set webViewUrl in rum.local.json or GUANCE_RUM_WEBVIEW_TEST_URL.";

@@ -1,6 +1,6 @@
 #include "rum_core.h"
 
-#include "guance_sdk_version.h"
+#include "sdk_version.h"
 #include "native_crash_reporter.h"
 
 #include <memory>
