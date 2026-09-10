@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 const { once } = require("node:events");
 const { spawn } = require("node:child_process");
 
@@ -12,16 +13,13 @@ const electronPath = process.env.ELECTRON_COMPAT_EXECUTABLE ||
 const packagedApp = process.env.ELECTRON_PACKAGED_EXECUTABLE;
 
 async function main() {
-  assert.ok(fs.existsSync(electronPath), `Missing Electron runtime: ${electronPath}`);
-  const profilePath = path.join(
-    ...(packagedApp ? [] : [sampleRoot]),
-    ".build",
-    `verify-electron-profile-${process.pid}`,
-  );
+  const executable = packagedApp || electronPath;
+  assert.ok(fs.existsSync(executable), `Missing Electron runtime: ${executable}`);
+  const profilePath = fs.mkdtempSync(path.join(os.tmpdir(), "electron-full-smoke-"));
   const child = spawn(packagedApp || electronPath, [
     "--disable-gpu",
     `--user-data-dir=${profilePath}`,
-    sampleRoot,
+    ...(packagedApp ? [] : [sampleRoot]),
     "--guance-smoke",
   ], {
     cwd: packagedApp ? path.dirname(packagedApp) : sampleRoot,

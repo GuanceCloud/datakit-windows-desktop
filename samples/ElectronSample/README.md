@@ -23,15 +23,15 @@ incident. Browser RUM continues to own renderer JavaScript long tasks. This
 adapter observes renderer/window process events; it does not claim to recover a
 crash of the Electron main process itself.
 
-Full Mode development and `package:win` consume npm tarballs. Stage both tarballs
-with `../../build/install-electron-npm-tarballs.ps1 -MainTarball <main.tgz>
--PlatformTarball <win32-x64.tgz>` before installing dependencies. No native build
+Full Mode development and `package:win` consume one npm tarball containing the
+JS adapter and Windows runtime. Stage it with
+`../../build/install-electron-npm-tarballs.ps1 -MainTarball <adapter.tgz>` before installing dependencies. No native build
 is needed for Full Mode. The packaging helper places the runtime outside ASAR
 under `resources/native`; startup resolves it automatically. Set
 `GUANCE_ELECTRON_NATIVE_DIRECTORY` only for an explicit local native build override.
 The target machine needs the Microsoft Visual C++ v14 x64 Redistributable and UCRT.
 
-Quick start after staging the tarballs:
+Quick start after staging the tarball:
 
 ```powershell
 npm install
