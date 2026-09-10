@@ -18,7 +18,7 @@ The preparation script rejects unsupported tags and verifies the native
 changelog before rendering. The port is dynamic x64-windows only. Session
 Replay is experimental and runtime opt-in. SQLite is not a default dependency.
 The `electron-bridge` feature is deprecated and retained for one transition cycle.
-New Full Mode consumers use the npm adapter's win32-x64 optional runtime package;
+New Full Mode consumers use the single npm adapter package with its bundled win32-x64 runtime;
 Mixed Mode continues to install the native SDK through vcpkg. Future feature
 removal requires a separate breaking release. The legacy feature installs only the Full Mode Bridge EXE and its
 adjacent runtime dependency under `tools/guance-windows-native`. Electron

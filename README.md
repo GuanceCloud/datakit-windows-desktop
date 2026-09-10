@@ -9,7 +9,7 @@ Guance Windows SDK provides real user monitoring, logging, and trace correlation
 ## Example
 
 Electron Full Mode now obtains the Windows x64 Bridge EXE and Native DLL through
-the npm adapter's `@cloudcare/electron-native-adapter-win32-x64` optional package.
+the single `@cloudcare/electron-native-adapter` npm package, which bundles both binaries.
 The [Full Mode acceptance fixture](tests/ElectronVcpkgConsumer/FullMode/) consumes
 real local tarballs without vcpkg. The folder name is retained for existing links.
 Mixed Mode continues to use vcpkg; its legacy `electron-bridge` feature is

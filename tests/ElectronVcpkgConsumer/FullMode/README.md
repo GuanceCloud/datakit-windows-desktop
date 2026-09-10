@@ -1,6 +1,6 @@
 # Electron npm Full Mode acceptance
 
-This fixture installs real main and win32-x64 runtime tarballs. Its historical
+This fixture installs one real npm tarball containing the adapter and win32-x64 runtime. Its historical
 directory name is retained for existing links; it does not use vcpkg or compile C++.
 The Bridge EXE owns SDK initialization and shutdown. Mixed Mode remains in the
 sibling directory and uses vcpkg.
@@ -12,8 +12,8 @@ local verification. Target OS coverage is separate from Electron version coverag
 From the Windows SDK root:
 
 ```powershell
-./build/test-electron-npm.ps1 -AdapterDirectory ../electron-npm-adapter -NpmVersion 0.0.0-local.1 -OutputDirectory artifacts/npm-run -AllowDirty
-./build/install-electron-npm-tarballs.ps1 -MainTarball artifacts/npm-run/packages/cloudcare-electron-native-adapter-0.0.0-local.1.tgz -PlatformTarball artifacts/npm-run/packages/cloudcare-electron-native-adapter-win32-x64-0.0.0-local.1.tgz
+./build/test-electron-npm.ps1 -AdapterDirectory ../electron-npm-adapter -NpmVersion 0.0.0-local.2 -SdkVersion 0.1.0 -OutputDirectory artifacts/npm-run -AllowDirty
+./build/install-electron-npm-tarballs.ps1 -MainTarball artifacts/npm-run/packages/cloudcare-electron-native-adapter-0.0.0-local.2.tgz
 cd tests/ElectronVcpkgConsumer/FullMode
 npm install --ignore-scripts
 npm run check
@@ -26,10 +26,10 @@ Remove-Item Env:ELECTRON_PACKAGED_EXECUTABLE
 ```
 
 The build producer needs Visual Studio/CMake. The tarball consumer does not.
-The orchestrator's independent verifier installs only the main tarball using a
-read-only local npm registry to test exact optional dependency resolution.
-This fixture installs both tarballs explicitly because neither version is
-published yet; it must not be described as public-registry acceptance.
+The orchestrator's independent verifier installs only this tarball offline in two
+fresh consumers with empty npm caches: normal installation and --omit=optional.
+Both must start the bundled runtime without a registry request or build tool.
+This is local tarball acceptance; it must not be described as public-registry acceptance.
 
 Both bootstrap(managed) and startFullMode() work without a directory.
 The fixture uses startFullMode(); the isolated verifier covers both.

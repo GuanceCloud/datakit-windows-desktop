@@ -1,12 +1,14 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { startFullMode } = require("@cloudcare/electron-native-adapter");
 
-const sampleRoot = path.resolve(__dirname, "..");
 async function main() {
+  const cachePath = fs.mkdtempSync(path.join(os.tmpdir(), "electron-full-native-"));
   const ipcMain = new EventEmitter();
   let nativeOutput = "";
   const bridge = await startFullMode({
@@ -17,7 +19,7 @@ async function main() {
       service: "electron-full-native-smoke",
       environment: "test",
       version: "0.1.0",
-      cachePath: path.join(sampleRoot, ".build", "verify-native-cache"),
+      cachePath,
       sampleRate: 1,
       replayEnabled: true,
       replaySampleRate: 1,
