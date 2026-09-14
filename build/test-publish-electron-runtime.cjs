@@ -100,6 +100,33 @@ test("vcpkg stable tags and annotated tags are supported", async (t) => {
   assert.equal(f.state.mutations[0][1].prerelease, false);
 });
 
+test("an existing release tag does not require workflow-write authorization", async (t) => {
+  const f = fixture(t);
+  f.state.annotated = true;
+  const createRelease = f.repos.createRelease;
+  f.repos.createRelease = async (args) => {
+    if (Object.hasOwn(args, "target_commitish")) {
+      throw Object.assign(new Error("Resource not accessible by integration"), { status: 403 });
+    }
+    assert.equal(f.state.refReads, 1);
+    assert.equal(args.tag_name, f.options.tag);
+    return createRelease(args);
+  };
+  await publishElectronRuntime(f.options);
+  assert.equal(f.state.release.draft, false);
+  assert.equal(f.state.refReads, 2);
+  assert.equal(f.state.downloads.length, 6);
+});
+
+test("a missing remote tag cannot be created implicitly by the release API", async (t) => {
+  const f = fixture(t);
+  f.options.github.rest.git.getRef = async () => {
+    throw Object.assign(new Error("Tag not found"), { status: 404 });
+  };
+  await assert.rejects(publishElectronRuntime(f.options), /Tag not found/);
+  assert.deepEqual(f.state.mutations, []);
+});
+
 test("a successful retry reuses identical bytes without changing release metadata", async (t) => {
   const f = fixture(t);
   await publishElectronRuntime(f.options);

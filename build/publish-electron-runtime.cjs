@@ -36,7 +36,10 @@ async function publishElectronRuntime({ github, owner, repo, tag, expectedCommit
   try { release = (await api.getReleaseByTag({ ...scope, tag })).data; }
   catch (error) {
     if (error.status !== 404) throw error;
-    release = (await api.createRelease({ ...scope, tag_name: tag, target_commitish: expectedCommit,
+    // verifyTag requires an existing tag at expectedCommit. target_commitish is
+    // only needed to create a tag, and can require workflow-write authorization
+    // for commits whose workflows differ from the default branch.
+    release = (await api.createRelease({ ...scope, tag_name: tag,
       name: tag, draft: true, prerelease: match[1].includes("-"), make_latest: "false",
       body: `Windows x64 / x86 / arm64 Electron runtimes for SDK ${match[1]}. Requires the matching architecture of Microsoft Visual C++ v14 Redistributable and Universal CRT.\n\n${marker}` })).data;
   }
