@@ -5,6 +5,26 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8]
+
+### Added
+
+- Android-compatible `sdk_data_id` values for Native RUM and Log records, including Electron bridge telemetry.
+- Versioned Windows x64, x86, and arm64 Electron runtime archives and checksums published with vcpkg SDK releases for npm adapter distribution.
+
+### Changed
+
+- Native RUM and Log writes now enter a bounded in-memory queue and persist on a dedicated worker, reducing caller-side disk I/O and upload churn. Explicit flush and shutdown provide a persistence barrier.
+- Persistent caches are now isolated by application, intake URL, and credential. Existing unscoped queues are retained without automatic migration or upload.
+- The `electron-bridge` vcpkg feature is deprecated and retained for one transition cycle. New Full Mode applications use the npm adapter with its bundled Windows runtime; Mixed Mode continues to use the native SDK from vcpkg.
+
+### Fixed
+
+- Active Views now persist initial, periodic, and terminal updates while retaining their identity and sampling state.
+- Native event context remains consistent during concurrent user and session identity updates.
+- Telemetry containing line breaks no longer corrupts native batch boundaries.
+- Cache leases now use recoverable instance ownership to prevent concurrent consumers from reclaiming live batches and to recover abandoned batches.
+
 ### Removed
 
 - The duplicate `electron-adapter` vcpkg feature and bundled JavaScript files; Electron applications now install `@cloudcare/electron-native-adapter` with npm.
