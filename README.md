@@ -8,7 +8,7 @@ Guance Windows SDK provides real user monitoring, logging, and trace correlation
 
 ## Example
 
-Electron Full Mode obtains the Windows x64 Bridge EXE and Native DLL through
+Electron Full Mode obtains the Windows x64/x86/arm64 Bridge EXE and Native DLL through
 the single `@cloudcare/electron-native-adapter` npm package. Its postinstall downloads
 the runtime from this SDK's GitHub Release; the npm package contains JavaScript only.
 The [Full Mode acceptance fixture](tests/ElectronVcpkgConsumer/FullMode/) consumes
@@ -19,15 +19,21 @@ this change.
 
 ## Electron runtime Release assets
 
-[electron-runtime.yml](.github/workflows/electron-runtime.yml) builds Release x64,
-runs native and publication tests, and uploads these files to the SDK's GitHub Release:
+[electron-runtime.yml](.github/workflows/electron-runtime.yml) builds Release x64, x86, and arm64 in parallel,
+runs native tests on x64 and packaging/publication tests, and uploads these six files to the SDK's GitHub Release:
 
 ```text
 guance-electron-runtime-<version>-win32-x64.tar.gz
 guance-electron-runtime-<version>-win32-x64.tar.gz.sha256
+guance-electron-runtime-<version>-win32-x86.tar.gz
+guance-electron-runtime-<version>-win32-x86.tar.gz.sha256
+guance-electron-runtime-<version>-win32-arm64.tar.gz
+guance-electron-runtime-<version>-win32-arm64.tar.gz.sha256
 ```
 
-The archive contains `runtime/` with the Bridge EXE, Native DLL,
+The publication job waits for all three builds and verifies every archive/checksum pair before publication. Node/Electron `ia32` uses the `x86` asset; other targets use their matching names. Cross-compilation and PE checks do not replace execution acceptance on each target architecture.
+
+Each archive contains `runtime/` with the Bridge EXE, Native DLL,
 `runtime-manifest.json`, and LICENSE. The manifest records the SDK version, source
 commit, PE file hashes and CRT prerequisites. Builds currently use unsigned binaries;
 the exporter supports signing before hashing when a signing service is configured.
@@ -44,14 +50,14 @@ the exporter supports signing before hashing when a signing service is configure
   `GuanceCloud/datakit-windows-desktop`.
 - Only the publication job receives `contents: write`; it uses the built-in
   `GITHUB_TOKEN`. No new PAT or npm/NuGet credential is needed for this workflow.
-- A new Release stays draft until both files pass integrity checks. Alpha/beta tags
+- A new Release stays draft until all six files pass integrity checks. Alpha/beta tags
   produce prereleases. This workflow does not change the repository's latest Release.
   Existing published Release notes and metadata remain intact.
 - Retries reuse identical assets and upload missing files. Different bytes under the
   same filename fail rather than overwrite. For an upload failure, use **Re-run failed
   jobs** to reuse the original build artifact; rebuilding may generate different bytes.
   An unrelated existing draft is left untouched and requires manual coordination.
-- After publication, the workflow downloads both files from public Release URLs
+- After publication, the workflow downloads all six files from public Release URLs
   without credentials and checks SHA-256. Failed download verification can be retried
   without re-uploading matching assets.
 
@@ -65,7 +71,7 @@ Local packaging and publication protocol tests:
 ```powershell
 ./build/test-electron-runtime-pack.ps1
 node --test build/test-publish-electron-runtime.cjs
-./build/pack-electron-runtime.ps1 -SdkVersion 0.1.0 -AllowDirty -OutputDirectory artifacts/electron-local
+./build/pack-electron-runtime.ps1 -SdkVersion 0.1.0 -TargetArch arm64 -AllowDirty -OutputDirectory artifacts/electron-local-arm64
 ```
 
 The Node tests mock GitHub writes and public downloads; they do not publish.

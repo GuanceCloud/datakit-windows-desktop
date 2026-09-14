@@ -30,6 +30,12 @@ concurrency:
 jobs:
   build:
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86, arm64]
+    env:
+      TARGET_ARCH: ${{ matrix.arch }}
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -72,11 +78,11 @@ jobs:
           & ./build/test-electron-runtime-pack.ps1
           node --test build/test-publish-electron-runtime.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Release publication tests failed' }
-      - name: Build and test native x64
+      - name: Build native target (execute tests on x64)
         shell: pwsh
         env:
           SDK_VERSION: ${{ steps.version.outputs.version }}
-        run: ./build/native-windows-cmake.ps1 -TargetArch x64 -Configuration Release -SdkVersion $env:SDK_VERSION
+        run: ./build/native-windows-cmake.ps1 -TargetArch $env:TARGET_ARCH -Configuration Release -SdkVersion $env:SDK_VERSION
       - name: Pack Electron runtime
         shell: pwsh
         env:
@@ -84,13 +90,13 @@ jobs:
           SDK_VERSION: ${{ steps.version.outputs.version }}
         run: |
           if ($env:SDK_TAG) {
-            & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
           } else {
-            & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: electron-runtime-win32-x64
+          name: electron-runtime-win32-${{ matrix.arch }}
           path: artifacts/electron-runtime/*.tar.gz*
           if-no-files-found: error
 
@@ -108,7 +114,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: electron-runtime-win32-x64
+          pattern: electron-runtime-win32-*
+          merge-multiple: true
           path: artifacts/electron-runtime
       - name: Publish and verify SDK Release assets
         uses: actions/github-script@v8
@@ -123,6 +130,6 @@ jobs:
               tag: process.env.SDK_TAG, expectedCommit: process.env.SDK_COMMIT,
               directory: 'artifacts/electron-runtime', log: core.info,
             });
-            await core.summary.addHeading('Electron Windows x64 runtime')
+            await core.summary.addHeading('Electron Windows x64 / x86 / arm64 runtimes')
               .addLink(result.tag, result.url)
               .addList(result.assets).write();

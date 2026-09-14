@@ -10,13 +10,13 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'resolve-release-tag.ps1') -Dest
 $pack = Join-Path $build 'pack-electron-runtime.ps1'
 # Synthetic producer isolates archive naming/layout/cleanup from native compilation.
 $exporter = @'
-param($OutputDirectory, $SdkVersion, [switch]$AllowDirty, [switch]$RequireSignature, [scriptblock]$SignFile)
+param($OutputDirectory, $SdkVersion, $TargetArch, [switch]$AllowDirty, [switch]$RequireSignature, [scriptblock]$SignFile)
 if ($RequireSignature) { throw 'signature fixture failure' }
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 foreach ($name in @('guance_windows_electron_bridge.exe', 'guance_windows_native.dll', 'LICENSE')) {
     [IO.File]::WriteAllText((Join-Path $OutputDirectory $name), 'synthetic fixture')
 }
-[IO.File]::WriteAllText((Join-Path $OutputDirectory 'runtime-manifest.json'), ('{"sdkVersion":"' + $SdkVersion + '"}'))
+[IO.File]::WriteAllText((Join-Path $OutputDirectory 'runtime-manifest.json'), ('{"sdkVersion":"' + $SdkVersion + '","arch":"' + $TargetArch + '"}'))
 '@
 [IO.File]::WriteAllText((Join-Path $build 'export-electron-runtime.ps1'), $exporter)
 function Assert-Rejected([scriptblock]$Action, [string]$Expected) {
@@ -27,17 +27,21 @@ function Assert-Rejected([scriptblock]$Action, [string]$Expected) {
     throw "Expected failure: $Expected"
 }
 try {
-    $output = Join-Path $testRoot 'output with spaces'
-    & $pack -OutputDirectory $output -SdkVersion '0.1.0-alpha.7' -AllowDirty | Out-Null
-    $name = 'guance-electron-runtime-0.1.0-alpha.7-win32-x64.tar.gz'
-    $archive = Join-Path $output $name
-    $expected = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + "  $name`n"
-    if ([IO.File]::ReadAllText(($archive + '.sha256')) -cne $expected) { throw 'Checksum mismatch' }
-    $entries = @(& tar.exe -tzf $archive)
-    if ($LASTEXITCODE -ne 0 -or $entries.Count -ne 5 -or $entries -cnotcontains 'runtime/runtime-manifest.json') {
-        throw 'Archive must contain exactly runtime/ and its four files'
+    foreach ($arch in @('x64', 'x86', 'arm64')) {
+        $output = Join-Path $testRoot "output with spaces $arch"
+        & $pack -OutputDirectory $output -SdkVersion '0.1.0-alpha.7' -TargetArch $arch -AllowDirty | Out-Null
+        $name = "guance-electron-runtime-0.1.0-alpha.7-win32-$arch.tar.gz"
+        $archive = Join-Path $output $name
+        $expected = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + "  $name`n"
+        if ([IO.File]::ReadAllText(($archive + '.sha256')) -cne $expected) { throw 'Checksum mismatch' }
+        $entries = @(& tar.exe -tzf $archive)
+        if ($LASTEXITCODE -ne 0 -or $entries.Count -ne 5 -or $entries -cnotcontains 'runtime/runtime-manifest.json') {
+            throw 'Archive must contain exactly runtime/ and its four files'
+        }
+        $manifest = (& tar.exe -xOf $archive runtime/runtime-manifest.json) | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $manifest.arch -cne $arch) { throw 'Target architecture was not forwarded to exporter' }
+        Assert-Rejected { & $pack -OutputDirectory $output -SdkVersion '0.1.0' } 'must be empty'
     }
-    Assert-Rejected { & $pack -OutputDirectory $output -SdkVersion '0.1.0' } 'must be empty'
     Assert-Rejected { & $pack -OutputDirectory (Join-Path $testRoot 'bad') -SdkVersion '0.1.0-alpha.0' } 'Unsupported SDK version'
     Assert-Rejected { & $pack -OutputDirectory (Join-Path $testRoot 'nuget') -ReleaseTag 'nuget_0.1.0-alpha.7' } "not the expected 'vcpkg' stream"
     $failedOutput = Join-Path $testRoot 'failed'

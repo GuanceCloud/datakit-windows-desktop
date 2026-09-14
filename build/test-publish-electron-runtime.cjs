@@ -8,14 +8,30 @@ const { createHash } = require("node:crypto");
 const { publishElectronRuntime } = require("./publish-electron-runtime.cjs");
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
+for (const arch of ["x86", "arm64"]) {
+  test("missing or damaged " + arch + " assets block all publication", async (t) => {
+    const f = fixture(t);
+    const file = path.join(f.directory, f.name.replace("win32-x64", "win32-" + arch));
+    fs.appendFileSync(file, "tampered");
+    await assert.rejects(publishElectronRuntime(f.options), /checksum mismatch/);
+    fs.unlinkSync(file);
+    await assert.rejects(publishElectronRuntime(f.options), /all three runtime archives/);
+    assert.equal(f.state.refReads, 0);
+    assert.deepEqual(f.state.mutations, []);
+  });
+}
+
 function fixture(t, tag = "vcpkg_0.1.0-alpha.7") {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "electron-release-test-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const version = tag.slice(tag.indexOf("_") + 1);
   const name = `guance-electron-runtime-${version}-win32-x64.tar.gz`;
-  const bytes = Buffer.from("synthetic archive for publication protocol tests");
-  fs.writeFileSync(path.join(directory, name), bytes);
-  fs.writeFileSync(path.join(directory, name + ".sha256"), hash(bytes) + "  " + name + "\n");
+  for (const arch of ["x64", "x86", "arm64"]) {
+    const asset = name.replace("win32-x64", "win32-" + arch);
+    const bytes = Buffer.from("synthetic " + arch + " archive for publication protocol tests");
+    fs.writeFileSync(path.join(directory, asset), bytes);
+    fs.writeFileSync(path.join(directory, asset + ".sha256"), hash(bytes) + "  " + asset + "\n");
+  }
   const state = { release: null, assets: [], mutations: [], downloads: [], remoteCommit: "a".repeat(40), refReads: 0 };
   const repos = {
     async getReleaseByTag() {
@@ -66,15 +82,15 @@ function fixture(t, tag = "vcpkg_0.1.0-alpha.7") {
   return { directory, name, state, options, repos };
 }
 
-test("creates a draft, uploads both files, publishes and verifies public URLs", async (t) => {
+test("creates a draft, uploads all six files, publishes and verifies public URLs", async (t) => {
   const f = fixture(t);
   const result = await publishElectronRuntime(f.options);
-  assert.deepEqual(f.state.mutations.map(([name]) => name), ["create", "upload", "upload", "publish"]);
+  assert.deepEqual(f.state.mutations.map(([name]) => name), ["create", ...Array(6).fill("upload"), "publish"]);
   assert.equal(f.state.mutations[0][1].draft, true);
   assert.equal(f.state.mutations[0][1].prerelease, true);
-  assert.equal(f.state.mutations[3][1].make_latest, "false");
-  assert.equal(result.assets.length, 2);
-  assert.equal(f.state.downloads.length, 2);
+  assert.equal(f.state.mutations[7][1].make_latest, "false");
+  assert.equal(result.assets.length, 6);
+  assert.equal(f.state.downloads.length, 6);
 });
 
 test("vcpkg stable tags and annotated tags are supported", async (t) => {
@@ -94,7 +110,7 @@ test("a successful retry reuses identical bytes without changing release metadat
   assert.deepEqual(f.state.mutations, []);
 });
 
-test("an interrupted upload leaves a draft and resumes only the missing file", async (t) => {
+test("an interrupted upload leaves a draft and resumes only the missing files", async (t) => {
   const f = fixture(t);
   f.state.failUpload = f.name + ".sha256";
   await assert.rejects(publishElectronRuntime(f.options), /Upload interrupted/);
@@ -102,7 +118,7 @@ test("an interrupted upload leaves a draft and resumes only the missing file", a
   f.state.failUpload = undefined;
   f.state.mutations.length = 0;
   await publishElectronRuntime(f.options);
-  assert.deepEqual(f.state.mutations.map(([name]) => name), ["upload", "publish"]);
+  assert.deepEqual(f.state.mutations.map(([name]) => name), [...Array(5).fill("upload"), "publish"]);
 });
 
 test("conflicting remote bytes are rejected before any upload", async (t) => {

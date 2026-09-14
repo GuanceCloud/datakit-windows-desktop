@@ -32,9 +32,11 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = 'Stop'
-                    & .\build\pack-electron-runtime.ps1 -ReleaseTag $env:SDK_RELEASE_TAG -OutputDirectory "artifacts/electron-runtime-$env:BUILD_NUMBER"
+                    foreach ($arch in @('x64', 'x86', 'arm64')) {
+                        & .\build\pack-electron-runtime.ps1 -ReleaseTag $env:SDK_RELEASE_TAG -TargetArch $arch -OutputDirectory "artifacts/electron-runtime-$env:BUILD_NUMBER/$arch"
+                    }
                 '''
-                archiveArtifacts artifacts: 'artifacts/electron-runtime-*/*.tar.gz*', fingerprint: true, onlyIfSuccessful: true
+                archiveArtifacts artifacts: 'artifacts/electron-runtime-*/**/*.tar.gz*', fingerprint: true, onlyIfSuccessful: true
             }
         }
     }

@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [string]$SdkVersion = "0.1.0",
+    [ValidateSet('x64', 'x86', 'arm64')][string]$TargetArch = 'x64',
     [switch]$AllowDirty,
     [scriptblock]$SignFile,
     [switch]$RequireSignature
@@ -24,11 +25,11 @@ $dirty = $status.Count -gt 0
 if ($dirty -and -not $AllowDirty) { throw "Source is dirty. Commit changes for release or pass -AllowDirty for local verification." }
 
 # Always build here: exporting a stale or Debug binary as Release is not allowed.
-& (Join-Path $PSScriptRoot "native-windows-cmake.ps1") -TargetArch x64 -Configuration Release -SdkVersion $SdkVersion -SkipTests
+& (Join-Path $PSScriptRoot "native-windows-cmake.ps1") -TargetArch $TargetArch -Configuration Release -SdkVersion $SdkVersion -SkipTests
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $dumpbin = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
 if (-not $dumpbin) { throw "dumpbin is required to audit runtime dependencies." }
-$source = Join-Path $repositoryRoot 'src\Guance.Windows.Native\bin\win-x64'
+$source = Join-Path $repositoryRoot "src\Guance.Windows.Native\bin\win-$TargetArch"
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $files = [ordered]@{}
 foreach ($name in @('guance_windows_electron_bridge.exe', 'guance_windows_native.dll')) {
@@ -39,7 +40,7 @@ foreach ($name in @('guance_windows_electron_bridge.exe', 'guance_windows_native
     if ($RequireSignature -and $signature.Status -ne 'Valid') { throw "A valid signature is required: $name ($($signature.Status))" }
     $bytes = [IO.File]::ReadAllBytes($target)
     $peOffset = [BitConverter]::ToInt32($bytes, 60)
-    if ([BitConverter]::ToUInt16($bytes, $peOffset + 4) -ne 0x8664) { throw "Expected x64 PE: $name" }
+    if ([BitConverter]::ToUInt16($bytes, $peOffset + 4) -ne @{ x64 = 0x8664; x86 = 0x014c; arm64 = 0xaa64 }[$TargetArch]) { throw "Expected $TargetArch PE: $name" }
     $importsOutput = @(& $dumpbin /nologo /dependents $target)
     if ($LASTEXITCODE -ne 0) { throw "Cannot inspect imports: $name" }
     $imports = @($importsOutput | ForEach-Object { if ($_ -match '^\s+([A-Za-z0-9_.-]+\.dll)\s*$') { $Matches[1] } } | Sort-Object -Unique)
@@ -56,7 +57,7 @@ foreach ($name in @('guance_windows_electron_bridge.exe', 'guance_windows_native
 $manifest = [ordered]@{
     schemaVersion = 1
     platform = 'win32'
-    arch = 'x64'
+    arch = $TargetArch
     configuration = 'Release'
     sdkVersion = $SdkVersion
     protocolVersion = 1
@@ -68,11 +69,11 @@ $manifest = [ordered]@{
     }
     crt = [ordered]@{
         policy = 'prerequisite'
-        prerequisite = 'Microsoft Visual C++ v14 x64 Redistributable and Windows Universal CRT'
+        prerequisite = "Microsoft Visual C++ v14 $TargetArch Redistributable and Windows Universal CRT"
         appLocalRedistribution = $false
     }
     files = $files
 }
 [IO.File]::WriteAllText((Join-Path $output 'runtime-manifest.json'), ($manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'LICENSE') -Destination (Join-Path $output 'LICENSE')
-Write-Output "Exported Release win32-x64 Electron runtime to $output (source dirty: $dirty)."
+Write-Output "Exported Release win32-$TargetArch Electron runtime to $output (source dirty: $dirty)."

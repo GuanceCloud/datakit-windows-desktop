@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [Parameter(Mandatory = $true, ParameterSetName = 'Release')][string]$ReleaseTag,
     [Parameter(Mandatory = $true, ParameterSetName = 'Local')][string]$SdkVersion,
+    [ValidateSet('x64', 'x86', 'arm64')][string]$TargetArch = 'x64',
     [switch]$AllowDirty,
     [scriptblock]$SignFile,
     [switch]$RequireSignature
@@ -30,12 +31,12 @@ $tar = (Get-Command tar.exe -ErrorAction Stop).Source
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $stage = Join-Path $output ('.runtime-stage-' + [Guid]::NewGuid().ToString('N'))
 $runtime = Join-Path $stage 'runtime'
-$assetName = "guance-electron-runtime-$SdkVersion-win32-x64.tar.gz"
+$assetName = "guance-electron-runtime-$SdkVersion-win32-$TargetArch.tar.gz"
 $archive = Join-Path $output $assetName
 $complete = $false
 try {
-    # The exporter rebuilds Release x64, signs first, audits PE/imports, then hashes.
-    $exportArguments = @{ OutputDirectory = $runtime; SdkVersion = $SdkVersion;
+    # The exporter rebuilds the selected Release architecture, signs first, audits PE/imports, then hashes.
+    $exportArguments = @{ OutputDirectory = $runtime; SdkVersion = $SdkVersion; TargetArch = $TargetArch;
         AllowDirty = $AllowDirty; RequireSignature = $RequireSignature }
     if ($SignFile) { $exportArguments.SignFile = $SignFile }
     & (Join-Path $PSScriptRoot 'export-electron-runtime.ps1') @exportArguments

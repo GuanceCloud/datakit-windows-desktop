@@ -8,9 +8,9 @@ async function publishElectronRuntime({ github, owner, repo, tag, expectedCommit
   fetchImpl = globalThis.fetch, log = console.log }) {
   const match = /^vcpkg_((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:alpha|beta)\.[1-9]\d*)?)$/.exec(tag);
   if (!match || !/^[a-f0-9]{40}$/.test(expectedCommit)) throw new Error("Invalid SDK release tag or commit");
-  const name = `guance-electron-runtime-${match[1]}-win32-x64.tar.gz`;
-  const names = [name, name + ".sha256"];
-  if (fs.readdirSync(directory).sort().join() !== [...names].sort().join()) throw new Error("Expected exactly the runtime archive and checksum");
+  const archives = ["x64", "x86", "arm64"].map((arch) => `guance-electron-runtime-${match[1]}-win32-${arch}.tar.gz`);
+  const names = archives.flatMap((name) => [name, name + ".sha256"]);
+  if (fs.readdirSync(directory).sort().join() !== [...names].sort().join()) throw new Error("Expected all three runtime archives and checksums (x64, x86, arm64)");
   const local = names.map((filename) => {
     const file = path.join(directory, filename);
     const stat = fs.lstatSync(file);
@@ -18,7 +18,9 @@ async function publishElectronRuntime({ github, owner, repo, tag, expectedCommit
     const data = fs.readFileSync(file);
     return { name: filename, data, sha256: hash(data) };
   });
-  if (local[1].data.toString("utf8").trim() !== `${local[0].sha256}  ${name}`) throw new Error("Runtime archive checksum mismatch");
+  for (let index = 0; index < local.length; index += 2) {
+    if (local[index + 1].data.toString("utf8").trim() !== `${local[index].sha256}  ${local[index].name}`) throw new Error("Runtime archive checksum mismatch: " + local[index].name);
+  }
   const api = github.rest.repos;
   const scope = { owner, repo };
   async function verifyTag() {
@@ -36,7 +38,7 @@ async function publishElectronRuntime({ github, owner, repo, tag, expectedCommit
     if (error.status !== 404) throw error;
     release = (await api.createRelease({ ...scope, tag_name: tag, target_commitish: expectedCommit,
       name: tag, draft: true, prerelease: match[1].includes("-"), make_latest: "false",
-      body: `Windows x64 Electron runtime for SDK ${match[1]}. Requires Microsoft Visual C++ v14 x64 Redistributable and Universal CRT.\n\n${marker}` })).data;
+      body: `Windows x64 / x86 / arm64 Electron runtimes for SDK ${match[1]}. Requires the matching architecture of Microsoft Visual C++ v14 Redistributable and Universal CRT.\n\n${marker}` })).data;
   }
   if (release.draft && !release.body?.includes(marker)) throw new Error("Existing release draft is not owned by this runtime publication");
   const assets = await github.paginate(api.listReleaseAssets, { ...scope, release_id: release.id, per_page: 100 });
