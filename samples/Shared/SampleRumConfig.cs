@@ -64,6 +64,7 @@ internal static class SampleRumConfig
             ServiceName = settings.ServiceName ?? defaultServiceName,
             Env = settings.Env ?? "local",
             Version = settings.Version ?? "1.0.0",
+            CacheDirectory = EmptyToNull(settings.CacheDirectory),
             SampleRate = PercentageToRate(settings.SessionSampleRate ?? 100),
             Logging = new LogConfig
             {
@@ -151,6 +152,7 @@ internal static class SampleRumConfig
             ServiceName = Environment.GetEnvironmentVariable("GUANCE_RUM_SERVICE_NAME"),
             Env = Environment.GetEnvironmentVariable("GUANCE_RUM_ENV"),
             Version = Environment.GetEnvironmentVariable("GUANCE_RUM_VERSION"),
+            CacheDirectory = Environment.GetEnvironmentVariable("GUANCE_RUM_CACHE_DIRECTORY"),
             SessionSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SAMPLE_RATE")),
             LoggingEnabled = ParseBool(Environment.GetEnvironmentVariable("GUANCE_LOG_ENABLED")),
             LogSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_LOG_SAMPLE_RATE")),
@@ -205,6 +207,9 @@ internal static class SampleRumConfig
                     break;
                 case "--version":
                     commandLine.Version = value;
+                    break;
+                case "--cache-directory":
+                    commandLine.CacheDirectory = value;
                     break;
                 case "--session-sample-rate":
                     commandLine.SessionSampleRate = ParseDouble(value);
@@ -265,6 +270,7 @@ internal static class SampleRumConfig
         target.ServiceName = Coalesce(source.ServiceName, target.ServiceName);
         target.Env = Coalesce(source.Env, target.Env);
         target.Version = Coalesce(source.Version, target.Version);
+        target.CacheDirectory = Coalesce(source.CacheDirectory, target.CacheDirectory);
         target.SessionSampleRate = source.SessionSampleRate ?? target.SessionSampleRate;
         target.LoggingEnabled = source.LoggingEnabled ?? target.LoggingEnabled;
         target.LogSampleRate = source.LogSampleRate ?? target.LogSampleRate;
@@ -408,6 +414,7 @@ internal static class SampleRumConfig
         public string? ServiceName { get; set; }
         public string? Env { get; set; }
         public string? Version { get; set; }
+        public string? CacheDirectory { get; set; }
         public double? SessionSampleRate { get; set; }
         public bool? LoggingEnabled { get; set; }
         public double? LogSampleRate { get; set; }
