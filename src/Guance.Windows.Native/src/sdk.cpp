@@ -1,5 +1,6 @@
 #include "rum_core.h"
 
+#include "application_version.h"
 #include "sdk_version.h"
 #include "native_crash_reporter.h"
 
@@ -21,7 +22,7 @@ void guance_sdk_config_init(guance_sdk_config* config) {
     *config = guance_sdk_config{};
     config->service_name = "df_rum_windows_native";
     config->env = "prod";
-    config->version = "1.0.0";
+    config->version = guance::rum::current_application_version().c_str();
     config->sample_rate = 1.0;
     config->session_error_sample_rate = 0.0;
     config->session_replay_sample_rate = 1.0;

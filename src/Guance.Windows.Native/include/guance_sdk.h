@@ -25,7 +25,8 @@ typedef struct guance_sdk_config {
     const char* rum_app_id; /**< RUM application identifier. */
     const char* service_name; /**< Service tag attached to RUM and log data. */
     const char* env; /**< Deployment environment: prod, gray, pre, common, or local. */
-    const char* version; /**< Monitored application version. */
+    const char* version; /**< Monitored application version. The config initializer detects the
+                              current executable version; assign a non-empty value to override it. */
     double sample_rate; /**< Normal RUM session sampling rate from 0.0 through 1.0. */
     double session_error_sample_rate; /**< Additional error-session sampling rate. */
     int session_replay_enabled; /**< Non-zero to enable experimental Session Replay. */

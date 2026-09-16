@@ -41,7 +41,6 @@ internal static class SampleRumConfig
             RumAppId = defaultRumAppId,
             ServiceName = defaultServiceName,
             Env = "local",
-            Version = "1.0.0",
         };
 
         ApplyJsonSettings(settings);
@@ -55,6 +54,7 @@ internal static class SampleRumConfig
         string defaultRumAppId,
         string defaultServiceName)
     {
+        var defaultConfig = new GuanceConfig();
         var rum = new GuanceConfig
         {
             DatawayUrl = EmptyToNull(settings.DatawayUrl),
@@ -63,7 +63,7 @@ internal static class SampleRumConfig
             RumAppId = settings.RumAppId ?? defaultRumAppId,
             ServiceName = settings.ServiceName ?? defaultServiceName,
             Env = settings.Env ?? "local",
-            Version = settings.Version ?? "1.0.0",
+            Version = settings.Version ?? defaultConfig.Version,
             CacheDirectory = EmptyToNull(settings.CacheDirectory),
             SampleRate = PercentageToRate(settings.SessionSampleRate ?? 100),
             Logging = new LogConfig

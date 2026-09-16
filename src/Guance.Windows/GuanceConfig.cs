@@ -26,8 +26,9 @@ public sealed class GuanceConfig
     public string ServiceName { get; init; } = "df_rum_windows";
     /// <summary>Gets the deployment environment: prod, gray, pre, common, or local.</summary>
     public string Env { get; init; } = "prod";
-    /// <summary>Gets the monitored application version.</summary>
-    public string Version { get; init; } = "1.0.0";
+    /// <summary>Gets the monitored application version. Defaults to the entry application's version metadata;
+    /// an explicitly assigned value takes precedence.</summary>
+    public string Version { get; init; } = ApplicationVersionProvider.Current;
     /// <summary>Gets the normal RUM session sampling rate in the inclusive range 0 through 1.</summary>
     public double SampleRate { get; init; } = 1.0;
     /// <summary>Gets the additional error-session sampling rate in the inclusive range 0 through 1.</summary>

@@ -2,6 +2,7 @@
 #include "cache_namespace.h"
 
 #include "application_launch_monitor.h"
+#include "application_version.h"
 #include "anonymous_user_id.h"
 #include "sdk_version.h"
 #include "native_monitoring.h"
@@ -721,6 +722,7 @@ std::vector<uintptr_t> enumerate_process_windows() {
 
 Config from_c_config(const guance_sdk_config* c) {
     Config config;
+    config.version = current_application_version();
     if (c == nullptr) {
         return config;
     }

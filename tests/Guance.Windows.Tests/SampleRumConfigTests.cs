@@ -83,6 +83,19 @@ public sealed class SampleRumConfigTests : IDisposable
     }
 
     [Fact]
+    public void Load_EnvironmentVersionOverridesDetectedApplicationVersion()
+    {
+        Environment.SetEnvironmentVariable("GUANCE_RUM_VERSION", "2.3.4");
+
+        var config = SampleRumConfig.Load(
+            "default-app",
+            "default-service",
+            Array.Empty<string>());
+
+        Assert.Equal("2.3.4", config.Version);
+    }
+
+    [Fact]
     public void Load_AllowsExperimentalSessionReplayFromLocalJson()
     {
         File.WriteAllText(

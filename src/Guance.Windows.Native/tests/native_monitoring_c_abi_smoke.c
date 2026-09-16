@@ -10,6 +10,8 @@ int main(void) {
 
     guance_sdk_config sdk;
     guance_sdk_config_init(&sdk);
+    assert(sdk.version != NULL);
+    assert(strlen(sdk.version) > 0);
     assert(sdk.max_cache_bytes == 128LL * 1024 * 1024);
     assert(sdk.max_cache_files == 1024);
     assert(sdk.max_cache_age_seconds == 7LL * 24 * 60 * 60);

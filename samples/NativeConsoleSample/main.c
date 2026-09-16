@@ -35,7 +35,10 @@ int main(void) {
         getenv("GUANCE_RUM_SERVICE_NAME"),
         "native-console-sample");
     sdk_config.env = value_or_default(getenv("GUANCE_RUM_ENV"), "local");
-    sdk_config.version = value_or_default(getenv("GUANCE_RUM_VERSION"), "1.0.0");
+    const char* application_version = getenv("GUANCE_RUM_VERSION");
+    if (application_version != NULL && application_version[0] != '\0') {
+        sdk_config.version = application_version;
+    }
     sdk_config.debug = 1;
 
     guance_sdk_handle sdk = guance_sdk_init(&sdk_config);

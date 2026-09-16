@@ -37,7 +37,7 @@ struct Config {
     std::string rum_app_id;
     std::string service_name = "df_rum_windows_native";
     std::string env = "prod";
-    std::string version = "1.0.0";
+    std::string version;
     double sample_rate = 1.0;
     double session_error_sample_rate = 0.0;
     bool session_replay_enabled = false;

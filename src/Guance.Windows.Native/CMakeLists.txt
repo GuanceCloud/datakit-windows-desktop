@@ -47,6 +47,7 @@ endif()
 add_library(guance_windows_native
     src/anonymous_user_id.cpp
     src/async_persistence.cpp
+    src/application_version.cpp
     src/application_launch_monitor.cpp
     src/application_launch_state.cpp
     src/data_modifier.cpp
@@ -99,6 +100,7 @@ if(WIN32)
         bcrypt
         dwmapi
         winhttp
+        version
         ole32
         oleaut32
         uiautomationcore)
