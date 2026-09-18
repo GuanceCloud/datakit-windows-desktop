@@ -1,86 +1,66 @@
 # Guance Windows SDK
 
-![](https://img.shields.io/badge/dynamic/json?label=NuGet&color=orange&query=$.version&uri=https://static.guance.com/ft-sdk-package/badge/windows/nuget/version.json&link=https://www.nuget.org/packages/Guance.Windows) ![](https://img.shields.io/badge/dynamic/json?label=vcpkg&color=orange&query=$.version&uri=https://static.guance.com/ft-sdk-package/badge/windows/vcpkg/version.json&link=https://github.com/GuanceCloud/gc-vcpkg-registry) ![](https://img.shields.io/badge/dynamic/json?label=.NET&color=blue&query=$.target_frameworks&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json) ![](https://img.shields.io/badge/dynamic/json?label=platform&color=lightgrey&query=$.windows&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json) ![](https://img.shields.io/badge/dynamic/json?label=native&color=blue&query=$.native_rids&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json) ![](https://img.shields.io/badge/dynamic/json?label=distribution&color=blue&query=$.distribution&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json)
+[![NuGet version](https://img.shields.io/badge/dynamic/json?label=NuGet&color=orange&query=$.version&uri=https://static.guance.com/ft-sdk-package/badge/windows/nuget/version.json)](https://www.nuget.org/packages/Guance.Windows)
+[![vcpkg version](https://img.shields.io/badge/dynamic/json?label=vcpkg&color=orange&query=$.version&uri=https://static.guance.com/ft-sdk-package/badge/windows/vcpkg/version.json)](https://github.com/GuanceCloud/gc-vcpkg-registry)
+![.NET target frameworks](https://img.shields.io/badge/dynamic/json?label=.NET&color=blue&query=$.target_frameworks&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json)
+![Windows support](https://img.shields.io/badge/dynamic/json?label=platform&color=lightgrey&query=$.windows&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json)
+![Native runtime identifiers](https://img.shields.io/badge/dynamic/json?label=native&color=blue&query=$.native_rids&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json)
+![Distribution channels](https://img.shields.io/badge/dynamic/json?label=distribution&color=blue&query=$.distribution&uri=https://static.guance.com/ft-sdk-package/badge/windows/info.json)
 
 ## Introduction
 
-Guance Windows SDK provides real user monitoring, logging, and trace correlation for Windows desktop applications. It supports .NET/C# applications targeting .NET 6 or .NET 8 and native C/C++ applications on Windows 10 and later. Native runtime assets are available for win-x64, win-x86, and win-arm64, with distribution through NuGet and vcpkg.
+Guance Windows SDK provides real user monitoring, logging, HTTP trace correlation, and experimental Session Replay for Windows desktop applications. It supports managed .NET applications, native C/C++ applications, WebView2, and Electron integrations.
 
-## Example
+## Compatibility
 
-Electron Full Mode obtains the Windows x64/x86/arm64 Bridge EXE and Native DLL through
-the single `@cloudcare/electron-native-adapter` npm package. Its postinstall downloads
-the runtime from this SDK's GitHub Release; the npm package contains JavaScript only.
-The [Full Mode acceptance fixture](tests/ElectronVcpkgConsumer/FullMode/) consumes
-real local tarballs without vcpkg. The folder name is retained for existing links.
-Mixed Mode continues to use vcpkg; its legacy `electron-bridge` feature is
-deprecated but retained during migration. No npm version has been published by
-this change.
+| Integration | Supported scope | Distribution |
+| --- | --- | --- |
+| .NET / C# | Windows 10+; `net6.0` and `net8.0`; WPF, WinForms, and WinUI 3 | `Guance.Windows` on NuGet |
+| Native C/C++ | Windows 10+; C11 ABI and C++17 adapters; dynamic `x64-windows` vcpkg port | `guance-windows-native` in the GuanceCloud vcpkg registry |
+| NuGet native runtime | `win-x64`, `win-x86`, and `win-arm64` assets used by the managed SDK | Included in `Guance.Windows` |
+| Electron Full Mode | Electron application owns no existing Native SDK instance; Windows x64, x86, and ARM64 runtimes | `@cloudcare/electron-native-adapter` on npm |
+| Electron Mixed Mode | C/C++ host owns the Native SDK; currently uses the dynamic `x64-windows` vcpkg port | vcpkg Native SDK plus npm adapter |
 
-## Electron runtime Release assets
+Application architecture, native import library, and DLL architecture must match. Session Replay is disabled by default and remains experimental.
 
-[electron-runtime.yml](.github/workflows/electron-runtime.yml) builds Release x64, x86, and arm64 in parallel,
-runs native tests on x64 and packaging/publication tests, and uploads these six files to the SDK's GitHub Release:
+## Installation
 
-```text
-guance-electron-runtime-<version>-win32-x64.tar.gz
-guance-electron-runtime-<version>-win32-x64.tar.gz.sha256
-guance-electron-runtime-<version>-win32-x86.tar.gz
-guance-electron-runtime-<version>-win32-x86.tar.gz.sha256
-guance-electron-runtime-<version>-win32-arm64.tar.gz
-guance-electron-runtime-<version>-win32-arm64.tar.gz.sha256
-```
+Choose the package for the application technology stack. Pin a version validated by your application and follow the [Windows SDK Quick Start](https://docs.guance.com/en/real-user-monitoring/windows/quick-start/) for registry and initialization steps.
 
-The publication job waits for all three builds and verifies every archive/checksum pair before publication. Node/Electron `ia32` uses the `x86` asset; other targets use their matching names. Cross-compilation and PE checks do not replace execution acceptance on each target architecture.
+| Application | Package | Minimal installation entry point |
+| --- | --- | --- |
+| .NET / C# | `Guance.Windows` | `dotnet add package Guance.Windows --version <version>` |
+| Native C/C++ | `guance-windows-native` | Configure the GuanceCloud vcpkg registry, then install the `x64-windows` port. |
+| Electron | `@cloudcare/electron-native-adapter` | `npm install @cloudcare/electron-native-adapter@alpha` |
 
-Each archive contains `runtime/` with the Bridge EXE, Native DLL,
-`runtime-manifest.json`, and LICENSE. The manifest records the SDK version, source
-commit, PE file hashes and CRT prerequisites. Builds currently use unsigned binaries;
-the exporter supports signing before hashing when a signing service is configured.
+### Electron integration modes
 
-- Pushing `vcpkg_<version>` triggers this independent native SDK workflow.
-  Existing NuGet publishing and Jenkins vcpkg registry updates keep their own flows.
-- The **Run workflow** action accepts an existing `vcpkg_<version>` as `sdk_tag`.
-  NuGet tags do not trigger this workflow and are rejected by runtime packing and publication.
-  The tag must contain
-  the workflow's build/publication scripts and an exact corresponding SDK changelog
-  entry. It is checked out and verified against the remote tag before publication.
-- Pull requests affecting the runtime only build, test and archive Actions artifacts;
-  they never publish a Release. Publication is restricted to
-  `GuanceCloud/datakit-windows-desktop`.
-- Only the publication job receives `contents: write`; it uses the built-in
-  `GITHUB_TOKEN`. No new PAT or npm/NuGet credential is needed for this workflow.
-- A new Release stays draft until all six files pass integrity checks. Alpha/beta tags
-  produce prereleases. This workflow does not change the repository's latest Release.
-  Existing published Release notes and metadata remain intact.
-- Retries reuse identical assets and upload missing files. Different bytes under the
-  same filename fail rather than overwrite. For an upload failure, use **Re-run failed
-  jobs** to reuse the original build artifact; rebuilding may generate different bytes.
-  An unrelated existing draft is left untouched and requires manual coordination.
-- After publication, the workflow downloads all six files from public Release URLs
-  without credentials and checks SHA-256. Failed download verification can be retried
-  without re-uploading matching assets.
+Both Electron modes install the npm adapter. Full Mode downloads and starts its Native runtime; Mixed Mode connects to an SDK handle owned by the C/C++ application.
 
-The adapter preserves the full tag in the URL and derives the filename from its
-version suffix. For example, `vcpkg_0.1.0-alpha.7` maps to the filename containing
-`0.1.0-alpha.7`; the npm version is independent. That example is a naming rule, not
-a claim that an older tag already includes these assets.
+| Mode | Select with | Native SDK owner | User-provided configuration |
+| --- | --- | --- | --- |
+| Full Mode | `native.mode: "managed"` | Adapter-managed Bridge process | In Electron Main `native.settings`: `applicationId`, `service`, `environment`, `version`, and either `datakitUrl` or `datawayUrl` with `clientToken`. |
+| Mixed Mode | `native.mode: "external"` | Application-owned C/C++ host | In [`guance_sdk_config`](src/Guance.Windows.Native/include/guance_sdk.h): application identity and intake settings. Electron supplies only a matching `pipeName` when the shared default is not used. |
 
-Local packaging and publication protocol tests:
+Keep the RUM application ID and intake credentials in the trusted Main/Native layer, not in the Renderer. See the Electron examples below for current initialization, preload, packaging, and lifecycle details.
 
-```powershell
-./build/test-electron-runtime-pack.ps1
-node --test build/test-publish-electron-runtime.cjs
-./build/pack-electron-runtime.ps1 -SdkVersion 0.1.0 -TargetArch arm64 -AllowDirty -OutputDirectory artifacts/electron-local-arm64
-```
+## Official documentation
 
-The Node tests mock GitHub writes and public downloads; they do not publish.
-Actual workflow publication starts only after this change is pushed and a supported
-tag event or manual run is triggered. See the [GitHub Release asset API](https://docs.github.com/en/rest/releases/assets)
-for the integrity metadata and download API used by the publisher.
+- [Quick Start](https://docs.guance.com/en/real-user-monitoring/windows/quick-start/): choose a package and complete the first verified upload.
+- [Windows Application Integration](https://docs.guance.com/en/real-user-monitoring/windows/app-access/): supported capabilities and integration entry points.
+- [RUM Configuration](https://docs.guance.com/en/real-user-monitoring/windows/config-rum/): sampling, collection boundaries, and Session Replay.
+- [Troubleshooting](https://docs.guance.com/en/real-user-monitoring/windows/app-troubleshooting/): configuration validation, loading, reporting, and lifecycle issues.
 
-[Guance Windows SDK Samples](https://github.com/GuanceCloud/datakit-windows-desktop/tree/main/samples)
+## Examples
 
-## Documentation
+- [.NET WPF](samples/WpfSample/)
+- [.NET WinForms](samples/WinFormsSample/)
+- [.NET WinUI 3](samples/WinUI3Sample/)
+- [Native C console](samples/NativeConsoleSample/)
+- [Electron sample](samples/ElectronSample/)
+- [Electron Full Mode acceptance fixture](tests/ElectronVcpkgConsumer/FullMode/)
+- [Electron Mixed Mode acceptance fixture](tests/ElectronVcpkgConsumer/MixedMode/)
 
-[Documentation Center](https://docs.guance.com/real-user-monitoring/windows/app-access/)
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
