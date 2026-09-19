@@ -2,6 +2,12 @@
 
 All notable changes to the managed `Guance.Windows` NuGet package are recorded here.
 
+## [Unreleased]
+
+### Added
+
+- Percentage sampling configuration for RUM Sessions, Error Sessions, Logs, Traces, and Session Replay through `float` values from `0` through `100`, including decimals. Existing `SampleRate` properties retain their deprecated `0`-through-`1` compatibility behavior.
+
 ## [0.1.0-alpha.7]
 
 ### Changed

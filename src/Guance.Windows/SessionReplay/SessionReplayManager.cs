@@ -404,8 +404,9 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         }
 
         sampledSessionId = sessionId;
-        sessionSampled = Hit(config.SessionReplay.SampleRate);
-        sessionErrorSampled = !sessionSampled && Hit(config.SessionReplay.OnErrorSampleRate);
+        sessionSampled = Hit(config.SessionReplay.ResolvedSamplingRate);
+        sessionErrorSampled =
+            !sessionSampled && Hit(config.SessionReplay.ResolvedOnErrorSamplingRate);
         forceRecordForError = false;
         pending.Clear();
         coalescedPendingIndexes.Clear();

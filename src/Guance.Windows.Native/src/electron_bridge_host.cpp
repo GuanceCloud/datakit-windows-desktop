@@ -95,6 +95,30 @@ double read_rate_environment(const wchar_t* name, double fallback) {
     }
 }
 
+float read_sampling_percentage(
+    const wchar_t* percentage_name,
+    const wchar_t* legacy_rate_name,
+    float fallback) {
+    const auto percentage = read_environment(percentage_name);
+    if (!percentage.empty()) {
+        try {
+            const float parsed = std::stof(percentage);
+            return std::isfinite(parsed) && parsed >= 0.0f && parsed <= 100.0f
+                ? parsed
+                : fallback;
+        } catch (...) {
+            return fallback;
+        }
+    }
+
+    const auto legacy_rate = read_rate_environment(
+        legacy_rate_name,
+        static_cast<double>(fallback) / 100.0);
+    return std::isfinite(legacy_rate) && legacy_rate >= 0.0 && legacy_rate <= 1.0
+        ? static_cast<float>(legacy_rate * 100.0)
+        : fallback;
+}
+
 int read_integer_environment(const wchar_t* name, int fallback) {
     const auto value = read_environment(name);
     if (value.empty()) {
@@ -138,12 +162,12 @@ struct HostConfiguration {
     std::string version;
     std::string cache_path;
     std::string proxy_url;
-    double sample_rate = 1.0;
+    float session_sampling_rate = 100.0f;
     bool logging_enabled = false;
-    double log_sample_rate = 1.0;
+    float log_sampling_rate = 100.0f;
     bool session_replay_enabled = false;
-    double session_replay_sample_rate = 1.0;
-    double session_replay_on_error_sample_rate = 0.0;
+    float session_replay_sampling_rate = 100.0f;
+    float session_replay_on_error_sampling_rate = 0.0f;
     std::string session_replay_privacy = "mask";
     bool debug = false;
     int http_timeout_ms = 10000;
@@ -169,20 +193,26 @@ HostConfiguration load_configuration() {
     config.version = read_environment(L"GUANCE_RUM_NATIVE_VERSION");
     config.cache_path = read_environment(L"GUANCE_RUM_NATIVE_CACHE_PATH");
     config.proxy_url = read_environment(L"GUANCE_RUM_NATIVE_PROXY_URL");
-    config.sample_rate = read_rate_environment(L"GUANCE_RUM_NATIVE_SAMPLE_RATE", 1.0);
+    config.session_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_SESSION_SAMPLING_RATE",
+        L"GUANCE_RUM_NATIVE_SAMPLE_RATE",
+        100.0f);
     config.logging_enabled =
         read_boolean_environment(L"GUANCE_RUM_NATIVE_LOG_ENABLED");
-    config.log_sample_rate = read_rate_environment(
+    config.log_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_LOG_SAMPLING_RATE",
         L"GUANCE_RUM_NATIVE_LOG_SAMPLE_RATE",
-        1.0);
+        100.0f);
     config.session_replay_enabled =
         read_boolean_environment(L"GUANCE_RUM_NATIVE_SESSION_REPLAY_ENABLED");
-    config.session_replay_sample_rate = read_rate_environment(
+    config.session_replay_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_SESSION_REPLAY_SAMPLING_RATE",
         L"GUANCE_RUM_NATIVE_SESSION_REPLAY_SAMPLE_RATE",
-        1.0);
-    config.session_replay_on_error_sample_rate = read_rate_environment(
+        100.0f);
+    config.session_replay_on_error_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_SESSION_REPLAY_ON_ERROR_SAMPLING_RATE",
         L"GUANCE_RUM_NATIVE_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE",
-        0.0);
+        0.0f);
     const auto replay_privacy = read_environment(
         L"GUANCE_RUM_NATIVE_REPLAY_PRIVACY_LEVEL");
     if (replay_privacy == "allow" || replay_privacy == "mask-user-input" ||
@@ -907,22 +937,22 @@ int main() {
             return 2;
         }
 
-        guance_sdk_config config{};
-        guance_sdk_config_init(&config);
+        guance_sdk_config_v2 config{};
+        guance_sdk_config_v2_init(&config);
         config.dataway_url = host.dataway_url.c_str();
         config.datakit_url = host.datakit_url.c_str();
         config.client_token = host.client_token.c_str();
         config.rum_app_id = host.app_id.c_str();
         config.service_name = host.service.c_str();
         config.env = host.env.c_str();
-        config.version = host.version.c_str();
+        config.application_version = host.version.c_str();
         config.cache_path = host.cache_path.c_str();
         config.proxy_url = host.proxy_url.c_str();
-        config.sample_rate = host.sample_rate;
+        config.session_sampling_rate = host.session_sampling_rate;
         config.session_replay_enabled = host.session_replay_enabled ? 1 : 0;
-        config.session_replay_sample_rate = host.session_replay_sample_rate;
-        config.session_replay_on_error_sample_rate =
-            host.session_replay_on_error_sample_rate;
+        config.session_replay_sampling_rate = host.session_replay_sampling_rate;
+        config.session_replay_on_error_sampling_rate =
+            host.session_replay_on_error_sampling_rate;
         config.debug = host.debug ? 1 : 0;
         config.http_timeout_ms = host.http_timeout_ms;
         config.max_cache_bytes = host.max_cache_bytes;
@@ -936,18 +966,18 @@ int main() {
         config.max_upload_batches_per_cycle = host.max_upload_batches_per_cycle;
         config.enable_app_launch_tracking = 0;
 
-        guance_sdk_handle handle = guance_sdk_init(&config);
+        guance_sdk_handle handle = guance_sdk_init_v2(&config);
         if (handle == nullptr) {
             std::cerr << "[Guance.RUM.NativeBridge] C++ Core initialization failed" << std::endl;
             return 3;
         }
 
-        guance_log_config logging{};
-        guance_log_config_init(&logging);
+        guance_log_config_v2 logging{};
+        guance_log_config_v2_init(&logging);
         logging.enable_custom_log = host.logging_enabled ? 1 : 0;
         logging.enable_link_rum_data = 1;
-        logging.sample_rate = host.log_sample_rate;
-        if (guance_log_configure(handle, &logging) != 1) {
+        logging.sampling_rate = host.log_sampling_rate;
+        if (guance_log_configure_v2(handle, &logging) != 1) {
             guance_sdk_shutdown(handle);
             std::cerr << "[Guance.RUM.NativeBridge] logging configuration failed" << std::endl;
             return 3;

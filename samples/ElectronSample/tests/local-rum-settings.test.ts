@@ -86,6 +86,25 @@ describe("loadLocalRumSettings", () => {
     ).toBe(100);
   });
 
+  it("preserves configured invalid numbers for strict sampling validation", () => {
+    const { createLocalRumSettingsReader } = require("../src/main/local-rum-settings.cjs");
+    const reader = createLocalRumSettingsReader({
+      environment: {
+        GUANCE_RUM_SESSION_SAMPLING_RATE: "NaN",
+      },
+      settings: {
+        sessionSamplingRate: 25,
+      },
+    });
+
+    expect(
+      reader.readOptionalNumber(
+        "GUANCE_RUM_SESSION_SAMPLING_RATE",
+        "sessionSamplingRate",
+      ),
+    ).toEqual({ configured: true, value: Number.NaN });
+  });
+
   it("reads tracing URL arrays from JSON or a comma-separated environment value", () => {
     const {
       createLocalRumSettingsReader,

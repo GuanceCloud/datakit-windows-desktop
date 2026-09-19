@@ -76,8 +76,9 @@ internal sealed class LogPipeline : IAsyncDisposable
             return;
         }
 
-        if (config.Logging.SampleRate <= 0 ||
-            (config.Logging.SampleRate < 1 && Random.Shared.NextDouble() >= config.Logging.SampleRate))
+        var samplingRate = config.Logging.ResolvedSamplingRate;
+        if (samplingRate <= 0 ||
+            (samplingRate < 1 && Random.Shared.NextDouble() >= samplingRate))
         {
             Interlocked.Increment(ref logsDroppedBySampling);
             Report(RumDiagnosticLevel.Debug, "log_sampling", $"Dropped {normalizedStatus} log by sampling.");

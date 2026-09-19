@@ -224,6 +224,31 @@ bool valid_trace_type(guance_trace_type value) {
     return value >= GUANCE_TRACE_DDTRACE && value <= GUANCE_TRACE_JAEGER;
 }
 
+template <typename Source>
+bool populate_trace_config(
+    const Source& source,
+    double sampling_rate,
+    const std::string& default_service_name,
+    TraceConfig& destination) {
+    TraceConfig parsed = default_trace_config(default_service_name);
+    parsed.enable_auto_trace = source.enable_auto_trace != 0;
+    parsed.enable_link_rum_data = source.enable_link_rum_data != 0;
+    parsed.sample_rate = sampling_rate;
+    parsed.trace_type = source.trace_type;
+    parsed.should_trace = source.should_trace;
+    parsed.context_provider = source.context_provider;
+    parsed.user_data = source.user_data;
+    if (source.service_name != nullptr && source.service_name[0] != '\0') {
+        const auto length = std::char_traits<char>::length(source.service_name);
+        if (length > kMaxServiceNameBytes) {
+            return false;
+        }
+        parsed.service_name.assign(source.service_name, length);
+    }
+    destination = std::move(parsed);
+    return true;
+}
+
 } // namespace
 
 TraceConfig default_trace_config(std::string service_name) {
@@ -247,23 +272,31 @@ bool trace_config_from_c(
         return false;
     }
 
-    TraceConfig parsed = default_trace_config(default_service_name);
-    parsed.enable_auto_trace = source.enable_auto_trace != 0;
-    parsed.enable_link_rum_data = source.enable_link_rum_data != 0;
-    parsed.sample_rate = source.sample_rate;
-    parsed.trace_type = source.trace_type;
-    parsed.should_trace = source.should_trace;
-    parsed.context_provider = source.context_provider;
-    parsed.user_data = source.user_data;
-    if (source.service_name != nullptr && source.service_name[0] != '\0') {
-        const auto length = std::char_traits<char>::length(source.service_name);
-        if (length > kMaxServiceNameBytes) {
-            return false;
-        }
-        parsed.service_name.assign(source.service_name, length);
+    return populate_trace_config(
+        source,
+        source.sample_rate,
+        default_service_name,
+        destination);
+}
+
+bool trace_config_from_c(
+    const guance_trace_config_v2& source,
+    const std::string& default_service_name,
+    TraceConfig& destination) {
+    if (source.struct_size < sizeof(guance_trace_config_v2) ||
+        source.version != GUANCE_TRACE_CONFIG_V2_VERSION ||
+        !std::isfinite(source.sampling_rate) ||
+        source.sampling_rate < 0.0f ||
+        source.sampling_rate > 100.0f ||
+        !valid_trace_type(source.trace_type)) {
+        return false;
     }
-    destination = std::move(parsed);
-    return true;
+
+    return populate_trace_config(
+        source,
+        static_cast<double>(source.sampling_rate) / 100.0,
+        default_service_name,
+        destination);
 }
 
 std::optional<TraceContext> create_trace_context(

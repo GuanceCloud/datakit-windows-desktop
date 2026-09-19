@@ -27,11 +27,11 @@ typedef struct guance_sdk_config {
     const char* env; /**< Deployment environment: prod, gray, pre, common, or local. */
     const char* version; /**< Monitored application version. The config initializer detects the
                               current executable version; assign a non-empty value to override it. */
-    double sample_rate; /**< Normal RUM session sampling rate from 0.0 through 1.0. */
-    double session_error_sample_rate; /**< Additional error-session sampling rate. */
+    double sample_rate; /**< @deprecated Use guance_sdk_config_v2::session_sampling_rate. */
+    double session_error_sample_rate; /**< @deprecated Use guance_sdk_config_v2::session_on_error_sampling_rate. */
     int session_replay_enabled; /**< Non-zero to enable experimental Session Replay. */
-    double session_replay_sample_rate; /**< Replay sampling rate for normal sessions. */
-    double session_replay_on_error_sample_rate; /**< Additional Replay error-session sampling rate. */
+    double session_replay_sample_rate; /**< @deprecated Use guance_sdk_config_v2::session_replay_sampling_rate. */
+    double session_replay_on_error_sample_rate; /**< @deprecated Use guance_sdk_config_v2::session_replay_on_error_sampling_rate. */
     int debug; /**< Non-zero to enable SDK diagnostic output. */
     const char* cache_path; /**< Optional persistent queue parent directory. Application, intake URL
                                 and credential select an isolated subdirectory. Old unscoped queues
@@ -56,6 +56,51 @@ typedef struct guance_sdk_config {
     int flush_interval_ms; /**< Maximum delay before a partial RUM or log batch is uploaded; defaults to 15000 ms. */
     int enable_app_launch_tracking; /**< Non-zero to automatically collect native cold and hot application launches; enabled by default. */
 } guance_sdk_config;
+
+/** Version written to guance_sdk_config_v2::version. */
+#define GUANCE_SDK_CONFIG_V2_VERSION 1u
+
+/**
+ * @brief Versioned SDK configuration using percentage sampling values.
+ *
+ * Sampling fields use float percentages from 0 through 100. This structure is
+ * intentionally separate from guance_sdk_config so existing compiled clients
+ * keep the original ABI and 0-through-1 units.
+ */
+typedef struct guance_sdk_config_v2 {
+    uint32_t struct_size; /**< Size of this structure in bytes. */
+    uint32_t version; /**< GUANCE_SDK_CONFIG_V2_VERSION. */
+    const char* dataway_url;
+    const char* datakit_url;
+    const char* client_token;
+    const char* rum_app_id;
+    const char* service_name;
+    const char* env;
+    const char* application_version;
+    float session_sampling_rate; /**< Normal RUM session sampling percentage. */
+    float session_on_error_sampling_rate; /**< Additional error-session sampling percentage. */
+    int session_replay_enabled;
+    float session_replay_sampling_rate; /**< Replay sampling percentage for normal sessions. */
+    float session_replay_on_error_sampling_rate; /**< Additional Replay error-session sampling percentage. */
+    int debug;
+    const char* cache_path;
+    int64_t max_cache_bytes;
+    int max_cache_files;
+    int64_t max_cache_age_seconds;
+    int max_batch_items;
+    int64_t max_batch_bytes;
+    int64_t max_upload_bytes_per_second;
+    int64_t upload_burst_bytes;
+    double max_upload_requests_per_second;
+    int max_upload_batches_per_cycle;
+    int http_timeout_ms;
+    const char* proxy_url;
+    int session_replay_segment_record_limit;
+    int64_t session_replay_segment_bytes_limit;
+    int compress_intake_requests;
+    int flush_interval_ms;
+    int enable_app_launch_tracking;
+} guance_sdk_config_v2;
 
 /** @brief Snapshot of native RUM, Replay, cache, and upload diagnostics. */
 typedef struct guance_sdk_diagnostics {
@@ -280,13 +325,30 @@ typedef struct guance_trace_config {
     uint32_t version; /**< GUANCE_TRACE_CONFIG_VERSION. */
     int enable_auto_trace; /**< Non-zero to enable automatic trace context creation. */
     int enable_link_rum_data; /**< Non-zero to attach identifiers to matching RUM Resources. */
-    double sample_rate; /**< Propagated sampling rate from 0.0 through 1.0. */
+    double sample_rate; /**< @deprecated Use guance_trace_config_v2::sampling_rate. */
     guance_trace_type trace_type; /**< Built-in propagation format. */
     const char* service_name; /**< Optional service name used by propagation formats that require it. */
     guance_trace_should_trace_callback should_trace; /**< Optional destination allow-list callback. */
     guance_trace_context_provider_callback context_provider; /**< Optional custom context provider. */
     void* user_data; /**< Opaque value passed to configured callbacks. */
 } guance_trace_config;
+
+/** Version written to guance_trace_config_v2::version. */
+#define GUANCE_TRACE_CONFIG_V2_VERSION 1u
+
+/** @brief Versioned trace configuration using a float percentage sampling value. */
+typedef struct guance_trace_config_v2 {
+    uint32_t struct_size;
+    uint32_t version;
+    int enable_auto_trace;
+    int enable_link_rum_data;
+    float sampling_rate; /**< Propagated sampling percentage from 0 through 100. */
+    guance_trace_type trace_type;
+    const char* service_name;
+    guance_trace_should_trace_callback should_trace;
+    guance_trace_context_provider_callback context_provider;
+    void* user_data;
+} guance_trace_config_v2;
 
 /** Version written to guance_log_config::version. */
 #define GUANCE_LOG_CONFIG_VERSION 2u
@@ -325,12 +387,28 @@ typedef struct guance_log_config {
     uint32_t version; /**< GUANCE_LOG_CONFIG_VERSION. */
     int enable_custom_log; /**< Non-zero to accept custom logs. */
     int enable_link_rum_data; /**< Non-zero to attach active RUM context. */
-    double sample_rate; /**< Log sampling rate from 0.0 through 1.0. */
+    double sample_rate; /**< @deprecated Use guance_log_config_v2::sampling_rate. */
     uint32_t level_filter_mask; /**< Accepted guance_log_level bits; zero accepts every status. */
     const guance_log_property* global_context; /**< Properties attached to every accepted log. */
     uint32_t global_context_count; /**< Number of entries in global_context. */
     guance_log_discard_strategy discard_strategy; /**< Full-queue discard behavior. */
 } guance_log_config;
+
+/** Version written to guance_log_config_v2::version. */
+#define GUANCE_LOG_CONFIG_V2_VERSION 1u
+
+/** @brief Versioned custom log configuration using a float percentage sampling value. */
+typedef struct guance_log_config_v2 {
+    uint32_t struct_size;
+    uint32_t version;
+    int enable_custom_log;
+    int enable_link_rum_data;
+    float sampling_rate; /**< Log sampling percentage from 0 through 100. */
+    uint32_t level_filter_mask;
+    const guance_log_property* global_context;
+    uint32_t global_context_count;
+    guance_log_discard_strategy discard_strategy;
+} guance_log_config_v2;
 
 /** @brief One native log entry used by guance_log_add_batch. */
 typedef struct guance_log_entry {
@@ -414,12 +492,16 @@ typedef void* guance_sdk_handle;
 /** @brief Opaque token returned by guance_electron_bridge_server_start. */
 typedef void* guance_electron_bridge_server_handle;
 
-/** Initializes guance_sdk_config with supported defaults before application overrides. */
+/** @deprecated Initializes the legacy fractional guance_sdk_config. Prefer guance_sdk_config_v2_init. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_sdk_config_init(guance_sdk_config* config);
+/** Initializes guance_sdk_config_v2 with version metadata and percentage defaults. */
+GUANCE_WINDOWS_NATIVE_EXPORT void guance_sdk_config_v2_init(guance_sdk_config_v2* config);
 /** Returns the immutable SDK version compiled into the native runtime. */
 GUANCE_WINDOWS_NATIVE_EXPORT const char* guance_sdk_get_version(void);
-/** Creates an SDK instance. Returns NULL when configuration or runtime initialization fails. */
+/** @deprecated Creates an SDK instance from legacy fractional sampling configuration. Prefer guance_sdk_init_v2. */
 GUANCE_WINDOWS_NATIVE_EXPORT guance_sdk_handle guance_sdk_init(const guance_sdk_config* config);
+/** Creates an SDK instance from percentage sampling configuration. */
+GUANCE_WINDOWS_NATIVE_EXPORT guance_sdk_handle guance_sdk_init_v2(const guance_sdk_config_v2* config);
 /** Flushes queued telemetry, releases the SDK instance, and invalidates the handle. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_sdk_shutdown(guance_sdk_handle handle);
 /** Performs a best-effort synchronous drain of currently queued telemetry. */
@@ -467,15 +549,21 @@ GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_resource_collection_config_init(
 /** Initializes a versioned general telemetry modifier configuration. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_data_modifier_config_init(
     guance_data_modifier_config* config);
-/** Initializes a versioned trace configuration with supported defaults. */
+/** @deprecated Initializes legacy fractional trace configuration. Prefer guance_trace_config_v2_init. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_trace_config_init(
     guance_trace_config* config);
+/** Initializes a versioned percentage trace configuration. */
+GUANCE_WINDOWS_NATIVE_EXPORT void guance_trace_config_v2_init(
+    guance_trace_config_v2* config);
 /** Initializes a versioned trace context before it is filled or passed to a provider. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_trace_context_init(
     guance_trace_context* context);
-/** Initializes a versioned log configuration with supported defaults. */
+/** @deprecated Initializes legacy fractional log configuration. Prefer guance_log_config_v2_init. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_log_config_init(
     guance_log_config* config);
+/** Initializes a versioned percentage log configuration. */
+GUANCE_WINDOWS_NATIVE_EXPORT void guance_log_config_v2_init(
+    guance_log_config_v2* config);
 /** Initializes a versioned log diagnostics structure before querying it. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_log_diagnostics_init(
     guance_log_diagnostics* diagnostics);
@@ -487,20 +575,28 @@ GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_configure_resource_collection(
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_configure_data_modifiers(
     guance_sdk_handle handle,
     const guance_data_modifier_config* config);
-/** Applies distributed trace propagation configuration. Returns non-zero on success. */
+/** @deprecated Applies legacy fractional trace configuration. Prefer guance_trace_configure_v2. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_trace_configure(
     guance_sdk_handle handle,
     const guance_trace_config* config);
+/** Applies percentage-based distributed trace propagation configuration. */
+GUANCE_WINDOWS_NATIVE_EXPORT int guance_trace_configure_v2(
+    guance_sdk_handle handle,
+    const guance_trace_config_v2* config);
 /** Creates trace headers and identifiers for one request. Returns non-zero when a context is available. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_trace_create_context(
     guance_sdk_handle handle,
     const char* url,
     const char* method,
     guance_trace_context* context);
-/** Applies native custom log configuration. Returns non-zero on success. */
+/** @deprecated Applies legacy fractional log configuration. Prefer guance_log_configure_v2. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_configure(
     guance_sdk_handle handle,
     const guance_log_config* config);
+/** Applies percentage-based native custom log configuration. */
+GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_configure_v2(
+    guance_sdk_handle handle,
+    const guance_log_config_v2* config);
 /** Adds one custom log. Strings are copied before return; non-zero means accepted into bounded
  *  memory. guance_sdk_flush or shutdown provides the persistence barrier. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_log_add(

@@ -12,8 +12,8 @@ static const char* value_or_default(const char* value, const char* fallback) {
 }
 
 int main(void) {
-    guance_sdk_config sdk_config;
-    guance_sdk_config_init(&sdk_config);
+    guance_sdk_config_v2 sdk_config;
+    guance_sdk_config_v2_init(&sdk_config);
 
     const char* dataway_url = getenv("GUANCE_RUM_DATAWAY_URL");
     if (dataway_url != NULL && dataway_url[0] != '\0') {
@@ -37,21 +37,21 @@ int main(void) {
     sdk_config.env = value_or_default(getenv("GUANCE_RUM_ENV"), "local");
     const char* application_version = getenv("GUANCE_RUM_VERSION");
     if (application_version != NULL && application_version[0] != '\0') {
-        sdk_config.version = application_version;
+        sdk_config.application_version = application_version;
     }
     sdk_config.debug = 1;
 
-    guance_sdk_handle sdk = guance_sdk_init(&sdk_config);
+    guance_sdk_handle sdk = guance_sdk_init_v2(&sdk_config);
     if (sdk == NULL) {
         fputs("SDK initialization failed.\n", stderr);
         return 1;
     }
 
-    guance_log_config log_config;
-    guance_log_config_init(&log_config);
+    guance_log_config_v2 log_config;
+    guance_log_config_v2_init(&log_config);
     log_config.enable_custom_log = 1;
     log_config.enable_link_rum_data = 1;
-    if (!guance_log_configure(sdk, &log_config)) {
+    if (!guance_log_configure_v2(sdk, &log_config)) {
         fputs("Log configuration failed.\n", stderr);
         guance_sdk_shutdown(sdk);
         return 1;

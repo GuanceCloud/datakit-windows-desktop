@@ -19,10 +19,15 @@ public sealed class SampleRumConfigTests : IDisposable
         "GUANCE_RUM_SERVICE_NAME",
         "GUANCE_RUM_ENV",
         "GUANCE_RUM_VERSION",
+        "GUANCE_RUM_SESSION_SAMPLING_RATE",
         "GUANCE_RUM_SAMPLE_RATE",
+        "GUANCE_RUM_SESSION_ON_ERROR_SAMPLING_RATE",
+        "GUANCE_RUM_SESSION_ON_ERROR_SAMPLE_RATE",
         "GUANCE_LOG_ENABLED",
+        "GUANCE_LOG_SAMPLING_RATE",
         "GUANCE_LOG_SAMPLE_RATE",
         "GUANCE_TRACE_ENABLED",
+        "GUANCE_TRACE_SAMPLING_RATE",
         "GUANCE_TRACE_SAMPLE_RATE",
         "GUANCE_TRACE_TYPE",
         "GUANCE_TRACE_ALLOWED_URLS",
@@ -36,7 +41,9 @@ public sealed class SampleRumConfigTests : IDisposable
         "GUANCE_RUM_MAX_UPLOAD_REQUESTS_PER_SECOND",
         "GUANCE_RUM_MAX_UPLOAD_BATCHES_PER_CYCLE",
         "GUANCE_RUM_SESSION_REPLAY_ENABLED",
+        "GUANCE_RUM_SESSION_REPLAY_SAMPLING_RATE",
         "GUANCE_RUM_SESSION_REPLAY_SAMPLE_RATE",
+        "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLING_RATE",
         "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE",
         "GUANCE_RUM_REPLAY_TEXT_AND_INPUT_PRIVACY",
         "GUANCE_RUM_REPLAY_TOUCH_PRIVACY",
@@ -115,10 +122,10 @@ public sealed class SampleRumConfigTests : IDisposable
 
         var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
-        Assert.Equal(0.8, config.SampleRate);
+        Assert.Equal(80f, config.SessionSamplingRate);
         Assert.True(config.SessionReplay.Enabled);
-        Assert.Equal(0.75, config.SessionReplay.SampleRate);
-        Assert.Equal(0.25, config.SessionReplay.OnErrorSampleRate);
+        Assert.Equal(75f, config.SessionReplay.SamplingRate);
+        Assert.Equal(25f, config.SessionReplay.OnErrorSamplingRate);
         Assert.Equal(SessionReplayTextAndInputPrivacy.MaskSensitiveInputs, config.SessionReplay.TextAndInputPrivacy);
         Assert.Equal(SessionReplayTouchPrivacy.Hide, config.SessionReplay.TouchPrivacy);
         Assert.Equal(SessionReplayImagePrivacy.MaskLargeOnly, config.SessionReplay.ImagePrivacy);
@@ -153,9 +160,9 @@ public sealed class SampleRumConfigTests : IDisposable
         var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
 
         Assert.True(config.Logging.EnableCustomLog);
-        Assert.Equal(0.6, config.Logging.SampleRate);
+        Assert.Equal(60f, config.Logging.SamplingRate);
         Assert.True(config.Trace.EnableAutoTrace);
-        Assert.Equal(0.4, config.Trace.SampleRate);
+        Assert.Equal(40f, config.Trace.SamplingRate);
         Assert.Equal(TraceType.TraceParent, config.Trace.TraceType);
         Assert.True(config.Trace.ShouldTrace!(new Uri("https://api.example.test/v1/orders")));
         Assert.False(config.Trace.ShouldTrace!(new Uri("https://other.example.test/v1/orders")));
@@ -168,6 +175,77 @@ public sealed class SampleRumConfigTests : IDisposable
         Assert.Equal(131072, config.Upload.BurstBytes);
         Assert.Equal(1.5, config.Upload.MaxRequestsPerSecond);
         Assert.Equal(2, config.Upload.MaxBatchesPerCycle);
+    }
+
+    [Fact]
+    public void Load_NewSamplingNamesWinWithinOneJsonSourceIncludingExplicitZero()
+    {
+        File.WriteAllText(
+            Path.Combine(temporaryDirectory, "rum.local.json"),
+            """
+            {
+              "sessionSamplingRate": 0,
+              "sessionSampleRate": 100,
+              "logSamplingRate": 0.1,
+              "logSampleRate": 100,
+              "traceSamplingRate": 1,
+              "traceSampleRate": 100,
+              "sessionReplaySamplingRate": 20,
+              "sessionReplaySampleRate": 100,
+              "sessionReplayOnErrorSamplingRate": 99.9,
+              "sessionReplayOnErrorSampleRate": 0,
+              "diagnosticConsoleEnabled": false
+            }
+            """);
+
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
+
+        Assert.Equal(0f, config.SessionSamplingRate);
+        Assert.Equal(0.1f, config.Logging.SamplingRate);
+        Assert.Equal(1f, config.Trace.SamplingRate);
+        Assert.Equal(20f, config.SessionReplay.SamplingRate);
+        Assert.Equal(99.9f, config.SessionReplay.OnErrorSamplingRate);
+    }
+
+    [Fact]
+    public void Load_HigherPriorityLegacyEnvironmentOverridesNewJsonName()
+    {
+        File.WriteAllText(
+            Path.Combine(temporaryDirectory, "rum.local.json"),
+            """
+            {
+              "sessionSamplingRate": 10,
+              "diagnosticConsoleEnabled": false
+            }
+            """);
+        Environment.SetEnvironmentVariable("GUANCE_RUM_SAMPLE_RATE", "80");
+
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
+
+        Assert.Equal(80f, config.SessionSamplingRate);
+    }
+
+    [Fact]
+    public void Load_PreservesLegacySamplePercentageClamping()
+    {
+        Environment.SetEnvironmentVariable("GUANCE_RUM_SAMPLE_RATE", "120");
+        Environment.SetEnvironmentVariable("GUANCE_LOG_SAMPLE_RATE", "-20");
+
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
+
+        Assert.Equal(100f, config.SessionSamplingRate);
+        Assert.Equal(0f, config.Logging.SamplingRate);
+    }
+
+    [Fact]
+    public void Load_InvalidNewPercentageDoesNotFallBackToLegacyValue()
+    {
+        Environment.SetEnvironmentVariable("GUANCE_RUM_SESSION_SAMPLING_RATE", "NaN");
+        Environment.SetEnvironmentVariable("GUANCE_RUM_SAMPLE_RATE", "80");
+
+        var config = SampleRumConfig.Load("default-app", "default-service", Array.Empty<string>());
+
+        Assert.Throws<InvalidOperationException>(config.Validate);
     }
 
     [Fact]

@@ -27,6 +27,17 @@ describe("Electron Native Adapter integration", () => {
     expect(mainSource).toMatch(/"dist-main", "preload\.cjs"/);
   });
 
+  it("passes percentage sampling settings with fractional compatibility aliases", () => {
+    expect(mainSource).toMatch(/sessionSamplingRate:\s*configuration\.rum\.enabled/);
+    expect(mainSource).toMatch(/sampleRate:\s*configuration\.rum\.enabled/);
+    expect(mainSource).toMatch(/logSamplingRate:\s*configuration\.log\.samplingRate/);
+    expect(mainSource).toMatch(/loggingSampleRate:\s*configuration\.log\.sampleRate/);
+    expect(mainSource).toMatch(/sessionReplaySamplingRate:\s*configuration\.rum\.sessionReplay\.samplingRate/);
+    expect(mainSource).toMatch(/replaySampleRate:\s*configuration\.rum\.sessionReplay\.sampleRate/);
+    expect(mainSource).toMatch(/traceSamplingRate:\s*configuration\.trace\.samplingRate/);
+    expect(mainSource).toMatch(/traceSampleRate:\s*configuration\.trace\.sampleRate \/ 100/);
+  });
+
   it("does not retain the former sample-owned adapter implementation", () => {
     for (const file of [
       "browser-rum-line-protocol.cjs",

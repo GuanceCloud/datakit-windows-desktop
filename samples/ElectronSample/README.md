@@ -50,10 +50,10 @@ $env:GUANCE_RUM_NATIVE_SERVICE = "native-desktop-client"
 $env:GUANCE_RUM_NATIVE_ENV = "prod"
 $env:GUANCE_RUM_NATIVE_VERSION = "1.0.0"
 $env:GUANCE_RUM_NATIVE_CACHE_PATH = "$env:LOCALAPPDATA\Guance\native-owned-cache"
-$env:GUANCE_RUM_NATIVE_SAMPLE_RATE = "1"
+$env:GUANCE_RUM_NATIVE_SESSION_SAMPLING_RATE = "100"
 $env:GUANCE_RUM_NATIVE_LOG_ENABLED = "1"
 $env:GUANCE_RUM_NATIVE_TRACE_ENABLED = "1"
-$env:GUANCE_RUM_NATIVE_TRACE_SAMPLE_RATE = "1"
+$env:GUANCE_RUM_NATIVE_TRACE_SAMPLING_RATE = "100"
 $env:GUANCE_RUM_NATIVE_TRACE_TYPE = "w3c_traceparent"
 $env:GUANCE_RUM_NATIVE_OWNED_EXIT_ON_DISCONNECT = "1"
 & "..\..\src\Guance.Windows.Native\bin\win-x64\guance_windows_electron_native_owned_host.exe"
@@ -74,7 +74,7 @@ host decide to shut itself down after the client disconnects.
 
 The Electron and managed samples share `../rum.local.json`. Copy `../rum.local.json.example`, then edit the ignored local file. This flat file is a Sample-only compatibility input; Electron normalizes it in the main process to common `transport`/`application`/`runtime` settings plus parallel `rum`, `log`, and `trace` capability objects. Environment variables override matching JSON values. Do not ship a token-bearing local file or expose it to renderer assets in production.
 
-Keep environment-specific endpoints outside the repository. Use `GUANCE_RUM_DATAKIT_URL` for the intake endpoint and `GUANCE_RUM_WEBVIEW_URL` or `GUANCE_RUM_ELECTRON_REMOTE_URL` for the remote renderer URL. RUM is controlled independently by `GUANCE_RUM_ENABLED` and `GUANCE_RUM_SAMPLE_RATE`; Browser Log by `GUANCE_LOG_ENABLED` and `GUANCE_LOG_SAMPLE_RATE`; Browser Trace header injection by `GUANCE_TRACE_ENABLED`, `GUANCE_TRACE_SAMPLE_RATE`, `GUANCE_TRACE_TYPE`, and the comma-separated `GUANCE_TRACE_ALLOWED_URLS` allow-list. The former `GUANCE_RUM_ALLOWED_TRACING_URLS` name remains compatible. See the [official Electron integration guide](https://docs.guance.com/real-user-monitoring/windows/advanced-electron/) for the normalized production shape.
+Keep environment-specific endpoints outside the repository. Use `GUANCE_RUM_DATAKIT_URL` for the intake endpoint and `GUANCE_RUM_WEBVIEW_URL` or `GUANCE_RUM_ELECTRON_REMOTE_URL` for the remote renderer URL. RUM is controlled independently by `GUANCE_RUM_ENABLED` and `GUANCE_RUM_SESSION_SAMPLING_RATE`; Browser Log by `GUANCE_LOG_ENABLED` and `GUANCE_LOG_SAMPLING_RATE`; Browser Trace header injection by `GUANCE_TRACE_ENABLED`, `GUANCE_TRACE_SAMPLING_RATE`, `GUANCE_TRACE_TYPE`, and the comma-separated `GUANCE_TRACE_ALLOWED_URLS` allow-list. Sampling values are percentages from 0 through 100 and may contain decimals. The former `*SAMPLE_RATE` variables and `GUANCE_RUM_ALLOWED_TRACING_URLS` remain compatible for the first migration phase. See the [official Electron integration guide](https://docs.guance.com/real-user-monitoring/windows/advanced-electron/) for the normalized production shape.
 
 Disk and network budgets are also configurable in `rum.local.json`: `maxCacheBytes`, `maxCacheFiles`, `maxCacheAgeSeconds`, `maxBatchItems`, `maxBatchBytes`, `maxUploadBytesPerSecond`, `uploadBurstBytes`, `maxUploadRequestsPerSecond`, and `maxUploadBatchesPerCycle`. Matching `GUANCE_RUM_*` environment variables override the file values.
 

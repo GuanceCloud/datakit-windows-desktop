@@ -1,6 +1,7 @@
 #include "guance_sdk.h"
 
 #include <assert.h>
+#include <math.h>
 #include <string.h>
 
 int main(void) {
@@ -22,6 +23,71 @@ int main(void) {
     assert(sdk.max_upload_bytes_per_second == 256LL * 1024);
     assert(sdk.upload_burst_bytes == 2LL * 1024 * 1024);
     assert(sdk.max_upload_requests_per_second == 2.0);
+
+    guance_sdk_config_v2 sdk_v2;
+    guance_sdk_config_v2_init(&sdk_v2);
+    assert(sdk_v2.struct_size == sizeof(sdk_v2));
+    assert(sdk_v2.version == GUANCE_SDK_CONFIG_V2_VERSION);
+    assert(sdk_v2.session_sampling_rate == 100.0f);
+    assert(sdk_v2.session_on_error_sampling_rate == 0.0f);
+    assert(sdk_v2.session_replay_sampling_rate == 100.0f);
+    assert(sdk_v2.session_replay_on_error_sampling_rate == 0.0f);
+
+    sdk_v2.datakit_url = "http://127.0.0.1:9529";
+    sdk_v2.rum_app_id = "native-c-abi-sampling";
+    sdk_v2.cache_path = ".native-c-abi-sampling-cache";
+    sdk_v2.session_sampling_rate = 0.0f;
+    sdk_v2.session_on_error_sampling_rate = 100.0f;
+    sdk_v2.session_replay_enabled = 1;
+    sdk_v2.session_replay_sampling_rate = 0.0f;
+    sdk_v2.session_replay_on_error_sampling_rate = 100.0f;
+    guance_sdk_handle sdk_v2_handle = guance_sdk_init_v2(&sdk_v2);
+    assert(sdk_v2_handle != NULL);
+    guance_sdk_diagnostics sdk_v2_diagnostics = {0};
+    assert(guance_sdk_get_diagnostics(sdk_v2_handle, &sdk_v2_diagnostics) == 1);
+    assert(sdk_v2_diagnostics.session_sampled == 0);
+    assert(sdk_v2_diagnostics.session_error_sampled == 1);
+    assert(sdk_v2_diagnostics.session_replay_sampled == 0);
+    assert(sdk_v2_diagnostics.session_replay_error_sampled == 1);
+
+    guance_trace_config_v2 live_trace_v2;
+    guance_trace_config_v2_init(&live_trace_v2);
+    live_trace_v2.sampling_rate = 0.1f;
+    assert(guance_trace_configure_v2(sdk_v2_handle, &live_trace_v2) == 1);
+    live_trace_v2.sampling_rate = NAN;
+    assert(guance_trace_configure_v2(sdk_v2_handle, &live_trace_v2) == 0);
+    live_trace_v2.sampling_rate = -0.1f;
+    assert(guance_trace_configure_v2(sdk_v2_handle, &live_trace_v2) == 0);
+    live_trace_v2.sampling_rate = 100.1f;
+    assert(guance_trace_configure_v2(sdk_v2_handle, &live_trace_v2) == 0);
+
+    guance_log_config_v2 live_logging_v2;
+    guance_log_config_v2_init(&live_logging_v2);
+    live_logging_v2.sampling_rate = 0.1f;
+    assert(guance_log_configure_v2(sdk_v2_handle, &live_logging_v2) == 1);
+    live_logging_v2.sampling_rate = INFINITY;
+    assert(guance_log_configure_v2(sdk_v2_handle, &live_logging_v2) == 0);
+    live_logging_v2.sampling_rate = -0.1f;
+    assert(guance_log_configure_v2(sdk_v2_handle, &live_logging_v2) == 0);
+    live_logging_v2.sampling_rate = 100.1f;
+    assert(guance_log_configure_v2(sdk_v2_handle, &live_logging_v2) == 0);
+    guance_sdk_shutdown(sdk_v2_handle);
+
+    sdk_v2.session_sampling_rate = 0.1f;
+    sdk_v2.session_on_error_sampling_rate = 0.0f;
+    sdk_v2.session_replay_enabled = 0;
+    sdk_v2_handle = guance_sdk_init_v2(&sdk_v2);
+    assert(sdk_v2_handle != NULL);
+    guance_sdk_shutdown(sdk_v2_handle);
+
+    sdk_v2.session_sampling_rate = NAN;
+    assert(guance_sdk_init_v2(&sdk_v2) == NULL);
+    sdk_v2.session_sampling_rate = INFINITY;
+    assert(guance_sdk_init_v2(&sdk_v2) == NULL);
+    sdk_v2.session_sampling_rate = -0.1f;
+    assert(guance_sdk_init_v2(&sdk_v2) == NULL);
+    sdk_v2.session_sampling_rate = 100.1f;
+    assert(guance_sdk_init_v2(&sdk_v2) == NULL);
 
     guance_sdk_native_monitoring_config config;
     guance_sdk_native_monitoring_config_init(&config);
@@ -69,6 +135,13 @@ int main(void) {
     assert(trace.trace_type == GUANCE_TRACE_DDTRACE);
     assert(guance_trace_configure(NULL, &trace) == 0);
 
+    guance_trace_config_v2 trace_v2;
+    guance_trace_config_v2_init(&trace_v2);
+    assert(trace_v2.struct_size == sizeof(trace_v2));
+    assert(trace_v2.version == GUANCE_TRACE_CONFIG_V2_VERSION);
+    assert(trace_v2.sampling_rate == 100.0f);
+    assert(guance_trace_configure_v2(NULL, &trace_v2) == 0);
+
     guance_trace_context context;
     guance_trace_context_init(&context);
     assert(context.struct_size == sizeof(context));
@@ -83,6 +156,13 @@ int main(void) {
     assert(logging.sample_rate == 1.0);
     assert(logging.discard_strategy == GUANCE_LOG_DISCARD_NEW);
     assert(guance_log_configure(NULL, &logging) == 0);
+
+    guance_log_config_v2 logging_v2;
+    guance_log_config_v2_init(&logging_v2);
+    assert(logging_v2.struct_size == sizeof(logging_v2));
+    assert(logging_v2.version == GUANCE_LOG_CONFIG_V2_VERSION);
+    assert(logging_v2.sampling_rate == 100.0f);
+    assert(guance_log_configure_v2(NULL, &logging_v2) == 0);
     assert(guance_log_add(NULL, "message", "info", NULL, 0) == 0);
     assert(guance_log_add_batch(NULL, NULL, 0) == 0);
     guance_log_diagnostics log_diagnostics;

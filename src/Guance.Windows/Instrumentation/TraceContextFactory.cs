@@ -44,7 +44,7 @@ internal static class TraceContextFactory
             }
         }
 
-        var sampled = IsSampled(trace.SampleRate);
+        var sampled = IsSampled(trace.ResolvedSamplingRate);
         return trace.TraceType switch
         {
             TraceType.DdTrace => CreateDdTrace(sampled),

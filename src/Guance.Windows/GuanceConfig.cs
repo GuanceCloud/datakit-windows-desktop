@@ -5,6 +5,11 @@ namespace Guance.Windows;
 /// <summary>Configures transport, RUM, logging, tracing, privacy, caching, and upload behavior.</summary>
 public sealed class GuanceConfig
 {
+    private float? sessionSamplingRate;
+    private float? sessionOnErrorSamplingRate;
+    private double legacySessionSampleRate = 1.0;
+    private double legacySessionOnErrorSampleRate;
+
     private static readonly HashSet<string> SupportedEnvironments = new(StringComparer.OrdinalIgnoreCase)
     {
         "prod",
@@ -29,10 +34,36 @@ public sealed class GuanceConfig
     /// <summary>Gets the monitored application version. Defaults to the entry application's version metadata;
     /// an explicitly assigned value takes precedence.</summary>
     public string Version { get; init; } = ApplicationVersionProvider.Current;
-    /// <summary>Gets the normal RUM session sampling rate in the inclusive range 0 through 1.</summary>
-    public double SampleRate { get; init; } = 1.0;
-    /// <summary>Gets the additional error-session sampling rate in the inclusive range 0 through 1.</summary>
-    public double SessionErrorSampleRate { get; init; }
+    /// <summary>Gets the normal RUM session sampling percentage in the inclusive range 0 through 100.</summary>
+    public float SessionSamplingRate
+    {
+        get => SamplingRateValue.ToPercentage(sessionSamplingRate, legacySessionSampleRate);
+        init => sessionSamplingRate = value;
+    }
+    /// <summary>Gets the additional error-session sampling percentage in the inclusive range 0 through 100.</summary>
+    public float SessionOnErrorSamplingRate
+    {
+        get => SamplingRateValue.ToPercentage(
+            sessionOnErrorSamplingRate,
+            legacySessionOnErrorSampleRate);
+        init => sessionOnErrorSamplingRate = value;
+    }
+    /// <summary>Gets the legacy normal RUM session sampling rate in the inclusive range 0 through 1.</summary>
+    [Obsolete("Use SessionSamplingRate, expressed as a percentage from 0 through 100.")]
+    public double SampleRate
+    {
+        get => SamplingRateValue.ToProbability(sessionSamplingRate, legacySessionSampleRate);
+        init => legacySessionSampleRate = value;
+    }
+    /// <summary>Gets the legacy additional error-session sampling rate in the inclusive range 0 through 1.</summary>
+    [Obsolete("Use SessionOnErrorSamplingRate, expressed as a percentage from 0 through 100.")]
+    public double SessionErrorSampleRate
+    {
+        get => SamplingRateValue.ToProbability(
+            sessionOnErrorSamplingRate,
+            legacySessionOnErrorSampleRate);
+        init => legacySessionOnErrorSampleRate = value;
+    }
     /// <summary>Gets distributed trace propagation settings.</summary>
     public TraceConfig Trace { get; init; } = new();
     /// <summary>Gets application logging settings.</summary>
@@ -65,6 +96,14 @@ public sealed class GuanceConfig
     public RumHttpResourceTimingProvider? HttpResourceTimingProvider { get; init; }
     /// <summary>Gets an optional callback for SDK diagnostic events.</summary>
     public Action<RumDiagnosticEvent>? DiagnosticListener { get; init; }
+
+    internal double ResolvedSessionSamplingRate =>
+        SamplingRateValue.ToProbability(sessionSamplingRate, legacySessionSampleRate);
+
+    internal double ResolvedSessionOnErrorSamplingRate =>
+        SamplingRateValue.ToProbability(
+            sessionOnErrorSamplingRate,
+            legacySessionOnErrorSampleRate);
 
     internal void Validate()
     {
@@ -100,15 +139,21 @@ public sealed class GuanceConfig
             throw new InvalidOperationException("ClientToken is required when DatawayUrl is configured.");
         }
 
-        if (SampleRate is < 0 or > 1)
+        if (!sessionSamplingRate.HasValue && legacySessionSampleRate is < 0 or > 1)
         {
             throw new InvalidOperationException("SampleRate must be between 0 and 1.");
         }
 
-        if (SessionErrorSampleRate is < 0 or > 1)
+        if (!sessionOnErrorSamplingRate.HasValue &&
+            legacySessionOnErrorSampleRate is < 0 or > 1)
         {
             throw new InvalidOperationException("SessionErrorSampleRate must be between 0 and 1.");
         }
+
+        SamplingRateValue.ValidatePercentage(sessionSamplingRate, nameof(SessionSamplingRate));
+        SamplingRateValue.ValidatePercentage(
+            sessionOnErrorSamplingRate,
+            nameof(SessionOnErrorSamplingRate));
 
         if (Trace is null)
         {
@@ -120,10 +165,7 @@ public sealed class GuanceConfig
             throw new InvalidOperationException("Logging must not be null.");
         }
 
-        if (Logging.SampleRate is < 0 or > 1)
-        {
-            throw new InvalidOperationException("Logging.SampleRate must be between 0 and 1.");
-        }
+        Logging.ValidateSamplingRate();
 
         if (Logging.GlobalContext is null)
         {
@@ -141,25 +183,14 @@ public sealed class GuanceConfig
             }
         }
 
-        if (Trace.SampleRate is < 0 or > 1)
-        {
-            throw new InvalidOperationException("Trace.SampleRate must be between 0 and 1.");
-        }
+        Trace.ValidateSamplingRate();
 
         if (string.IsNullOrWhiteSpace(Privacy.RedactedValue))
         {
             throw new InvalidOperationException("Privacy.RedactedValue must not be empty.");
         }
 
-        if (SessionReplay.SampleRate is < 0 or > 1)
-        {
-            throw new InvalidOperationException("SessionReplay.SampleRate must be between 0 and 1.");
-        }
-
-        if (SessionReplay.OnErrorSampleRate is < 0 or > 1)
-        {
-            throw new InvalidOperationException("SessionReplay.OnErrorSampleRate must be between 0 and 1.");
-        }
+        SessionReplay.ValidateSamplingRates();
 
         if (SessionReplay.SegmentRecordLimit <= 0)
         {

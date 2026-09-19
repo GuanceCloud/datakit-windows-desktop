@@ -5,6 +5,14 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [Unreleased]
 
+### Added
+
+- ABI-safe v2 SDK, Log, and Trace configuration structures and entry points with finite percentage sampling values from `0` through `100`. Existing structures and entry points retain their deprecated `0`-through-`1` fields and ABI.
+
+### Changed
+
+- Electron Native hosts accept the new `*SAMPLING_RATE` environment variables while preserving the former `*SAMPLE_RATE` variables for compatibility.
+
 ## [0.1.0-alpha.8]
 
 ### Added

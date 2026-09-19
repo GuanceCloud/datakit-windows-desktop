@@ -135,7 +135,9 @@ public:
     bool configure_resource_collection(const guance_rum_resource_collection_config& config);
     bool configure_data_modifiers(const guance_data_modifier_config& config);
     bool configure_trace(const guance_trace_config& config);
+    bool configure_trace(const guance_trace_config_v2& config);
     bool configure_logging(const guance_log_config& config);
+    bool configure_logging(const guance_log_config_v2& config);
     bool add_log(
         const char* content,
         const char* status,
@@ -367,5 +369,6 @@ private:
 };
 
 Config from_c_config(const guance_sdk_config* config);
+Config from_c_config_v2(const guance_sdk_config_v2* config);
 
 } // namespace guance::rum

@@ -91,18 +91,30 @@ function readNumberConfiguration(environmentName, jsonName, fallback) {
   return localRumSettingsReader.readNumber(environmentName, jsonName, fallback);
 }
 
-function readPercentageConfiguration(environmentName, jsonName, fallback) {
-  return Math.min(
-    1,
-    Math.max(0, readNumberConfiguration(environmentName, jsonName, fallback) / 100),
+function readSamplingPercentageConfiguration(
+  environmentName,
+  jsonName,
+  legacyEnvironmentName,
+  legacyJsonName,
+  fallback,
+) {
+  const configured = localRumSettingsReader.readOptionalNumber(
+    environmentName,
+    jsonName,
   );
-}
+  if (configured.configured) {
+    if (!Number.isFinite(configured.value) || configured.value < 0 || configured.value > 100) {
+      throw new RangeError(`${jsonName} must be finite and between 0 and 100.`);
+    }
+    return configured.value;
+  }
 
-function readBrowserPercentageConfiguration(environmentName, jsonName, fallback) {
-  return Math.min(
-    100,
-    Math.max(0, readNumberConfiguration(environmentName, jsonName, fallback)),
+  const legacyValue = readNumberConfiguration(
+    legacyEnvironmentName,
+    legacyJsonName,
+    fallback,
   );
+  return Math.min(100, Math.max(0, legacyValue));
 }
 
 function resolveBrowserTraceType() {
@@ -153,7 +165,9 @@ function createMonitoringConfiguration() {
   );
   const environment = readConfiguration("GUANCE_RUM_ENV", "env", "local");
   const version = readConfiguration("GUANCE_RUM_VERSION", "version", app.getVersion());
-  const sampleRate = readPercentageConfiguration(
+  const sessionSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_SAMPLING_RATE",
+    "sessionSamplingRate",
     "GUANCE_RUM_SAMPLE_RATE",
     "sessionSampleRate",
     100,
@@ -178,15 +192,33 @@ function createMonitoringConfiguration() {
     "traceEnabled",
     IS_SMOKE,
   );
-  const sessionReplaySampleRate = readPercentageConfiguration(
+  const sessionReplaySamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_REPLAY_SAMPLING_RATE",
+    "sessionReplaySamplingRate",
     "GUANCE_RUM_SESSION_REPLAY_SAMPLE_RATE",
     "sessionReplaySampleRate",
     100,
   );
-  const sessionReplayOnErrorSampleRate = readPercentageConfiguration(
+  const sessionReplayOnErrorSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLING_RATE",
+    "sessionReplayOnErrorSamplingRate",
     "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE",
     "sessionReplayOnErrorSampleRate",
     0,
+  );
+  const logSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_LOG_SAMPLING_RATE",
+    "logSamplingRate",
+    "GUANCE_LOG_SAMPLE_RATE",
+    "logSampleRate",
+    100,
+  );
+  const traceSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_TRACE_SAMPLING_RATE",
+    "traceSamplingRate",
+    "GUANCE_TRACE_SAMPLE_RATE",
+    "traceSampleRate",
+    100,
   );
 
   return {
@@ -222,29 +254,26 @@ function createMonitoringConfiguration() {
     },
     rum: {
       enabled: rumEnabled,
-      sampleRate,
+      sessionSamplingRate,
+      sampleRate: sessionSamplingRate / 100,
       sessionReplay: {
         enabled: sessionReplayEnabled,
-        sampleRate: sessionReplaySampleRate,
-        onErrorSampleRate: sessionReplayOnErrorSampleRate,
+        samplingRate: sessionReplaySamplingRate,
+        sampleRate: sessionReplaySamplingRate / 100,
+        onErrorSamplingRate: sessionReplayOnErrorSamplingRate,
+        onErrorSampleRate: sessionReplayOnErrorSamplingRate / 100,
         privacyLevel: resolveReplayPrivacyLevel(),
       },
     },
     log: {
       enabled: loggingEnabled,
-      sampleRate: readPercentageConfiguration(
-        "GUANCE_LOG_SAMPLE_RATE",
-        "logSampleRate",
-        100,
-      ),
+      samplingRate: logSamplingRate,
+      sampleRate: logSamplingRate / 100,
     },
     trace: {
       enabled: traceEnabled,
-      sampleRate: readBrowserPercentageConfiguration(
-        "GUANCE_TRACE_SAMPLE_RATE",
-        "traceSampleRate",
-        100,
-      ),
+      samplingRate: traceSamplingRate,
+      sampleRate: traceSamplingRate,
       type: resolveBrowserTraceType(),
       allowedUrls: resolveAllowedTraceUrls(localRumSettingsReader),
     },
@@ -265,8 +294,8 @@ function createMonitoringConfiguration() {
         user_name: "Electron acceptance operator",
       },
       fields: {
-        session_has_replay: sessionReplayEnabled && sessionReplaySampleRate > 0,
-        session_sample_rate: sampleRate,
+        session_has_replay: sessionReplayEnabled && sessionReplaySamplingRate > 0,
+        session_sample_rate: sessionSamplingRate / 100,
         session_on_error_sample_rate: 0,
       },
     },
@@ -336,13 +365,19 @@ async function initializeNativeRumHost() {
         environment: configuration.application.env,
         version: configuration.application.version,
         cachePath: configuration.runtime.cachePath,
+        sessionSamplingRate: configuration.rum.enabled
+          ? configuration.rum.sessionSamplingRate
+          : 0,
         sampleRate: configuration.rum.enabled ? configuration.rum.sampleRate : 0,
         loggingEnabled: configuration.log.enabled,
+        logSamplingRate: configuration.log.samplingRate,
         loggingSampleRate: configuration.log.sampleRate,
         replayEnabled: configuration.rum.enabled && configuration.rum.sessionReplay.enabled,
+        sessionReplaySamplingRate: configuration.rum.sessionReplay.samplingRate,
         replaySampleRate: configuration.rum.sessionReplay.sampleRate,
         replayPrivacy: configuration.rum.sessionReplay.privacyLevel,
         traceEnabled: configuration.trace.enabled,
+        traceSamplingRate: configuration.trace.samplingRate,
         traceSampleRate: configuration.trace.sampleRate / 100,
         traceType: configuration.trace.type,
         traceAllowedUrls: configuration.trace.allowedUrls.join(","),

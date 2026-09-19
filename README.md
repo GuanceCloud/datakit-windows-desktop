@@ -40,9 +40,60 @@ Both Electron modes install the npm adapter. Full Mode downloads and starts its 
 | Mode | Select with | Native SDK owner | User-provided configuration |
 | --- | --- | --- | --- |
 | Full Mode | `native.mode: "managed"` | Adapter-managed Bridge process | In Electron Main `native.settings`: `applicationId`, `service`, `environment`, `version`, and either `datakitUrl` or `datawayUrl` with `clientToken`. |
-| Mixed Mode | `native.mode: "external"` | Application-owned C/C++ host | In [`guance_sdk_config`](src/Guance.Windows.Native/include/guance_sdk.h): application identity and intake settings. Electron supplies only a matching `pipeName` when the shared default is not used. |
+| Mixed Mode | `native.mode: "external"` | Application-owned C/C++ host | In [`guance_sdk_config_v2`](src/Guance.Windows.Native/include/guance_sdk.h): application identity and intake settings. Electron supplies only a matching `pipeName` when the shared default is not used. |
 
 Keep the RUM application ID and intake credentials in the trusted Main/Native layer, not in the Renderer. See the Electron examples below for current initialization, preload, packaging, and lifecycle details.
+
+## Sampling configuration
+
+New sampling properties use `float` percentages in the inclusive range `0` through `100`; decimals such as `0.1` mean `0.1%`. The former `SampleRate` properties remain available for source compatibility, are deprecated, and continue to use fractions from `0` through `1`.
+
+| Capability | Percentage property | Legacy fractional property | Default |
+| --- | --- | --- | --- |
+| RUM session | `GuanceConfig.SessionSamplingRate` | `GuanceConfig.SampleRate` | `100` |
+| RUM error session | `GuanceConfig.SessionOnErrorSamplingRate` | `GuanceConfig.SessionErrorSampleRate` | `0` |
+| Logs | `LogConfig.SamplingRate` | `LogConfig.SampleRate` | `100` |
+| Traces | `TraceConfig.SamplingRate` | `TraceConfig.SampleRate` | `100` |
+| Session Replay | `RumSessionReplayConfig.SamplingRate` | `RumSessionReplayConfig.SampleRate` | `100` |
+| Session Replay on error | `RumSessionReplayConfig.OnErrorSamplingRate` | `RumSessionReplayConfig.OnErrorSampleRate` | `0` |
+
+When both forms are assigned on one configuration object, the percentage property wins, including an explicit `0`. Invalid percentage values (`NaN`, infinity, or values outside `0` through `100`) are rejected instead of falling back to the legacy value. Internal sampling and wire fields remain fractions; the SDK performs the percentage conversion once.
+
+```csharp
+var config = new GuanceConfig
+{
+    RumAppId = "your-rum-application-id",
+    SessionSamplingRate = 20.5f,
+    SessionOnErrorSamplingRate = 100f,
+    Logging = new LogConfig { SamplingRate = 50f },
+    Trace = new TraceConfig { SamplingRate = 10f },
+    SessionReplay = new RumSessionReplayConfig
+    {
+        SamplingRate = 5f,
+        OnErrorSamplingRate = 100f,
+    },
+};
+```
+
+Native applications use the ABI-safe v2 structures and entry points. The original structures and functions retain their `0`-through-`1` fields and ABI.
+
+```c
+guance_sdk_config_v2 config;
+guance_sdk_config_v2_init(&config);
+config.rum_app_id = "your-rum-application-id";
+config.datakit_url = "http://127.0.0.1:9529";
+config.session_sampling_rate = 20.5f;
+
+guance_sdk_handle sdk = guance_sdk_init_v2(&config);
+
+guance_log_config_v2 logging;
+guance_log_config_v2_init(&logging);
+logging.enable_custom_log = 1;
+logging.sampling_rate = 50.0f;
+guance_log_configure_v2(sdk, &logging);
+```
+
+Electron Full Mode accepts the percentage settings `sessionSamplingRate`, `logSamplingRate`, `traceSamplingRate`, and `sessionReplaySamplingRate`. The npm adapter's corresponding `*SampleRate` settings remain supported with their previous fractional units. Legacy sample-app environment and JSON aliases keep their historical percentage-and-clamping behavior during migration.
 
 ## Official documentation
 

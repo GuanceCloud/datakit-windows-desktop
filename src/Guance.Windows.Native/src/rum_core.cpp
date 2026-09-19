@@ -718,6 +718,77 @@ std::vector<uintptr_t> enumerate_process_windows() {
 }
 #endif
 
+template <typename Source>
+void copy_common_config(
+    const Source& source,
+    const char* application_version,
+    Config& destination) {
+    destination.dataway_url = str_or_empty(source.dataway_url);
+    destination.datakit_url = str_or_empty(source.datakit_url);
+    destination.client_token = str_or_empty(source.client_token);
+    destination.rum_app_id = str_or_empty(source.rum_app_id);
+    destination.service_name = str_or_empty(source.service_name).empty()
+        ? destination.service_name
+        : str_or_empty(source.service_name);
+    destination.env = str_or_empty(source.env).empty()
+        ? destination.env
+        : str_or_empty(source.env);
+    destination.version = str_or_empty(application_version).empty()
+        ? destination.version
+        : str_or_empty(application_version);
+    destination.session_replay_enabled = source.session_replay_enabled != 0;
+    destination.debug = source.debug != 0;
+    destination.cache_path = str_or_empty(source.cache_path);
+    destination.max_cache_bytes = source.max_cache_bytes <= 0
+        ? 128LL * 1024 * 1024
+        : source.max_cache_bytes;
+    destination.max_cache_files = source.max_cache_files <= 0
+        ? 1024
+        : source.max_cache_files;
+    destination.max_cache_age_seconds = source.max_cache_age_seconds <= 0
+        ? 7LL * 24 * 60 * 60
+        : source.max_cache_age_seconds;
+    destination.max_batch_items = source.max_batch_items <= 0
+        ? 50
+        : source.max_batch_items;
+    destination.max_batch_bytes = source.max_batch_bytes <= 0
+        ? 512LL * 1024
+        : source.max_batch_bytes;
+    destination.max_upload_bytes_per_second = source.max_upload_bytes_per_second < 0
+        ? 0
+        : source.max_upload_bytes_per_second;
+    destination.upload_burst_bytes = source.upload_burst_bytes <= 0
+        ? 2LL * 1024 * 1024
+        : source.upload_burst_bytes;
+    destination.max_upload_requests_per_second = source.max_upload_requests_per_second < 0
+        ? 0.0
+        : source.max_upload_requests_per_second;
+    destination.max_upload_batches_per_cycle = source.max_upload_batches_per_cycle <= 0
+        ? 4
+        : source.max_upload_batches_per_cycle;
+    destination.http_timeout_ms = source.http_timeout_ms <= 0
+        ? 10000
+        : source.http_timeout_ms;
+    destination.proxy_url = str_or_empty(source.proxy_url);
+    destination.session_replay_segment_record_limit =
+        source.session_replay_segment_record_limit <= 0
+        ? 500
+        : source.session_replay_segment_record_limit;
+    destination.session_replay_segment_bytes_limit =
+        source.session_replay_segment_bytes_limit <= 0
+        ? 1024 * 1024
+        : source.session_replay_segment_bytes_limit;
+    destination.compress_intake_requests = source.compress_intake_requests != 0;
+    destination.flush_interval_ms = source.flush_interval_ms <= 0
+        ? 15000
+        : source.flush_interval_ms;
+    destination.enable_app_launch_tracking = source.enable_app_launch_tracking != 0;
+}
+
+bool valid_sampling_percentage(float value) {
+    return std::isfinite(value) && value >= 0.0f && value <= 100.0f;
+}
+
 } // namespace
 
 Config from_c_config(const guance_sdk_config* c) {
@@ -727,42 +798,35 @@ Config from_c_config(const guance_sdk_config* c) {
         return config;
     }
 
-    config.dataway_url = str_or_empty(c->dataway_url);
-    config.datakit_url = str_or_empty(c->datakit_url);
-    config.client_token = str_or_empty(c->client_token);
-    config.rum_app_id = str_or_empty(c->rum_app_id);
-    config.service_name = str_or_empty(c->service_name).empty() ? config.service_name : str_or_empty(c->service_name);
-    config.env = str_or_empty(c->env).empty() ? config.env : str_or_empty(c->env);
-    config.version = str_or_empty(c->version).empty() ? config.version : str_or_empty(c->version);
+    copy_common_config(*c, c->version, config);
     config.sample_rate = std::clamp(c->sample_rate, 0.0, 1.0);
     config.session_error_sample_rate = std::clamp(c->session_error_sample_rate, 0.0, 1.0);
-    config.session_replay_enabled = c->session_replay_enabled != 0;
     config.session_replay_sample_rate = std::clamp(c->session_replay_sample_rate, 0.0, 1.0);
     config.session_replay_on_error_sample_rate = std::clamp(c->session_replay_on_error_sample_rate, 0.0, 1.0);
-    config.debug = c->debug != 0;
-    config.cache_path = str_or_empty(c->cache_path);
-    config.max_cache_bytes = c->max_cache_bytes <= 0 ? 128LL * 1024 * 1024 : c->max_cache_bytes;
-    config.max_cache_files = c->max_cache_files <= 0 ? 1024 : c->max_cache_files;
-    config.max_cache_age_seconds = c->max_cache_age_seconds <= 0
-        ? 7LL * 24 * 60 * 60
-        : c->max_cache_age_seconds;
-    config.max_batch_items = c->max_batch_items <= 0 ? 50 : c->max_batch_items;
-    config.max_batch_bytes = c->max_batch_bytes <= 0 ? 512LL * 1024 : c->max_batch_bytes;
-    config.max_upload_bytes_per_second = c->max_upload_bytes_per_second < 0 ? 0 : c->max_upload_bytes_per_second;
-    config.upload_burst_bytes = c->upload_burst_bytes <= 0 ? 2LL * 1024 * 1024 : c->upload_burst_bytes;
-    config.max_upload_requests_per_second = c->max_upload_requests_per_second < 0
-        ? 0.0
-        : c->max_upload_requests_per_second;
-    config.max_upload_batches_per_cycle = c->max_upload_batches_per_cycle <= 0
-        ? 4
-        : c->max_upload_batches_per_cycle;
-    config.http_timeout_ms = c->http_timeout_ms <= 0 ? 10000 : c->http_timeout_ms;
-    config.proxy_url = str_or_empty(c->proxy_url);
-    config.session_replay_segment_record_limit = c->session_replay_segment_record_limit <= 0 ? 500 : c->session_replay_segment_record_limit;
-    config.session_replay_segment_bytes_limit = c->session_replay_segment_bytes_limit <= 0 ? 1024 * 1024 : c->session_replay_segment_bytes_limit;
-    config.compress_intake_requests = c->compress_intake_requests != 0;
-    config.flush_interval_ms = c->flush_interval_ms <= 0 ? 15000 : c->flush_interval_ms;
-    config.enable_app_launch_tracking = c->enable_app_launch_tracking != 0;
+    return config;
+}
+
+Config from_c_config_v2(const guance_sdk_config_v2* c) {
+    if (c == nullptr ||
+        c->struct_size < sizeof(guance_sdk_config_v2) ||
+        c->version != GUANCE_SDK_CONFIG_V2_VERSION ||
+        !valid_sampling_percentage(c->session_sampling_rate) ||
+        !valid_sampling_percentage(c->session_on_error_sampling_rate) ||
+        !valid_sampling_percentage(c->session_replay_sampling_rate) ||
+        !valid_sampling_percentage(c->session_replay_on_error_sampling_rate)) {
+        throw std::invalid_argument("invalid percentage sampling configuration");
+    }
+
+    Config config;
+    config.version = current_application_version();
+    copy_common_config(*c, c->application_version, config);
+    config.sample_rate = static_cast<double>(c->session_sampling_rate) / 100.0;
+    config.session_error_sample_rate =
+        static_cast<double>(c->session_on_error_sampling_rate) / 100.0;
+    config.session_replay_sample_rate =
+        static_cast<double>(c->session_replay_sampling_rate) / 100.0;
+    config.session_replay_on_error_sample_rate =
+        static_cast<double>(c->session_replay_on_error_sampling_rate) / 100.0;
     return config;
 }
 
@@ -1652,7 +1716,24 @@ bool RumCore::configure_trace(const guance_trace_config& config) {
     return true;
 }
 
-bool RumCore::configure_logging(const guance_log_config& config) {
+bool RumCore::configure_trace(const guance_trace_config_v2& config) {
+    TraceConfig parsed;
+    if (!trace_config_from_c(config, config_.service_name, parsed)) {
+        return false;
+    }
+
+    std::lock_guard lock(mutex_);
+    trace_config_ = std::move(parsed);
+    return true;
+}
+
+namespace {
+
+template <typename Source>
+bool parse_log_config(
+    const Source& config,
+    double sampling_rate,
+    LogConfig& parsed) {
     constexpr uint32_t known_level_mask =
         GUANCE_LOG_DEBUG |
         GUANCE_LOG_INFO |
@@ -1660,11 +1741,7 @@ bool RumCore::configure_logging(const guance_log_config& config) {
         GUANCE_LOG_ERROR |
         GUANCE_LOG_CRITICAL |
         GUANCE_LOG_OK;
-    if (config.struct_size < sizeof(guance_log_config) ||
-        config.version != GUANCE_LOG_CONFIG_VERSION ||
-        config.sample_rate < 0.0 ||
-        config.sample_rate > 1.0 ||
-        (config.level_filter_mask & ~known_level_mask) != 0 ||
+    if ((config.level_filter_mask & ~known_level_mask) != 0 ||
         (config.global_context_count > 0 && config.global_context == nullptr) ||
         config.global_context_count > 1024 ||
         (config.discard_strategy != GUANCE_LOG_DISCARD_NEW &&
@@ -1672,10 +1749,9 @@ bool RumCore::configure_logging(const guance_log_config& config) {
         return false;
     }
 
-    LogConfig parsed;
     parsed.enable_custom_log = config.enable_custom_log != 0;
     parsed.enable_link_rum_data = config.enable_link_rum_data != 0;
-    parsed.sample_rate = config.sample_rate;
+    parsed.sample_rate = sampling_rate;
     parsed.level_filter_mask = config.level_filter_mask;
     parsed.discard_strategy = config.discard_strategy;
     for (uint32_t index = 0; index < config.global_context_count; ++index) {
@@ -1684,6 +1760,49 @@ bool RumCore::configure_logging(const guance_log_config& config) {
         if (!key.empty()) {
             parsed.global_context[key] = str_or_empty(property.value);
         }
+    }
+
+    return true;
+}
+
+} // namespace
+
+bool RumCore::configure_logging(const guance_log_config& config) {
+    if (config.struct_size < sizeof(guance_log_config) ||
+        config.version != GUANCE_LOG_CONFIG_VERSION ||
+        !std::isfinite(config.sample_rate) ||
+        config.sample_rate < 0.0 ||
+        config.sample_rate > 1.0) {
+        return false;
+    }
+
+    LogConfig parsed;
+    if (!parse_log_config(config, config.sample_rate, parsed)) {
+        return false;
+    }
+
+    std::lock_guard lock(log_mutex_);
+    log_config_ = std::move(parsed);
+    log_queue_->set_discard_new(log_config_.discard_strategy == GUANCE_LOG_DISCARD_NEW);
+    persistence_->set_log_discard_new(log_config_.discard_strategy == GUANCE_LOG_DISCARD_NEW);
+    return true;
+}
+
+bool RumCore::configure_logging(const guance_log_config_v2& config) {
+    if (config.struct_size < sizeof(guance_log_config_v2) ||
+        config.version != GUANCE_LOG_CONFIG_V2_VERSION ||
+        !std::isfinite(config.sampling_rate) ||
+        config.sampling_rate < 0.0f ||
+        config.sampling_rate > 100.0f) {
+        return false;
+    }
+
+    LogConfig parsed;
+    if (!parse_log_config(
+            config,
+            static_cast<double>(config.sampling_rate) / 100.0,
+            parsed)) {
+        return false;
     }
 
     std::lock_guard lock(log_mutex_);

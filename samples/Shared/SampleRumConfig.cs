@@ -65,12 +65,22 @@ internal static class SampleRumConfig
             Env = settings.Env ?? "local",
             Version = settings.Version ?? defaultConfig.Version,
             CacheDirectory = EmptyToNull(settings.CacheDirectory),
-            SampleRate = PercentageToRate(settings.SessionSampleRate ?? 100),
+            SessionSamplingRate = ResolveSamplingPercentage(
+                settings.SessionSamplingRate,
+                settings.SessionSampleRate,
+                100),
+            SessionOnErrorSamplingRate = ResolveSamplingPercentage(
+                settings.SessionOnErrorSamplingRate,
+                settings.SessionOnErrorSampleRate,
+                0),
             Logging = new LogConfig
             {
                 EnableCustomLog = settings.LoggingEnabled ?? false,
                 EnableLinkRumData = true,
-                SampleRate = PercentageToRate(settings.LogSampleRate ?? 100)
+                SamplingRate = ResolveSamplingPercentage(
+                    settings.LogSamplingRate,
+                    settings.LogSampleRate,
+                    100)
             },
             Trace = CreateTraceConfig(settings),
             Cache = new CacheOptions
@@ -91,8 +101,14 @@ internal static class SampleRumConfig
             SessionReplay = new RumSessionReplayConfig
             {
                 Enabled = settings.SessionReplayEnabled ?? false,
-                SampleRate = PercentageToRate(settings.SessionReplaySampleRate ?? 100),
-                OnErrorSampleRate = PercentageToRate(settings.SessionReplayOnErrorSampleRate ?? 0),
+                SamplingRate = ResolveSamplingPercentage(
+                    settings.SessionReplaySamplingRate,
+                    settings.SessionReplaySampleRate,
+                    100),
+                OnErrorSamplingRate = ResolveSamplingPercentage(
+                    settings.SessionReplayOnErrorSamplingRate,
+                    settings.SessionReplayOnErrorSampleRate,
+                    0),
                 TextAndInputPrivacy = ParseEnum(
                     settings.ReplayTextAndInputPrivacy,
                     SessionReplayTextAndInputPrivacy.MaskAll),
@@ -119,7 +135,10 @@ internal static class SampleRumConfig
         {
             EnableAutoTrace = settings.TraceEnabled == true && allowedUrls.Length > 0,
             EnableLinkRumData = true,
-            SampleRate = PercentageToRate(settings.TraceSampleRate ?? 100),
+            SamplingRate = ResolveSamplingPercentage(
+                settings.TraceSamplingRate,
+                settings.TraceSampleRate,
+                100),
             TraceType = ParseTraceType(settings.TraceType),
             ShouldTrace = requestUri => allowedUrls.Any(allowed => allowed.IsBaseOf(requestUri))
         };
@@ -153,10 +172,15 @@ internal static class SampleRumConfig
             Env = Environment.GetEnvironmentVariable("GUANCE_RUM_ENV"),
             Version = Environment.GetEnvironmentVariable("GUANCE_RUM_VERSION"),
             CacheDirectory = Environment.GetEnvironmentVariable("GUANCE_RUM_CACHE_DIRECTORY"),
+            SessionSamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_SAMPLING_RATE")),
             SessionSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SAMPLE_RATE")),
+            SessionOnErrorSamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_ON_ERROR_SAMPLING_RATE")),
+            SessionOnErrorSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_ON_ERROR_SAMPLE_RATE")),
             LoggingEnabled = ParseBool(Environment.GetEnvironmentVariable("GUANCE_LOG_ENABLED")),
+            LogSamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_LOG_SAMPLING_RATE")),
             LogSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_LOG_SAMPLE_RATE")),
             TraceEnabled = ParseBool(Environment.GetEnvironmentVariable("GUANCE_TRACE_ENABLED")),
+            TraceSamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_TRACE_SAMPLING_RATE")),
             TraceSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_TRACE_SAMPLE_RATE")),
             TraceType = Environment.GetEnvironmentVariable("GUANCE_TRACE_TYPE"),
             AllowedTracingUrls = SplitList(Environment.GetEnvironmentVariable("GUANCE_TRACE_ALLOWED_URLS")),
@@ -170,7 +194,9 @@ internal static class SampleRumConfig
             MaxUploadRequestsPerSecond = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_MAX_UPLOAD_REQUESTS_PER_SECOND")),
             MaxUploadBatchesPerCycle = ParseInt(Environment.GetEnvironmentVariable("GUANCE_RUM_MAX_UPLOAD_BATCHES_PER_CYCLE")),
             SessionReplayEnabled = ParseBool(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_REPLAY_ENABLED")),
+            SessionReplaySamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_REPLAY_SAMPLING_RATE")),
             SessionReplaySampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_REPLAY_SAMPLE_RATE")),
+            SessionReplayOnErrorSamplingRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLING_RATE")),
             SessionReplayOnErrorSampleRate = ParseDouble(Environment.GetEnvironmentVariable("GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE")),
             ReplayTextAndInputPrivacy = Environment.GetEnvironmentVariable("GUANCE_RUM_REPLAY_TEXT_AND_INPUT_PRIVACY"),
             ReplayTouchPrivacy = Environment.GetEnvironmentVariable("GUANCE_RUM_REPLAY_TOUCH_PRIVACY"),
@@ -214,17 +240,29 @@ internal static class SampleRumConfig
                 case "--session-sample-rate":
                     commandLine.SessionSampleRate = ParseDouble(value);
                     break;
+                case "--session-sampling-rate":
+                    commandLine.SessionSamplingRate = ParseDouble(value);
+                    break;
+                case "--session-on-error-sampling-rate":
+                    commandLine.SessionOnErrorSamplingRate = ParseDouble(value);
+                    break;
                 case "--logging-enabled":
                     commandLine.LoggingEnabled = ParseBool(value);
                     break;
                 case "--log-sample-rate":
                     commandLine.LogSampleRate = ParseDouble(value);
                     break;
+                case "--log-sampling-rate":
+                    commandLine.LogSamplingRate = ParseDouble(value);
+                    break;
                 case "--trace-enabled":
                     commandLine.TraceEnabled = ParseBool(value);
                     break;
                 case "--trace-sample-rate":
                     commandLine.TraceSampleRate = ParseDouble(value);
+                    break;
+                case "--trace-sampling-rate":
+                    commandLine.TraceSamplingRate = ParseDouble(value);
                     break;
                 case "--trace-type":
                     commandLine.TraceType = value;
@@ -238,8 +276,14 @@ internal static class SampleRumConfig
                 case "--session-replay-sample-rate":
                     commandLine.SessionReplaySampleRate = ParseDouble(value);
                     break;
+                case "--session-replay-sampling-rate":
+                    commandLine.SessionReplaySamplingRate = ParseDouble(value);
+                    break;
                 case "--session-replay-on-error-sample-rate":
                     commandLine.SessionReplayOnErrorSampleRate = ParseDouble(value);
+                    break;
+                case "--session-replay-on-error-sampling-rate":
+                    commandLine.SessionReplayOnErrorSamplingRate = ParseDouble(value);
                     break;
                 case "--webview-url":
                     commandLine.WebViewUrl = value;
@@ -271,11 +315,48 @@ internal static class SampleRumConfig
         target.Env = Coalesce(source.Env, target.Env);
         target.Version = Coalesce(source.Version, target.Version);
         target.CacheDirectory = Coalesce(source.CacheDirectory, target.CacheDirectory);
-        target.SessionSampleRate = source.SessionSampleRate ?? target.SessionSampleRate;
+        if (source.SessionSamplingRate.HasValue)
+        {
+            target.SessionSamplingRate = source.SessionSamplingRate;
+            target.SessionSampleRate = null;
+        }
+        else if (source.SessionSampleRate.HasValue)
+        {
+            target.SessionSamplingRate = null;
+            target.SessionSampleRate = source.SessionSampleRate;
+        }
+        if (source.SessionOnErrorSamplingRate.HasValue)
+        {
+            target.SessionOnErrorSamplingRate = source.SessionOnErrorSamplingRate;
+            target.SessionOnErrorSampleRate = null;
+        }
+        else if (source.SessionOnErrorSampleRate.HasValue)
+        {
+            target.SessionOnErrorSamplingRate = null;
+            target.SessionOnErrorSampleRate = source.SessionOnErrorSampleRate;
+        }
         target.LoggingEnabled = source.LoggingEnabled ?? target.LoggingEnabled;
-        target.LogSampleRate = source.LogSampleRate ?? target.LogSampleRate;
+        if (source.LogSamplingRate.HasValue)
+        {
+            target.LogSamplingRate = source.LogSamplingRate;
+            target.LogSampleRate = null;
+        }
+        else if (source.LogSampleRate.HasValue)
+        {
+            target.LogSamplingRate = null;
+            target.LogSampleRate = source.LogSampleRate;
+        }
         target.TraceEnabled = source.TraceEnabled ?? target.TraceEnabled;
-        target.TraceSampleRate = source.TraceSampleRate ?? target.TraceSampleRate;
+        if (source.TraceSamplingRate.HasValue)
+        {
+            target.TraceSamplingRate = source.TraceSamplingRate;
+            target.TraceSampleRate = null;
+        }
+        else if (source.TraceSampleRate.HasValue)
+        {
+            target.TraceSamplingRate = null;
+            target.TraceSampleRate = source.TraceSampleRate;
+        }
         target.TraceType = Coalesce(source.TraceType, target.TraceType);
         if (source.AllowedTracingUrls is not null)
         {
@@ -291,8 +372,26 @@ internal static class SampleRumConfig
         target.MaxUploadRequestsPerSecond = source.MaxUploadRequestsPerSecond ?? target.MaxUploadRequestsPerSecond;
         target.MaxUploadBatchesPerCycle = source.MaxUploadBatchesPerCycle ?? target.MaxUploadBatchesPerCycle;
         target.SessionReplayEnabled = source.SessionReplayEnabled ?? target.SessionReplayEnabled;
-        target.SessionReplaySampleRate = source.SessionReplaySampleRate ?? target.SessionReplaySampleRate;
-        target.SessionReplayOnErrorSampleRate = source.SessionReplayOnErrorSampleRate ?? target.SessionReplayOnErrorSampleRate;
+        if (source.SessionReplaySamplingRate.HasValue)
+        {
+            target.SessionReplaySamplingRate = source.SessionReplaySamplingRate;
+            target.SessionReplaySampleRate = null;
+        }
+        else if (source.SessionReplaySampleRate.HasValue)
+        {
+            target.SessionReplaySamplingRate = null;
+            target.SessionReplaySampleRate = source.SessionReplaySampleRate;
+        }
+        if (source.SessionReplayOnErrorSamplingRate.HasValue)
+        {
+            target.SessionReplayOnErrorSamplingRate = source.SessionReplayOnErrorSamplingRate;
+            target.SessionReplayOnErrorSampleRate = null;
+        }
+        else if (source.SessionReplayOnErrorSampleRate.HasValue)
+        {
+            target.SessionReplayOnErrorSamplingRate = null;
+            target.SessionReplayOnErrorSampleRate = source.SessionReplayOnErrorSampleRate;
+        }
         target.ReplayTextAndInputPrivacy = Coalesce(source.ReplayTextAndInputPrivacy, target.ReplayTextAndInputPrivacy);
         target.ReplayTouchPrivacy = Coalesce(source.ReplayTouchPrivacy, target.ReplayTouchPrivacy);
         target.ReplayImagePrivacy = Coalesce(source.ReplayImagePrivacy, target.ReplayImagePrivacy);
@@ -380,9 +479,14 @@ internal static class SampleRumConfig
             : value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    private static double PercentageToRate(double value)
+    private static float ResolveSamplingPercentage(
+        double? percentage,
+        double? legacyPercentage,
+        double fallback)
     {
-        return Math.Clamp(value, 0, 100) / 100;
+        return percentage.HasValue
+            ? (float)percentage.Value
+            : (float)Math.Clamp(legacyPercentage ?? fallback, 0, 100);
     }
 
     private static T ParseEnum<T>(string? value, T fallback)
@@ -415,10 +519,15 @@ internal static class SampleRumConfig
         public string? Env { get; set; }
         public string? Version { get; set; }
         public string? CacheDirectory { get; set; }
+        public double? SessionSamplingRate { get; set; }
         public double? SessionSampleRate { get; set; }
+        public double? SessionOnErrorSamplingRate { get; set; }
+        public double? SessionOnErrorSampleRate { get; set; }
         public bool? LoggingEnabled { get; set; }
+        public double? LogSamplingRate { get; set; }
         public double? LogSampleRate { get; set; }
         public bool? TraceEnabled { get; set; }
+        public double? TraceSamplingRate { get; set; }
         public double? TraceSampleRate { get; set; }
         public string? TraceType { get; set; }
         public string[]? AllowedTracingUrls { get; set; }
@@ -432,7 +541,9 @@ internal static class SampleRumConfig
         public double? MaxUploadRequestsPerSecond { get; set; }
         public int? MaxUploadBatchesPerCycle { get; set; }
         public bool? SessionReplayEnabled { get; set; }
+        public double? SessionReplaySamplingRate { get; set; }
         public double? SessionReplaySampleRate { get; set; }
+        public double? SessionReplayOnErrorSamplingRate { get; set; }
         public double? SessionReplayOnErrorSampleRate { get; set; }
         public string? ReplayTextAndInputPrivacy { get; set; }
         public string? ReplayTouchPrivacy { get; set; }

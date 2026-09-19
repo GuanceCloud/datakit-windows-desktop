@@ -37,6 +37,10 @@ bool trace_config_from_c(
     const guance_trace_config& source,
     const std::string& default_service_name,
     TraceConfig& destination);
+bool trace_config_from_c(
+    const guance_trace_config_v2& source,
+    const std::string& default_service_name,
+    TraceConfig& destination);
 std::optional<TraceContext> create_trace_context(
     const TraceConfig& config,
     const std::string& url,

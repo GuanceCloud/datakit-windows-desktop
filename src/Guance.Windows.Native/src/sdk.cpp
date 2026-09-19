@@ -44,6 +44,37 @@ void guance_sdk_config_init(guance_sdk_config* config) {
     config->enable_app_launch_tracking = 1;
 }
 
+void guance_sdk_config_v2_init(guance_sdk_config_v2* config) {
+    if (config == nullptr) {
+        return;
+    }
+    *config = guance_sdk_config_v2{};
+    config->struct_size = sizeof(guance_sdk_config_v2);
+    config->version = GUANCE_SDK_CONFIG_V2_VERSION;
+    config->service_name = "df_rum_windows_native";
+    config->env = "prod";
+    config->application_version = guance::rum::current_application_version().c_str();
+    config->session_sampling_rate = 100.0f;
+    config->session_on_error_sampling_rate = 0.0f;
+    config->session_replay_sampling_rate = 100.0f;
+    config->session_replay_on_error_sampling_rate = 0.0f;
+    config->max_cache_bytes = 128LL * 1024 * 1024;
+    config->max_cache_files = 1024;
+    config->max_cache_age_seconds = 7LL * 24 * 60 * 60;
+    config->max_batch_items = 50;
+    config->max_batch_bytes = 512LL * 1024;
+    config->max_upload_bytes_per_second = 256LL * 1024;
+    config->upload_burst_bytes = 2LL * 1024 * 1024;
+    config->max_upload_requests_per_second = 2.0;
+    config->max_upload_batches_per_cycle = 4;
+    config->http_timeout_ms = 10000;
+    config->session_replay_segment_record_limit = 500;
+    config->session_replay_segment_bytes_limit = 1024 * 1024;
+    config->compress_intake_requests = 1;
+    config->flush_interval_ms = 15000;
+    config->enable_app_launch_tracking = 1;
+}
+
 void guance_sdk_native_monitoring_config_init(
     guance_sdk_native_monitoring_config* config) {
     if (config == nullptr) {
@@ -116,6 +147,17 @@ void guance_trace_config_init(guance_trace_config* config) {
     config->trace_type = GUANCE_TRACE_DDTRACE;
 }
 
+void guance_trace_config_v2_init(guance_trace_config_v2* config) {
+    if (config == nullptr) {
+        return;
+    }
+    *config = guance_trace_config_v2{};
+    config->struct_size = sizeof(guance_trace_config_v2);
+    config->version = GUANCE_TRACE_CONFIG_V2_VERSION;
+    config->sampling_rate = 100.0f;
+    config->trace_type = GUANCE_TRACE_DDTRACE;
+}
+
 void guance_trace_context_init(guance_trace_context* context) {
     if (context == nullptr) {
         return;
@@ -136,6 +178,17 @@ void guance_log_config_init(guance_log_config* config) {
     config->discard_strategy = GUANCE_LOG_DISCARD_NEW;
 }
 
+void guance_log_config_v2_init(guance_log_config_v2* config) {
+    if (config == nullptr) {
+        return;
+    }
+    *config = guance_log_config_v2{};
+    config->struct_size = sizeof(guance_log_config_v2);
+    config->version = GUANCE_LOG_CONFIG_V2_VERSION;
+    config->sampling_rate = 100.0f;
+    config->discard_strategy = GUANCE_LOG_DISCARD_NEW;
+}
+
 void guance_log_diagnostics_init(guance_log_diagnostics* diagnostics) {
     if (diagnostics == nullptr) {
         return;
@@ -148,6 +201,14 @@ void guance_log_diagnostics_init(guance_log_diagnostics* diagnostics) {
 guance_sdk_handle guance_sdk_init(const guance_sdk_config* config) {
     try {
         return new RumCore(guance::rum::from_c_config(config));
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+guance_sdk_handle guance_sdk_init_v2(const guance_sdk_config_v2* config) {
+    try {
+        return new RumCore(guance::rum::from_c_config_v2(config));
     } catch (...) {
         return nullptr;
     }
@@ -259,9 +320,35 @@ int guance_trace_configure(
     }
 }
 
+int guance_trace_configure_v2(
+    guance_sdk_handle handle,
+    const guance_trace_config_v2* config) {
+    if (handle == nullptr || config == nullptr) {
+        return 0;
+    }
+    try {
+        return static_cast<RumCore*>(handle)->configure_trace(*config) ? 1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
 int guance_log_configure(
     guance_sdk_handle handle,
     const guance_log_config* config) {
+    if (handle == nullptr || config == nullptr) {
+        return 0;
+    }
+    try {
+        return static_cast<RumCore*>(handle)->configure_logging(*config) ? 1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
+int guance_log_configure_v2(
+    guance_sdk_handle handle,
+    const guance_log_config_v2* config) {
     if (handle == nullptr || config == nullptr) {
         return 0;
     }

@@ -1074,8 +1074,10 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithTag(RumConstants.IsSignIn, user is null ? "F" : "T")
             .WithTag(RumConstants.UserId, user?.Id ?? anonymousUserId)
             .WithField(RumConstants.SessionHasReplay, sessionReplay.HasReplay(session.SessionId))
-            .WithField(RumConstants.SessionSampleRate, config.SampleRate)
-            .WithField(RumConstants.SessionOnErrorSampleRate, config.SessionErrorSampleRate);
+            .WithField(RumConstants.SessionSampleRate, config.ResolvedSessionSamplingRate)
+            .WithField(
+                RumConstants.SessionOnErrorSampleRate,
+                config.ResolvedSessionOnErrorSamplingRate);
 
         if (!session.IsSampled && session.IsErrorSampled)
         {
