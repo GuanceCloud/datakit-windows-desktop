@@ -4,9 +4,27 @@ All notable changes to the managed `Guance.Windows` NuGet package are recorded h
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8]
+
 ### Added
 
 - Percentage sampling configuration for RUM Sessions, Error Sessions, Logs, Traces, and Session Replay through `float` values from `0` through `100`, including decimals. Existing `SampleRate` properties retain their deprecated `0`-through-`1` compatibility behavior.
+- Automatic application version detection from entry application metadata when no version is configured, including executable version detection in the bundled Native runtime.
+- Android-compatible `sdk_data_id` values for managed and bundled Native RUM and Log records.
+
+### Changed
+
+- Managed network state is cached to reduce repeated network discovery during event collection.
+- Persistent caches are now isolated by application, intake URL, and credential. Existing unscoped queues are retained without automatic migration or upload.
+- The bundled Native runtime now persists RUM and Log writes through a bounded in-memory queue and a dedicated worker, reducing caller-side disk I/O and upload churn. Explicit flush and shutdown provide a persistence barrier.
+
+### Fixed
+
+- Managed and bundled Native active Views now persist initial, periodic, and terminal updates while retaining their identity and sampling state.
+- WinForms automatic View tracking now establishes and retains form ownership consistently.
+- Automatic desktop Action names no longer include input control values.
+- Managed and bundled Native cache leases now use recoverable instance ownership to prevent concurrent consumers from reclaiming live batches and to recover abandoned batches.
+- The bundled Native runtime now preserves event context during concurrent identity updates and batch boundaries when telemetry contains line breaks.
 
 ## [0.1.0-alpha.7]
 

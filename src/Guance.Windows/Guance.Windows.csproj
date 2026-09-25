@@ -7,7 +7,7 @@
     <Version>0.1.0</Version>
     <Description>Guance Windows observability SDK for RUM, tracing, logging, Session Replay, and native desktop integrations.</Description>
     <PackageProjectUrl>https://github.com/GuanceCloud/datakit-windows-desktop</PackageProjectUrl>
-    <PackageReleaseNotes>0.1.0-alpha.7 enables managed intake compression by default and fixes managed and bundled Native uploads to emit zlib-wrapped Deflate bodies compatible with HTTP receivers.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.1.0-alpha.8 adds percentage sampling configuration, automatic application version detection, and sdk_data_id values; improves network state caching and bundled Native persistence; and fixes View lifecycles, automatic Action naming privacy, cache isolation and lease recovery, and bundled Native event consistency.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>Guance;Observability;RUM;Tracing;Logging;SessionReplay;Dataway;DataKit;Windows;WPF;WinForms;WinUI</PackageTags>

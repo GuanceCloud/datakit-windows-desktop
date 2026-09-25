@@ -5,9 +5,12 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [Unreleased]
 
+## [0.1.0-alpha.9]
+
 ### Added
 
 - ABI-safe v2 SDK, Log, and Trace configuration structures and entry points with finite percentage sampling values from `0` through `100`. Existing structures and entry points retain their deprecated `0`-through-`1` fields and ABI.
+- Automatic application version detection from executable version metadata when no version is configured.
 
 ### Changed
 
