@@ -8,7 +8,12 @@ param(
 
     [string]$SdkVersion,
 
-    [switch]$SkipTests
+    [switch]$SkipTests,
+
+    [switch]$BuildDiagnostics,
+
+    [ValidateRange(1, 64)]
+    [int]$BuildJobs = 2
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,6 +34,7 @@ $generatorArch = switch ($TargetArch) {
     "arm64" { "ARM64" }
 }
 $buildTests = if ($SkipTests -or $TargetArch -cne "x64") { "OFF" } else { "ON" }
+$diagnosticsBuildOption = if ($BuildDiagnostics) { "ON" } else { "OFF" }
 
 if (-not [string]::IsNullOrWhiteSpace($SdkVersion) -and
     $SdkVersion -cnotmatch "^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta)\.(?:[1-9][0-9]*))?$") {
@@ -42,6 +48,7 @@ $configureArguments = @(
     "-A", $generatorArch,
     "-DBUILD_SHARED_LIBS=ON",
     "-DBUILD_TESTING=$buildTests",
+    "-DGUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS=$diagnosticsBuildOption",
     "-DGUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE=ON",
     "-DGUANCE_WINDOWS_NATIVE_STAGE_RUNTIME=ON",
     "-DGUANCE_WINDOWS_NATIVE_RUNTIME_ARCH=$TargetArch"
@@ -57,7 +64,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "CMake configure failed for $TargetArch."
 }
 
-& $cmake --build $buildDirectory --config $Configuration --parallel
+& $cmake --build $buildDirectory --config $Configuration --parallel $BuildJobs
 if ($LASTEXITCODE -ne 0) {
     throw "CMake build failed for $TargetArch."
 }
@@ -76,6 +83,12 @@ if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
 $bridge = Join-Path $sourceDirectory "bin\win-$TargetArch\guance_windows_electron_bridge.exe"
 if (-not (Test-Path -LiteralPath $bridge -PathType Leaf)) {
     throw "Expected Electron bridge was not staged: $bridge"
+}
+if ($BuildDiagnostics) {
+    $diagnostics = Join-Path $sourceDirectory "bin\win-$TargetArch\guance_windows_diagnostics.dll"
+    if (-not (Test-Path -LiteralPath $diagnostics -PathType Leaf)) {
+        throw "Expected optional diagnostics runtime was not staged: $diagnostics"
+    }
 }
 
 Write-Output "Native $TargetArch build validation passed."

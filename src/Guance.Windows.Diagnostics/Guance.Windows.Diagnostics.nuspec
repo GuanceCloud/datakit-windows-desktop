@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Guance.Windows.Diagnostics</id>
+    <version>$version$</version>
+    <authors>GuanceCloud</authors>
+    <license type="expression">Apache-2.0</license>
+    <description>Optional local-only self-traffic diagnostics for Guance Windows SDK. Requires the matching core bridge version.</description>
+    <dependencies>
+      <group targetFramework="net6.0">
+        <dependency id="Guance.Windows" version="[$version$]" />
+      </group>
+      <group targetFramework="net8.0">
+        <dependency id="Guance.Windows" version="[$version$]" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="bin/$configuration$/net6.0/Guance.Windows.Diagnostics.dll" target="lib/net6.0/" />
+    <file src="bin/$configuration$/net6.0/Guance.Windows.Diagnostics.xml" target="lib/net6.0/" />
+    <file src="bin/$configuration$/net8.0/Guance.Windows.Diagnostics.dll" target="lib/net8.0/" />
+    <file src="bin/$configuration$/net8.0/Guance.Windows.Diagnostics.xml" target="lib/net8.0/" />
+  </files>
+</package>

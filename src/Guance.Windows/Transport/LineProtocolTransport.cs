@@ -16,12 +16,11 @@ internal sealed class LineProtocolTransport : IDisposable
     {
         this.config = config;
         this.intakePath = intakePath;
-        client = config.HttpMessageHandlerFactory is null
-            ? new HttpClient { Timeout = config.HttpTimeout }
-            : new HttpClient(config.HttpMessageHandlerFactory(), disposeHandler: true)
-            {
-                Timeout = config.HttpTimeout
-            };
+        client = new HttpClient(new SdkTrafficHttpHandler(
+            config.HttpMessageHandlerFactory is null ? new HttpClientHandler() : config.HttpMessageHandlerFactory()), disposeHandler: true)
+        {
+            Timeout = config.HttpTimeout
+        };
     }
 
     public async Task<SendResult> SendAsync(
@@ -47,7 +46,8 @@ internal sealed class LineProtocolTransport : IDisposable
                 RumConstants.PackageIdHeaderPrefix + packageId);
             request.Content = await CreateContentAsync(body, cancellationToken).ConfigureAwait(false);
 
-            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await SdkTrafficBridge.SendAsync(client, request,
+                intakePath == RumConstants.LogWritePath ? "log" : "rum", cancellationToken).ConfigureAwait(false);
             var statusCode = (int)response.StatusCode;
             if (statusCode >= 200 && statusCode < 300)
             {

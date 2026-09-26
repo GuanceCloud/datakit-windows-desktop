@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net6.0;net8.0</TargetFrameworks>
+    <PackageId>Guance.Windows.Diagnostics</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Optional local-only self-traffic diagnostics for Guance Windows SDK.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <NuspecFile>$(MSBuildProjectDirectory)/Guance.Windows.Diagnostics.nuspec</NuspecFile>
+    <NuspecBasePath>$(MSBuildProjectDirectory)</NuspecBasePath>
+    <NuspecProperties>version=$(PackageVersion);configuration=$(Configuration)</NuspecProperties>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Guance.Windows/Guance.Windows.csproj" />
+  </ItemGroup>
+</Project>

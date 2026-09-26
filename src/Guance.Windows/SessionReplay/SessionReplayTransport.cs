@@ -13,9 +13,11 @@ internal sealed class SessionReplayTransport : ISessionReplayTransport
     public SessionReplayTransport(GuanceConfig config)
     {
         this.config = config;
-        client = config.HttpMessageHandlerFactory is null
-            ? new HttpClient { Timeout = config.HttpTimeout }
-            : new HttpClient(config.HttpMessageHandlerFactory(), disposeHandler: true) { Timeout = config.HttpTimeout };
+        client = new HttpClient(new SdkTrafficHttpHandler(
+            config.HttpMessageHandlerFactory is null ? new HttpClientHandler() : config.HttpMessageHandlerFactory()), disposeHandler: true)
+        {
+            Timeout = config.HttpTimeout
+        };
     }
 
     public async Task<SendResult> SendAsync(QueuedSessionReplaySegment segment, CancellationToken cancellationToken)
@@ -31,7 +33,8 @@ internal sealed class SessionReplayTransport : ISessionReplayTransport
             request.Content = new ByteArrayContent(segment.Body);
             request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(segment.ContentType);
 
-            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await SdkTrafficBridge.SendAsync(client, request,
+                "replay", cancellationToken).ConfigureAwait(false);
             var statusCode = (int)response.StatusCode;
             if (statusCode >= 200 && statusCode < 300)
             {

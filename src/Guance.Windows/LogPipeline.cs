@@ -161,7 +161,11 @@ internal sealed class LogPipeline : IAsyncDisposable
                     ? UploadSizeEstimator.EstimateDeflateUpperBound(batch.PayloadBytes)
                     : batch.PayloadBytes,
                 cancellationToken).ConfigureAwait(false);
-            var result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(retryBackoff))
+            {
+                result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            }
             RecordUploadResult(result);
 
             if (result.DeleteFromQueue)

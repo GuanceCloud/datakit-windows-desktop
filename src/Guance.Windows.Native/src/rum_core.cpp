@@ -1068,19 +1068,19 @@ std::optional<std::chrono::steady_clock::time_point> RumCore::run_upload_cycle(b
                 std::cout << "[Guance.RUM.Native] uploading RUM batch count="
                           << batch.lines.size() << std::endl;
             }
-            result = send_to_dataway(config_, batch.lines, rum_package_sequence_);
+            result = send_to_dataway(config_, batch.lines, rum_package_sequence_, static_cast<uint32_t>(upload_retry_attempts_[stream_index]));
             if (result.status_code == 200) {
                 ++rum_package_sequence_;
             }
             record_rum_transport_result(result.delete_from_queue, result.retry_later, result.status_code, result.error_code, result.latency_ms);
         } else if (stream == UploadStream::log) {
-            result = send_logging_to_dataway(config_, batch.lines, log_package_sequence_);
+            result = send_logging_to_dataway(config_, batch.lines, log_package_sequence_, static_cast<uint32_t>(upload_retry_attempts_[stream_index]));
             if (result.status_code == 200) {
                 ++log_package_sequence_;
             }
             record_log_transport_result(result.delete_from_queue, result.retry_later, result.status_code, result.error_code, result.latency_ms);
         } else {
-            result = send_session_replay_to_dataway(config_, replay_content_type, replay_body);
+            result = send_session_replay_to_dataway(config_, replay_content_type, replay_body, static_cast<uint32_t>(upload_retry_attempts_[stream_index]));
             record_replay_transport_result(result.delete_from_queue, result.retry_later, result.status_code, result.error_code, result.latency_ms);
         }
 

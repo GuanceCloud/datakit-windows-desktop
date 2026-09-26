@@ -1317,7 +1317,11 @@ public sealed class GuanceClient : IAsyncDisposable
                     ? UploadSizeEstimator.EstimateDeflateUpperBound(batch.PayloadBytes)
                     : batch.PayloadBytes,
                 cancellationToken).ConfigureAwait(false);
-            var result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(rumRetryBackoff))
+            {
+                result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            }
             RecordRumUploadResult(result);
 
             if (result.DeleteFromQueue)
@@ -1375,7 +1379,11 @@ public sealed class GuanceClient : IAsyncDisposable
             var segment = batch.Items.Single();
             LogSessionReplayUploadPayload(segment);
             await uploadRateLimiter.WaitAsync(batch.PayloadBytes, cancellationToken).ConfigureAwait(false);
-            var result = await sessionReplayTransport.SendAsync(segment, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(sessionReplayRetryBackoff))
+            {
+                result = await sessionReplayTransport.SendAsync(segment, cancellationToken).ConfigureAwait(false);
+            }
             RecordReplayUploadResult(result);
 
             if (result.DeleteFromQueue)

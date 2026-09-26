@@ -2,6 +2,7 @@
 #include "deflate.h"
 #include "line_protocol.h"
 #include "resource_collection.h"
+#include "self_traffic.h"
 
 #include <cctype>
 #include <chrono>
@@ -94,10 +95,17 @@ TransportResult post_body(
     const std::string& content_type,
     const std::string& body,
     bool allow_compression,
+    uint32_t channel,
+    uint32_t retry_index,
     const std::string& package_id = {}) {
     ResourceCollectionSuppressionScope resource_suppression;
     const auto started = std::chrono::steady_clock::now();
 #if defined(GUANCE_WINDOWS_NATIVE_WINDOWS)
+    TrafficAttempt observation(channel, retry_index, static_cast<int64_t>(body.size()));
+    const auto observed = [&observation](TransportResult result) {
+        observation.complete(result.status_code, result.error_code, result.retry_later);
+        return result;
+    };
     const bool compressed = allow_compression && config.compress_intake_requests;
     const auto request_body = compressed ? deflate_compress(body) : body;
     const auto url = widen(build_url(config, path));
@@ -109,7 +117,7 @@ TransportResult post_body(
     components.dwExtraInfoLength = static_cast<DWORD>(-1);
 
     if (!WinHttpCrackUrl(url.c_str(), static_cast<DWORD>(url.size()), 0, &components)) {
-        return retry_result(0, "WinHttpCrackUrl failed", static_cast<int>(GetLastError()), elapsed_milliseconds(started));
+        return observed(retry_result(0, "WinHttpCrackUrl failed", static_cast<int>(GetLastError()), elapsed_milliseconds(started)));
     }
 
     std::wstring host(components.lpszHostName, components.dwHostNameLength);
@@ -125,7 +133,7 @@ TransportResult post_body(
                                    WINHTTP_NO_PROXY_BYPASS,
                                    0);
     if (!session) {
-        return retry_result(0, "WinHttpOpen failed", static_cast<int>(GetLastError()), elapsed_milliseconds(started));
+        return observed(retry_result(0, "WinHttpOpen failed", static_cast<int>(GetLastError()), elapsed_milliseconds(started)));
     }
     const int timeout = config.http_timeout_ms <= 0 ? 10000 : config.http_timeout_ms;
     WinHttpSetTimeouts(session, timeout, timeout, timeout, timeout);
@@ -134,7 +142,7 @@ TransportResult post_body(
     if (!connect) {
         const auto error = static_cast<int>(GetLastError());
         WinHttpCloseHandle(session);
-        return retry_result(0, "WinHttpConnect failed", error, elapsed_milliseconds(started));
+        return observed(retry_result(0, "WinHttpConnect failed", error, elapsed_milliseconds(started)));
     }
 
     const DWORD flags = components.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0;
@@ -149,7 +157,7 @@ TransportResult post_body(
         const auto error = static_cast<int>(GetLastError());
         WinHttpCloseHandle(connect);
         WinHttpCloseHandle(session);
-        return retry_result(0, "WinHttpOpenRequest failed", error, elapsed_milliseconds(started));
+        return observed(retry_result(0, "WinHttpOpenRequest failed", error, elapsed_milliseconds(started)));
     }
 
     auto header_text = "Content-Type: " + content_type + "\r\n";
@@ -160,6 +168,7 @@ TransportResult post_body(
         header_text += "Content-Encoding: deflate\r\n";
     }
     const auto headers = widen(header_text);
+    observation.submitted(static_cast<int64_t>(request_body.size()));
     const BOOL sent = WinHttpSendRequest(request,
                                          headers.c_str(),
                                          static_cast<DWORD>(-1),
@@ -208,7 +217,7 @@ TransportResult post_body(
     WinHttpCloseHandle(request);
     WinHttpCloseHandle(connect);
     WinHttpCloseHandle(session);
-    return result;
+    return observed(std::move(result));
 #else
     if (config.debug) {
         std::cerr << body;
@@ -222,7 +231,8 @@ TransportResult post_body(
 TransportResult send_to_dataway(
     const Config& config,
     const std::vector<std::string>& lines,
-    uint64_t package_sequence) {
+    uint64_t package_sequence,
+    uint32_t retry_index) {
     if (lines.empty()) {
         return success_result(204);
     }
@@ -241,13 +251,16 @@ TransportResult send_to_dataway(
         "text/plain",
         join_lines(lines, package_id),
         true,
+        GUANCE_DIAGNOSTICS_RUM,
+        retry_index,
         package_id);
 }
 
 TransportResult send_logging_to_dataway(
     const Config& config,
     const std::vector<std::string>& lines,
-    uint64_t package_sequence) {
+    uint64_t package_sequence,
+    uint32_t retry_index) {
     if (lines.empty()) {
         return success_result(204);
     }
@@ -266,14 +279,16 @@ TransportResult send_logging_to_dataway(
         "text/plain",
         join_lines(lines, package_id),
         true,
+        GUANCE_DIAGNOSTICS_LOG,
+        retry_index,
         package_id);
 }
 
-TransportResult send_session_replay_to_dataway(const Config& config, const std::string& content_type, const std::string& body) {
+TransportResult send_session_replay_to_dataway(const Config& config, const std::string& content_type, const std::string& body, uint32_t retry_index) {
     if (body.empty()) {
         return success_result(204);
     }
-    return post_body(config, "v1/write/rum/replay", content_type, body, false);
+    return post_body(config, "v1/write/rum/replay", content_type, body, false, GUANCE_DIAGNOSTICS_REPLAY, retry_index);
 }
 
 } // namespace guance::rum

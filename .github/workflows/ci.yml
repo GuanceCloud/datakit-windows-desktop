@@ -23,7 +23,7 @@ jobs:
       - name: Build native ${{ matrix.arch }}
         shell: pwsh
         run: |
-          $args = @("-ExecutionPolicy", "Bypass", "-File", "build\native-windows-cmake.ps1", "-TargetArch", "${{ matrix.arch }}")
+          $args = @("-ExecutionPolicy", "Bypass", "-File", "build\native-windows-cmake.ps1", "-TargetArch", "${{ matrix.arch }}", "-BuildDiagnostics")
           if ("${{ github.ref_type }}" -eq "tag") {
             $sdkVersion = & .\build\resolve-release-tag.ps1 `
               -Tag "${{ github.ref_name }}" `
@@ -78,6 +78,12 @@ jobs:
             $testArgs += @("--filter", "Execution!=DesktopUiRuntime")
           }
           dotnet @testArgs
+      - name: Run optional diagnostics tests
+        shell: pwsh
+        run: dotnet test tests/Guance.Windows.Diagnostics.Tests/Guance.Windows.Diagnostics.Tests.csproj -c Release --no-restore -m:1
+      - name: Validate optional diagnostics package locally
+        shell: pwsh
+        run: ./build/pack-diagnostics.ps1 -PackageVersion 0.1.0 -SkipTests -OutputDirectory dist/diagnostics-smoke
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0-windows10.0.17763.0
       - name: Resolve release version

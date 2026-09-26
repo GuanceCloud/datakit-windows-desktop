@@ -21,6 +21,10 @@ else()
 endif()
 
 set(GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE OFF)
+set(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS OFF)
+if("diagnostics" IN_LIST FEATURES)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS ON)
+endif()
 if("electron-bridge" IN_LIST FEATURES)
     message(WARNING "electron-bridge is deprecated; use the npm Windows runtime for new Electron Full Mode applications. Mixed Mode continues to use vcpkg.")
     set(GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE ON)
@@ -33,6 +37,7 @@ vcpkg_cmake_configure(
         -DBUILD_TESTING=OFF
         -DGUANCE_WINDOWS_NATIVE_SDK_VERSION=@VERSION@
         -DGUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE=${GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE}
+        -DGUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS=${GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS}
         -DGUANCE_WINDOWS_NATIVE_STAGE_RUNTIME=OFF)
 vcpkg_cmake_install()
 vcpkg_cmake_config_fixup(

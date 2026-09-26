@@ -3,6 +3,15 @@ Guance.Windows.Native provides the CMake package GuanceWindowsNative:
     find_package(GuanceWindowsNative CONFIG REQUIRED)
     target_link_libraries(main PRIVATE Guance::WindowsNative)
 
+The optional local diagnostics collector is enabled with the diagnostics feature:
+
+    vcpkg install "guance-windows-native[diagnostics]:x64-windows"
+    target_link_libraries(main PRIVATE Guance::Diagnostics)
+
+Include guance_diagnostics.h. It uses the matching core DLL from this package;
+collection remains off until guance_diagnostics_start(). Stop and close diagnostics
+before unloading the collector DLL. Diagnostic stop does not flush business uploads.
+
 Install the JavaScript adapter with npm for both Electron modes:
 
     npm install @cloudcare/electron-native-adapter

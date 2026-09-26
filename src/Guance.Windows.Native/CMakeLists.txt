@@ -23,6 +23,8 @@ include(CTest)
 include(GNUInstallDirs)
 
 option(BUILD_SHARED_LIBS "Build the native SDK as a shared library" ON)
+option(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS
+    "Build the optional local-only SDK diagnostics collector" OFF)
 option(
     GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE
     "Build the optional Electron native bridge executable"
@@ -55,6 +57,7 @@ add_library(guance_windows_native
     src/electron_bridge_protocol.cpp
     src/electron_bridge_server.cpp
     src/sdk.cpp
+    src/self_traffic.cpp
     src/line_protocol.cpp
     src/crash_envelope.cpp
     src/hang_state_machine.cpp
@@ -115,6 +118,61 @@ function(guance_enable_assertions target_name)
 endfunction()
 
 set(GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_native)
+if(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS)
+    add_library(guance_windows_diagnostics src/diagnostics_collector.cpp)
+    add_library(Guance::Diagnostics ALIAS guance_windows_diagnostics)
+    set_target_properties(guance_windows_diagnostics PROPERTIES
+        EXPORT_NAME Diagnostics OUTPUT_NAME guance_windows_diagnostics)
+    target_compile_features(guance_windows_diagnostics PUBLIC cxx_std_17)
+    target_include_directories(guance_windows_diagnostics PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE src)
+    target_compile_definitions(guance_windows_diagnostics
+        PRIVATE $<$<BOOL:${BUILD_SHARED_LIBS}>:GUANCE_DIAGNOSTICS_BUILDING_DLL=1>
+        PUBLIC $<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:GUANCE_DIAGNOSTICS_STATIC=1>)
+    target_link_libraries(guance_windows_diagnostics PRIVATE guance_windows_native)
+    list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_diagnostics)
+    if(BUILD_TESTING)
+        add_executable(native_diagnostics_state_smoke
+            tests/native_diagnostics_state_smoke.cpp src/self_traffic.cpp src/diagnostics_collector.cpp)
+        target_include_directories(native_diagnostics_state_smoke PRIVATE include src)
+        target_compile_features(native_diagnostics_state_smoke PRIVATE cxx_std_17)
+        target_compile_definitions(native_diagnostics_state_smoke PRIVATE GUANCE_WINDOWS_NATIVE_STATIC=1 GUANCE_DIAGNOSTICS_STATIC=1)
+        guance_enable_assertions(native_diagnostics_state_smoke)
+        if(WIN32)
+            target_link_libraries(native_diagnostics_state_smoke PRIVATE psapi)
+        endif()
+        add_test(NAME native_diagnostics_state_smoke COMMAND native_diagnostics_state_smoke)
+        add_executable(native_diagnostics_c_abi_smoke tests/native_diagnostics_c_abi_smoke.c)
+        target_link_libraries(native_diagnostics_c_abi_smoke PRIVATE guance_windows_diagnostics)
+        guance_enable_assertions(native_diagnostics_c_abi_smoke)
+        add_test(NAME native_diagnostics_c_abi_smoke COMMAND native_diagnostics_c_abi_smoke)
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_diagnostics_state_smoke native_diagnostics_c_abi_smoke)
+        if(WIN32)
+            add_executable(native_diagnostics_transport_smoke tests/native_diagnostics_transport_smoke.cpp
+                src/self_traffic.cpp src/diagnostics_collector.cpp src/transport.cpp
+                src/deflate.cpp src/line_protocol.cpp src/resource_collection.cpp)
+            target_link_libraries(native_diagnostics_transport_smoke PRIVATE ws2_32 winhttp bcrypt)
+            target_include_directories(native_diagnostics_transport_smoke PRIVATE include src)
+            target_compile_definitions(native_diagnostics_transport_smoke PRIVATE
+                GUANCE_WINDOWS_NATIVE_STATIC=1 GUANCE_DIAGNOSTICS_STATIC=1 GUANCE_WINDOWS_NATIVE_WINDOWS=1)
+            target_compile_features(native_diagnostics_transport_smoke PRIVATE cxx_std_17)
+            guance_enable_assertions(native_diagnostics_transport_smoke)
+            add_test(NAME native_diagnostics_transport_smoke COMMAND native_diagnostics_transport_smoke)
+            set_tests_properties(native_diagnostics_transport_smoke PROPERTIES TIMEOUT 60)
+            list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_diagnostics_transport_smoke)
+            if(BUILD_SHARED_LIBS)
+                add_executable(native_diagnostics_unload_smoke tests/native_diagnostics_unload_smoke.cpp)
+                target_compile_features(native_diagnostics_unload_smoke PRIVATE cxx_std_17)
+                target_include_directories(native_diagnostics_unload_smoke PRIVATE include)
+                guance_enable_assertions(native_diagnostics_unload_smoke)
+                add_test(NAME native_diagnostics_unload_smoke COMMAND native_diagnostics_unload_smoke $<TARGET_FILE:guance_windows_diagnostics>)
+                list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_diagnostics_unload_smoke)
+            endif()
+        endif()
+    endif()
+endif()
 
 if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE)
     add_executable(guance_windows_electron_bridge src/electron_bridge_host.cpp)
@@ -430,6 +488,14 @@ install(TARGETS guance_windows_native
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if(TARGET guance_windows_diagnostics)
+    install(TARGETS guance_windows_diagnostics
+        EXPORT GuanceWindowsNativeTargets
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
 if(TARGET guance_windows_electron_bridge)
     install(TARGETS guance_windows_electron_bridge
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -7,6 +7,9 @@
   "license": "Apache-2.0",
   "supports": "windows & x64 & !uwp",
   "features": {
+    "diagnostics": {
+      "description": "Optional local-only SDK self-traffic diagnostics collector with a matching core bridge"
+    },
     "electron-bridge": {
       "description": "Deprecated: legacy Electron Full Mode EXE; new consumers should use the npm Windows runtime package"
     }
