@@ -5,6 +5,14 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10]
+
+### Added
+
+- Optional local self-traffic diagnostics DLL and versioned C API, exposed through the vcpkg `diagnostics` feature and the `Guance::Diagnostics` CMake target. The feature and collection are disabled by default.
+- RUM, Log, and Session Replay upload attempt records with submitted body bytes, HTTP status, transport errors, duration, and retry information. Submitted bytes describe the encoded buffer passed to WinHTTP; actual transmitted and received body bytes remain unavailable.
+- Diagnostic session management, summaries, paged records, export, bounded storage, retention, and interrupted-session recovery. Records exclude event payloads and credentials and are never uploaded by the collector.
+
 ## [0.1.0-alpha.9]
 
 ### Added

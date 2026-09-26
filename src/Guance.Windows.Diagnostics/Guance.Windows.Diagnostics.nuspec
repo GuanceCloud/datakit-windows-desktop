@@ -5,6 +5,8 @@
     <version>$version$</version>
     <authors>GuanceCloud</authors>
     <license type="expression">Apache-2.0</license>
+    <readme>README.md</readme>
+    <releaseNotes>Initial optional local self-traffic diagnostics package. Collection is disabled by default; requires an exactly matching Guance.Windows core package.</releaseNotes>
     <description>Optional local-only self-traffic diagnostics for Guance Windows SDK. Requires the matching core bridge version.</description>
     <dependencies>
       <group targetFramework="net6.0">
@@ -16,6 +18,7 @@
     </dependencies>
   </metadata>
   <files>
+    <file src="README.md" target="" />
     <file src="bin/$configuration$/net6.0/Guance.Windows.Diagnostics.dll" target="lib/net6.0/" />
     <file src="bin/$configuration$/net6.0/Guance.Windows.Diagnostics.xml" target="lib/net6.0/" />
     <file src="bin/$configuration$/net8.0/Guance.Windows.Diagnostics.dll" target="lib/net8.0/" />

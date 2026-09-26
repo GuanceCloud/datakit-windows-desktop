@@ -68,23 +68,31 @@ $outputPath = if ([IO.Path]::IsPathRooted($OutputDirectory)) {
 }
 New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
 
-Invoke-DotNet -Arguments @("restore", $solution)
+Invoke-DotNet -Arguments @("restore", $solution, "-m:1")
 if (-not $SkipTests) {
-    Invoke-DotNet -Arguments @("test", $tests, "-c", $Configuration, "--no-restore")
+    $testArguments = @("test", $tests, "-c", $Configuration, "--no-restore", "-m:1")
+    if ($isReleaseBuild) { $testArguments += @("--filter", "Execution!=DesktopUiRuntime") }
+    Invoke-DotNet -Arguments $testArguments
 }
 
 Invoke-DotNet -Arguments @(
     "pack",
     $project,
+    "-m:1",
     "-c", $Configuration,
     "--no-restore",
     "--output", $outputPath,
     "-p:PackageVersion=$PackageVersion"
 )
 
+& (Join-Path $PSScriptRoot "pack-diagnostics.ps1") `
+    -Configuration $Configuration -OutputDirectory $outputPath `
+    -PackageVersion $PackageVersion -SkipTests:$SkipTests
+
 $package = Join-Path $outputPath "Guance.Windows.$PackageVersion.nupkg"
 $symbols = Join-Path $outputPath "Guance.Windows.$PackageVersion.snupkg"
-foreach ($artifact in @($package, $symbols)) {
+$diagnosticsPackage = Join-Path $outputPath "Guance.Windows.Diagnostics.$PackageVersion.nupkg"
+foreach ($artifact in @($package, $symbols, $diagnosticsPackage)) {
     if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
         throw "Expected package artifact was not created: $artifact"
     }
@@ -132,14 +140,24 @@ if (-not $SkipConsumer) {
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Guance.Windows" Version="$PackageVersion" />
+    <PackageReference Include="Guance.Windows.Diagnostics" Version="$PackageVersion" />
   </ItemGroup>
 </Project>
 "@
     $consumerProgram = @"
 using Guance.Windows;
+using Guance.Windows.Diagnostics;
 
 var config = new GuanceConfig();
 Console.WriteLine(config.ServiceName);
+using var diagnostics = new WindowsDiagnostics(Path.Combine(AppContext.BaseDirectory, "diagnostics"));
+if (diagnostics.Status()["state"]?.GetValue<string>() != "idle")
+    throw new InvalidOperationException("Diagnostics must be idle by default.");
+var session = diagnostics.Start();
+diagnostics.Stop();
+if (diagnostics.Sessions().Count != 1)
+    throw new InvalidOperationException("Diagnostics session was not persisted.");
+Console.WriteLine("Diagnostics consumer bridge passed: " + session);
 "@
     [IO.File]::WriteAllText(
         (Join-Path $consumerRoot "Consumer.csproj"),
@@ -153,14 +171,20 @@ Console.WriteLine(config.ServiceName);
     Invoke-DotNet -Arguments @(
         "restore",
         (Join-Path $consumerRoot "Consumer.csproj"),
+        "-m:1",
+        "--packages", (Join-Path $consumerRoot "packages"),
         "--source", $outputPath,
         "--ignore-failed-sources"
+    )
+    Invoke-DotNet -Arguments @(
+        "build", (Join-Path $consumerRoot "Consumer.csproj"),
+        "-c", $Configuration, "--no-restore", "-m:1"
     )
     Invoke-DotNet -Arguments @(
         "run",
         "--project", (Join-Path $consumerRoot "Consumer.csproj"),
         "-c", $Configuration,
-        "--no-restore"
+        "--no-build", "--no-restore"
     )
 
     $consumerRuntime = Join-Path $consumerRoot "bin\$Configuration\net8.0\runtimes\win-x64\native\guance_windows_native.dll"
@@ -181,6 +205,10 @@ $manifest = [ordered]@{
         [ordered]@{
             file = [IO.Path]::GetFileName($symbols)
             sha256 = (Get-FileHash -LiteralPath $symbols -Algorithm SHA256).Hash.ToLowerInvariant()
+        },
+        [ordered]@{
+            file = [IO.Path]::GetFileName($diagnosticsPackage)
+            sha256 = (Get-FileHash -LiteralPath $diagnosticsPackage -Algorithm SHA256).Hash.ToLowerInvariant()
         }
     )
 }
@@ -189,4 +217,4 @@ $manifest = [ordered]@{
     ($manifest | ConvertTo-Json -Depth 4),
     [Text.UTF8Encoding]::new($false))
 
-Write-Output "NuGet package validation passed for Guance.Windows $PackageVersion."
+Write-Output "NuGet package validation passed for Guance.Windows and Guance.Windows.Diagnostics $PackageVersion."

@@ -7,7 +7,7 @@
     <Version>0.1.0</Version>
     <Description>Guance Windows observability SDK for RUM, tracing, logging, Session Replay, and native desktop integrations.</Description>
     <PackageProjectUrl>https://github.com/GuanceCloud/datakit-windows-desktop</PackageProjectUrl>
-    <PackageReleaseNotes>0.1.0-alpha.8 adds percentage sampling configuration, automatic application version detection, and sdk_data_id values; improves network state caching and bundled Native persistence; and fixes View lifecycles, automatic Action naming privacy, cache isolation and lease recovery, and bundled Native event consistency.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.1.0-alpha.9 adds optional local self-traffic diagnostics for RUM, Log, and Session Replay through the matching Guance.Windows.Diagnostics package. Collection is disabled by default. Includes bounded diagnostic sessions, summaries, export, and application-stream body byte counts with explicit unavailable values.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>Guance;Observability;RUM;Tracing;Logging;SessionReplay;Dataway;DataKit;Windows;WPF;WinForms;WinUI</PackageTags>

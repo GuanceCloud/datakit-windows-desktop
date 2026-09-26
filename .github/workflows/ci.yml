@@ -81,9 +81,6 @@ jobs:
       - name: Run optional diagnostics tests
         shell: pwsh
         run: dotnet test tests/Guance.Windows.Diagnostics.Tests/Guance.Windows.Diagnostics.Tests.csproj -c Release --no-restore -m:1
-      - name: Validate optional diagnostics package locally
-        shell: pwsh
-        run: ./build/pack-diagnostics.ps1 -PackageVersion 0.1.0 -SkipTests -OutputDirectory dist/diagnostics-smoke
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0-windows10.0.17763.0
       - name: Resolve release version
@@ -153,13 +150,18 @@ jobs:
           }
           $package = Join-Path "dist" "Guance.Windows.$version.nupkg"
           $symbols = Join-Path "dist" "Guance.Windows.$version.snupkg"
+          $diagnostics = Join-Path "dist" "Guance.Windows.Diagnostics.$version.nupkg"
           if (-not (Test-Path -LiteralPath $package)) {
             throw "Expected release package was not found: $package"
           }
           if (-not (Test-Path -LiteralPath $symbols)) {
             throw "Expected symbol package was not found: $symbols"
           }
+          if (-not (Test-Path -LiteralPath $diagnostics)) {
+            throw "Expected diagnostics package was not found: $diagnostics"
+          }
           "path=$((Resolve-Path -LiteralPath $package).Path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "diagnostics=$((Resolve-Path -LiteralPath $diagnostics).Path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       - name: NuGet login
         id: login
         uses: NuGet/login@v1
@@ -172,4 +174,11 @@ jobs:
           "${{ steps.package.outputs.path }}"
           --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --symbol-api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source "https://api.nuget.org/v3/index.json"
+      - name: Publish optional Diagnostics package
+        shell: pwsh
+        run: >
+          dotnet nuget push
+          "${{ steps.package.outputs.diagnostics }}"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source "https://api.nuget.org/v3/index.json"
