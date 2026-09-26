@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "synthetic-x64-token-fault-v1",
+  "calibration": "synthetic-token-redaction-validation",
+  "uiNodeCount": 1,
+  "fieldCount": 4,
+  "fieldValueLength": 32,
+  "phases": [
+    {
+      "name": "fault-generate",
+      "durationSeconds": 8,
+      "intakeStatusCode": 202,
+      "actionsPerSecond": 20,
+      "logsPerSecond": 40,
+      "resourcesPerSecond": 0,
+      "uiMutationsPerSecond": 0,
+      "errorsPerSecond": 1,
+      "longTasksPerSecond": 0
+    },
+    {
+      "name": "fault-observe",
+      "durationSeconds": 8,
+      "intakeStatusCode": 202,
+      "actionsPerSecond": 0,
+      "logsPerSecond": 0,
+      "resourcesPerSecond": 0,
+      "uiMutationsPerSecond": 0,
+      "errorsPerSecond": 0,
+      "longTasksPerSecond": 0
+    }
+  ]
+}
