@@ -284,11 +284,13 @@ TransportResult send_logging_to_dataway(
         package_id);
 }
 
+#if defined(GUANCE_WINDOWS_REPLAY_COMPONENT)
 TransportResult send_session_replay_to_dataway(const Config& config, const std::string& content_type, const std::string& body, uint32_t retry_index) {
     if (body.empty()) {
         return success_result(204);
     }
     return post_body(config, "v1/write/rum/replay", content_type, body, false, GUANCE_DIAGNOSTICS_REPLAY, retry_index);
 }
+#endif
 
 } // namespace guance::rum

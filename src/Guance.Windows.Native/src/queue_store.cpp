@@ -164,15 +164,19 @@ int64_t allocation_unit_for(const std::filesystem::path& path) {
 
 } // namespace
 
-CacheQuota::CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files)
-    : cache_root_(std::move(cache_root)),
+CacheQuota::CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files,
+    CacheQuotaCallbacks callbacks)
+    : callbacks_(callbacks),
+      cache_root_(std::move(cache_root)),
       max_bytes_(max_bytes > 0 ? max_bytes : 128LL * 1024 * 1024),
       max_files_(max_files > 0 ? max_files : 1024) {
     std::error_code ec;
     std::filesystem::create_directories(cache_root_, ec);
     allocation_unit_ = allocation_unit_for(cache_root_);
-    std::lock_guard lock(mutex_);
-    reconcile_locked();
+    if (callbacks_.reserve == nullptr) {
+        std::lock_guard lock(mutex_);
+        reconcile_locked();
+    }
 }
 
 bool CacheQuota::reserve(
@@ -180,6 +184,11 @@ bool CacheQuota::reserve(
     int64_t projected_length,
     QueueStreamKind stream,
     bool discard_new) {
+    if (callbacks_.reserve != nullptr) {
+        const auto path_text = path.string();
+        return callbacks_.reserve(callbacks_.context, path_text.c_str(),
+            projected_length, static_cast<int32_t>(stream), discard_new ? 1 : 0) != 0;
+    }
     std::lock_guard lock(mutex_);
     const auto key = std::filesystem::absolute(path).string();
     const auto existing = allocations_.find(key);
@@ -208,6 +217,12 @@ bool CacheQuota::reserve(
 }
 
 void CacheQuota::move(const std::filesystem::path& source, const std::filesystem::path& destination) {
+    if (callbacks_.move != nullptr) {
+        const auto source_text = source.string();
+        const auto destination_text = destination.string();
+        callbacks_.move(callbacks_.context, source_text.c_str(), destination_text.c_str());
+        return;
+    }
     std::lock_guard lock(mutex_);
     const auto source_key = std::filesystem::absolute(source).string();
     const auto destination_key = std::filesystem::absolute(destination).string();
@@ -227,6 +242,11 @@ void CacheQuota::move(const std::filesystem::path& source, const std::filesystem
 }
 
 void CacheQuota::release(const std::filesystem::path& path) {
+    if (callbacks_.release != nullptr) {
+        const auto path_text = path.string();
+        callbacks_.release(callbacks_.context, path_text.c_str());
+        return;
+    }
     std::lock_guard lock(mutex_);
     const auto key = std::filesystem::absolute(path).string();
     const auto existing = allocations_.find(key);
@@ -237,6 +257,7 @@ void CacheQuota::release(const std::filesystem::path& path) {
 }
 
 void CacheQuota::trim() {
+    if (callbacks_.reserve != nullptr) return;
     std::lock_guard lock(mutex_);
     if (allocated_bytes_ > max_bytes_ || static_cast<int>(allocations_.size()) > max_files_) {
         evict_locked(0, false, QueueStreamKind::rum);

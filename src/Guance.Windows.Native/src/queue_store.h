@@ -16,6 +16,13 @@ namespace guance::rum {
 
 class CacheOwnerLock;
 
+struct CacheQuotaCallbacks {
+    void* context = nullptr;
+    int (*reserve)(void*, const char*, int64_t, int32_t, int) = nullptr;
+    void (*move)(void*, const char*, const char*) = nullptr;
+    void (*release)(void*, const char*) = nullptr;
+};
+
 enum class QueueStreamKind : int32_t {
     rum = 1,
     log = 2,
@@ -44,7 +51,8 @@ struct EnqueueOutcome {
 
 class CacheQuota {
 public:
-    CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files);
+    CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files,
+        CacheQuotaCallbacks callbacks = {});
 
     bool reserve(
         const std::filesystem::path& path,
@@ -59,6 +67,7 @@ public:
     int64_t allocation_for_length(int64_t length) const;
 
 private:
+    CacheQuotaCallbacks callbacks_;
     int64_t estimate_allocation(int64_t length) const;
     void reconcile_locked();
     void evict_locked(int64_t required_bytes, bool requires_file, QueueStreamKind requesting_stream);

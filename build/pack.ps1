@@ -88,11 +88,15 @@ Invoke-DotNet -Arguments @(
 & (Join-Path $PSScriptRoot "pack-diagnostics.ps1") `
     -Configuration $Configuration -OutputDirectory $outputPath `
     -PackageVersion $PackageVersion -SkipTests:$SkipTests
+& (Join-Path $PSScriptRoot "pack-session-replay.ps1") `
+    -Configuration $Configuration -OutputDirectory $outputPath `
+    -PackageVersion $PackageVersion
 
 $package = Join-Path $outputPath "Guance.Windows.$PackageVersion.nupkg"
 $symbols = Join-Path $outputPath "Guance.Windows.$PackageVersion.snupkg"
 $diagnosticsPackage = Join-Path $outputPath "Guance.Windows.Diagnostics.$PackageVersion.nupkg"
-foreach ($artifact in @($package, $symbols, $diagnosticsPackage)) {
+$replayPackage = Join-Path $outputPath "Guance.Windows.SessionReplay.$PackageVersion.nupkg"
+foreach ($artifact in @($package, $symbols, $diagnosticsPackage, $replayPackage)) {
     if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
         throw "Expected package artifact was not created: $artifact"
     }
@@ -121,6 +125,9 @@ try {
     }
     if ($entries | Where-Object { $_ -cmatch "Guance\.Rum|guance_rum_native" }) {
         throw "NuGet package contains a legacy package or native runtime name."
+    }
+    if ($entries | Where-Object { $_ -cmatch "Guance\.Windows\.SessionReplay\.dll|guance_windows_replay\.dll" }) {
+        throw "Core NuGet package must not contain the optional Session Replay implementation."
     }
 } finally {
     $archive.Dispose()
@@ -191,6 +198,8 @@ Console.WriteLine("Diagnostics consumer bridge passed: " + session);
     if (-not (Test-Path -LiteralPath $consumerRuntime -PathType Leaf)) {
         throw "NuGet consumer output is missing the win-x64 native runtime."
     }
+    & (Join-Path $PSScriptRoot "test-session-replay-package.ps1") `
+        -Configuration $Configuration -PackageDirectory $outputPath -PackageVersion $PackageVersion
 }
 
 $manifest = [ordered]@{
@@ -209,6 +218,10 @@ $manifest = [ordered]@{
         [ordered]@{
             file = [IO.Path]::GetFileName($diagnosticsPackage)
             sha256 = (Get-FileHash -LiteralPath $diagnosticsPackage -Algorithm SHA256).Hash.ToLowerInvariant()
+        },
+        [ordered]@{
+            file = [IO.Path]::GetFileName($replayPackage)
+            sha256 = (Get-FileHash -LiteralPath $replayPackage -Algorithm SHA256).Hash.ToLowerInvariant()
         }
     )
 }
@@ -217,4 +230,4 @@ $manifest = [ordered]@{
     ($manifest | ConvertTo-Json -Depth 4),
     [Text.UTF8Encoding]::new($false))
 
-Write-Output "NuGet package validation passed for Guance.Windows and Guance.Windows.Diagnostics $PackageVersion."
+Write-Output "NuGet package validation passed for Guance.Windows, Diagnostics, and SessionReplay $PackageVersion."

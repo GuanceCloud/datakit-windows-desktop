@@ -10,6 +10,9 @@
     "diagnostics": {
       "description": "Optional local-only SDK self-traffic diagnostics collector with a matching core bridge"
     },
+    "replay": {
+      "description": "Optional same-version Session Replay DLL loaded by the core only when enabled"
+    },
     "electron-bridge": {
       "description": "Deprecated: legacy Electron Full Mode EXE; new consumers should use the npm Windows runtime package"
     }

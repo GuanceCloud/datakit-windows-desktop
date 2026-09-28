@@ -88,6 +88,7 @@ struct ServerConfiguration {
 };
 
 bool copy_configuration(
+    guance_sdk_handle sdk,
     const guance_electron_bridge_server_options* options,
     ServerConfiguration& output) {
     if (options == nullptr ||
@@ -110,7 +111,9 @@ bool copy_configuration(
     output.pipe_name = options->pipe_name;
     output.max_message_bytes = options->max_message_bytes;
     output.logging_enabled = options->logging_enabled != 0;
-    output.session_replay_enabled = options->session_replay_enabled != 0;
+    output.session_replay_enabled =
+        options->session_replay_enabled != 0 &&
+        guance_rum_is_session_replay_available(sdk) != 0;
     output.replay_privacy_level = options->replay_privacy_level;
     output.trace_enabled = options->trace_enabled != 0;
     output.trace_sample_rate = options->trace_sample_rate;
@@ -372,7 +375,7 @@ guance_electron_bridge_server_handle guance_electron_bridge_server_start(
 
     try {
         ServerConfiguration configuration;
-        if (!copy_configuration(options, configuration)) return nullptr;
+        if (!copy_configuration(sdk, options, configuration)) return nullptr;
 
         static_cast<guance::rum::RumCore*>(sdk)->disable_automatic_app_launch();
 

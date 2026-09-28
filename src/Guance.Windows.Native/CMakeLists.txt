@@ -25,6 +25,8 @@ include(GNUInstallDirs)
 option(BUILD_SHARED_LIBS "Build the native SDK as a shared library" ON)
 option(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS
     "Build the optional local-only SDK diagnostics collector" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_REPLAY
+    "Build the optional native Session Replay component" OFF)
 option(
     GUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE
     "Build the optional Electron native bridge executable"
@@ -64,6 +66,7 @@ add_library(guance_windows_native
     src/native_crash_reporter.cpp
     src/native_monitoring.cpp
     src/queue_store.cpp
+    src/replay_bridge.cpp
     src/resource_collection.cpp
     src/trace_context.cpp
     src/rum_core.cpp
@@ -118,6 +121,41 @@ function(guance_enable_assertions target_name)
 endfunction()
 
 set(GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_native)
+if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_REPLAY)
+    add_library(guance_windows_replay SHARED
+        src/replay_module.cpp
+        src/queue_store.cpp
+        src/transport.cpp
+        src/deflate.cpp
+        src/line_protocol.cpp
+        src/resource_collection.cpp
+        src/self_traffic.cpp)
+    add_library(Guance::Replay ALIAS guance_windows_replay)
+    set_target_properties(guance_windows_replay PROPERTIES
+        EXPORT_NAME Replay OUTPUT_NAME guance_windows_replay
+        VERSION "${PROJECT_VERSION}" SOVERSION "${PROJECT_VERSION_MAJOR}")
+    target_compile_features(guance_windows_replay PUBLIC cxx_std_17)
+    target_include_directories(guance_windows_replay PRIVATE
+        include src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    target_compile_definitions(guance_windows_replay PRIVATE
+        GUANCE_WINDOWS_REPLAY_COMPONENT=1
+        GUANCE_WINDOWS_NATIVE_BUILDING_DLL=1
+        GUANCE_WINDOWS_NATIVE_WINDOWS=1
+        WINVER=0x0601 _WIN32_WINNT=0x0601)
+    target_link_libraries(guance_windows_replay PRIVATE
+        bcrypt winhttp version ole32 oleaut32 uiautomationcore)
+    list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_replay)
+    if(BUILD_TESTING)
+        add_executable(native_replay_optional_smoke tests/native_replay_optional_smoke.cpp)
+        target_include_directories(native_replay_optional_smoke PRIVATE include)
+        target_compile_features(native_replay_optional_smoke PRIVATE cxx_std_17)
+        target_link_libraries(native_replay_optional_smoke PRIVATE guance_windows_native)
+        guance_enable_assertions(native_replay_optional_smoke)
+        add_test(NAME native_replay_optional_smoke COMMAND native_replay_optional_smoke)
+        set_tests_properties(native_replay_optional_smoke PROPERTIES TIMEOUT 30)
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_replay_optional_smoke)
+    endif()
+endif()
 if(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS)
     add_library(guance_windows_diagnostics src/diagnostics_collector.cpp)
     add_library(Guance::Diagnostics ALIAS guance_windows_diagnostics)
@@ -156,7 +194,8 @@ if(GUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS)
             target_link_libraries(native_diagnostics_transport_smoke PRIVATE ws2_32 winhttp bcrypt)
             target_include_directories(native_diagnostics_transport_smoke PRIVATE include src)
             target_compile_definitions(native_diagnostics_transport_smoke PRIVATE
-                GUANCE_WINDOWS_NATIVE_STATIC=1 GUANCE_DIAGNOSTICS_STATIC=1 GUANCE_WINDOWS_NATIVE_WINDOWS=1)
+                GUANCE_WINDOWS_NATIVE_STATIC=1 GUANCE_DIAGNOSTICS_STATIC=1
+                GUANCE_WINDOWS_REPLAY_COMPONENT=1 GUANCE_WINDOWS_NATIVE_WINDOWS=1)
             target_compile_features(native_diagnostics_transport_smoke PRIVATE cxx_std_17)
             guance_enable_assertions(native_diagnostics_transport_smoke)
             add_test(NAME native_diagnostics_transport_smoke COMMAND native_diagnostics_transport_smoke)
@@ -495,6 +534,13 @@ if(TARGET guance_windows_diagnostics)
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
+if(TARGET guance_windows_replay)
+    install(TARGETS guance_windows_replay
+        EXPORT GuanceWindowsNativeTargets
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 endif()
 if(TARGET guance_windows_electron_bridge)
     install(TARGETS guance_windows_electron_bridge

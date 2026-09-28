@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Guance.Windows.SessionReplay</id>
+    <version>$version$</version>
+    <authors>GuanceCloud</authors>
+    <license type="expression">Apache-2.0</license>
+    <readme>README.md</readme>
+    <description>Optional Session Replay recorder. Requires the exactly matching Guance.Windows core package.</description>
+    <dependencies>
+      <group targetFramework="net6.0"><dependency id="Guance.Windows" version="[$version$]" /></group>
+      <group targetFramework="net8.0"><dependency id="Guance.Windows" version="[$version$]" /></group>
+      <group targetFramework="net6.0-windows10.0.17763"><dependency id="Guance.Windows" version="[$version$]" /></group>
+      <group targetFramework="net8.0-windows10.0.17763"><dependency id="Guance.Windows" version="[$version$]" /></group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="README.md" target="" />
+    <file src="bin/$configuration$/net6.0/Guance.Windows.SessionReplay.dll" target="lib/net6.0/" />
+    <file src="bin/$configuration$/net8.0/Guance.Windows.SessionReplay.dll" target="lib/net8.0/" />
+    <file src="bin/$configuration$/net6.0-windows10.0.17763.0/Guance.Windows.SessionReplay.dll" target="lib/net6.0-windows10.0.17763/" />
+    <file src="bin/$configuration$/net8.0-windows10.0.17763.0/Guance.Windows.SessionReplay.dll" target="lib/net8.0-windows10.0.17763/" />
+  </files>
+</package>

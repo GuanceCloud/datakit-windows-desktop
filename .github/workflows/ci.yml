@@ -23,7 +23,7 @@ jobs:
       - name: Build native ${{ matrix.arch }}
         shell: pwsh
         run: |
-          $args = @("-ExecutionPolicy", "Bypass", "-File", "build\native-windows-cmake.ps1", "-TargetArch", "${{ matrix.arch }}", "-BuildDiagnostics")
+          $args = @("-ExecutionPolicy", "Bypass", "-File", "build\native-windows-cmake.ps1", "-TargetArch", "${{ matrix.arch }}", "-BuildDiagnostics", "-BuildReplay", "-BuildJobs", "1")
           if ("${{ github.ref_type }}" -eq "tag") {
             $sdkVersion = & .\build\resolve-release-tag.ps1 `
               -Tag "${{ github.ref_name }}" `
@@ -40,6 +40,7 @@ jobs:
           name: native-win-${{ matrix.arch }}
           path: |
             src/Guance.Windows.Native/bin/win-${{ matrix.arch }}/guance_windows_native.dll
+            src/Guance.Windows.Native/bin/win-${{ matrix.arch }}/guance_windows_replay.dll
             src/Guance.Windows.Native/bin/win-${{ matrix.arch }}/guance_windows_electron_bridge.exe
 
   managed:
@@ -83,6 +84,8 @@ jobs:
         run: dotnet test tests/Guance.Windows.Diagnostics.Tests/Guance.Windows.Diagnostics.Tests.csproj -c Release --no-restore -m:1
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0
       - run: dotnet build src/Guance.Windows/Guance.Windows.csproj -c Release -f net6.0-windows10.0.17763.0
+      - run: dotnet build src/Guance.Windows.SessionReplay/Guance.Windows.SessionReplay.csproj -c Release -f net6.0
+      - run: dotnet build src/Guance.Windows.SessionReplay/Guance.Windows.SessionReplay.csproj -c Release -f net6.0-windows10.0.17763.0
       - name: Resolve release version
         id: release-version
         shell: pwsh
@@ -151,6 +154,7 @@ jobs:
           $package = Join-Path "dist" "Guance.Windows.$version.nupkg"
           $symbols = Join-Path "dist" "Guance.Windows.$version.snupkg"
           $diagnostics = Join-Path "dist" "Guance.Windows.Diagnostics.$version.nupkg"
+          $replay = Join-Path "dist" "Guance.Windows.SessionReplay.$version.nupkg"
           if (-not (Test-Path -LiteralPath $package)) {
             throw "Expected release package was not found: $package"
           }
@@ -160,8 +164,12 @@ jobs:
           if (-not (Test-Path -LiteralPath $diagnostics)) {
             throw "Expected diagnostics package was not found: $diagnostics"
           }
+          if (-not (Test-Path -LiteralPath $replay)) {
+            throw "Expected Session Replay package was not found: $replay"
+          }
           "path=$((Resolve-Path -LiteralPath $package).Path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "diagnostics=$((Resolve-Path -LiteralPath $diagnostics).Path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "replay=$((Resolve-Path -LiteralPath $replay).Path)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
       - name: NuGet login
         id: login
         uses: NuGet/login@v1
@@ -180,5 +188,12 @@ jobs:
         run: >
           dotnet nuget push
           "${{ steps.package.outputs.diagnostics }}"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source "https://api.nuget.org/v3/index.json"
+      - name: Publish optional Session Replay package
+        shell: pwsh
+        run: >
+          dotnet nuget push
+          "${{ steps.package.outputs.replay }}"
           --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source "https://api.nuget.org/v3/index.json"

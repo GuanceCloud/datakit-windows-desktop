@@ -6,7 +6,9 @@ param(
 
     [string]$ValidationBaseDirectory = ".build\vcpkg-verify",
 
-    [switch]$ElectronBridge
+    [switch]$ElectronBridge,
+
+    [switch]$Replay
 )
 
 $ErrorActionPreference = "Stop"
@@ -51,23 +53,22 @@ $builtinBaseline = ""
 if (Test-Path -LiteralPath (Join-Path $vcpkgRoot ".git")) {
     $builtinBaseline = (& git -C $vcpkgRoot rev-parse HEAD 2>&1 | Out-String).Trim()
 } else {
-    $remoteHead = (& git ls-remote https://github.com/microsoft/vcpkg HEAD 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -eq 0 -and $remoteHead -cmatch "^([0-9a-f]{40})\s+HEAD$") {
-        $builtinBaseline = $Matches[1]
-    }
+    $configuration = Get-Content -LiteralPath (Join-Path $repositoryRoot 'tests/ElectronVcpkgConsumer/MixedMode/vcpkg-configuration.json') -Raw | ConvertFrom-Json
+    $builtinBaseline = [string]$configuration.'default-registry'.baseline
 }
 if ($builtinBaseline -cnotmatch "^[0-9a-f]{40}$") {
     throw "A valid microsoft/vcpkg builtin registry baseline could not be resolved."
 }
 
-$electronFeature = if ($ElectronBridge) { "electron-bridge" } else { "" }
-$verificationDependency = if (-not [string]::IsNullOrEmpty($electronFeature)) {
+$features = @()
+if ($ElectronBridge) { $features += 'electron-bridge' }
+if ($Replay) { $features += 'replay' }
+$featureNames = ($features | ForEach-Object { '"' + $_ + '"' }) -join ', '
+$verificationDependency = if ($features.Count -gt 0) {
 @"
     {
       "name": "guance-windows-native",
-      "features": [
-        "$electronFeature"
-      ]
+      "features": [$featureNames]
     }
 "@
 } else {
@@ -132,6 +133,10 @@ $prefix = Join-Path $installRoot "x64-windows"
 $bridgeDirectory = Join-Path $prefix "tools\guance-windows-native"
 $bridge = Join-Path $bridgeDirectory "guance_windows_electron_bridge.exe"
 $bridgeRuntime = Join-Path $bridgeDirectory "guance_windows_native.dll"
+$replayDll = Join-Path $prefix 'bin/guance_windows_replay.dll'
+if ((Test-Path -LiteralPath $replayDll -PathType Leaf) -ne [bool]$Replay) {
+    throw 'The vcpkg replay feature did not match the installed Replay DLL.'
+}
 $adapterDirectory = Join-Path $bridgeDirectory "electron"
 if (Test-Path -LiteralPath $adapterDirectory) {
     throw "The vcpkg package unexpectedly installed the Electron JavaScript adapter."
@@ -153,10 +158,10 @@ if ($ElectronBridge) {
         throw "The electron-bridge feature must install exactly one production EXE."
     }
 } elseif ($installedExecutables.Count -ne 0) {
-    $unexpectedPackage = if ([string]::IsNullOrEmpty($electronFeature)) {
+    $unexpectedPackage = if (-not $ElectronBridge) {
         "native-only"
     } else {
-        $electronFeature
+        'electron-bridge'
     }
     throw "The $unexpectedPackage package unexpectedly installed an EXE."
 }
@@ -173,22 +178,26 @@ $consumerSource = Join-Path $repositoryRoot "src\Guance.Windows.Native\tests\pac
     "-DCMAKE_PREFIX_PATH=$prefix"
 if ($LASTEXITCODE -ne 0) { throw "vcpkg consumer configure failed." }
 
-& $cmake --build $consumerBuild --config Release --parallel
+& $cmake --build $consumerBuild --config Release --parallel 1
 if ($LASTEXITCODE -ne 0) { throw "vcpkg consumer build failed." }
 
 $consumer = Join-Path $consumerBuild "Release\guance_windows_native_package_consumer.exe"
 $savedPath = $env:PATH
 try {
     $env:PATH = "$(Join-Path $prefix 'bin');$savedPath"
+    $env:EXPECT_REPLAY = if ($Replay) { '1' } else { '0' }
+    $env:GUANCE_TEST_CACHE_PATH = Join-Path $validationRoot 'cache'
     & $consumer
     if ($LASTEXITCODE -ne 0) { throw "vcpkg consumer returned exit code $LASTEXITCODE." }
 } finally {
     $env:PATH = $savedPath
+    Remove-Item Env:EXPECT_REPLAY -ErrorAction SilentlyContinue
+    Remove-Item Env:GUANCE_TEST_CACHE_PATH -ErrorAction SilentlyContinue
 }
 
-$featureDescription = if ([string]::IsNullOrEmpty($electronFeature)) {
+$featureDescription = if ($features.Count -eq 0) {
     ""
 } else {
-    " with $electronFeature"
+    " with $($features -join ', ')"
 }
 Write-Output "vcpkg overlay$featureDescription and dynamic consumer validation passed."

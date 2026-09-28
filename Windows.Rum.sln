@@ -22,6 +22,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{45D9C300
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Guance.Windows.Diagnostics.Tests", "tests\Guance.Windows.Diagnostics.Tests\Guance.Windows.Diagnostics.Tests.csproj", "{0714A647-87CB-4DAF-B31E-BAACEBC8605A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Guance.Windows.SessionReplay", "src\Guance.Windows.SessionReplay\Guance.Windows.SessionReplay.csproj", "{F523FD12-041D-4978-9F8A-F275AF0B0D92}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -94,6 +96,14 @@ Global
 		{0714A647-87CB-4DAF-B31E-BAACEBC8605A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{0714A647-87CB-4DAF-B31E-BAACEBC8605A}.Release|x64.ActiveCfg = Release|Any CPU
 		{0714A647-87CB-4DAF-B31E-BAACEBC8605A}.Release|x64.Build.0 = Release|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Debug|x64.Build.0 = Debug|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Release|x64.ActiveCfg = Release|Any CPU
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -104,5 +114,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{40DAE9B0-F049-475E-A775-41682BDC4A54} = {3FCC1EEA-6393-4976-A9BD-1EF0B0C45D41}
 		{0714A647-87CB-4DAF-B31E-BAACEBC8605A} = {45D9C300-88A5-403D-A859-C476CCD0359E}
+		{F523FD12-041D-4978-9F8A-F275AF0B0D92} = {3FCC1EEA-6393-4976-A9BD-1EF0B0C45D41}
 	EndGlobalSection
 EndGlobal

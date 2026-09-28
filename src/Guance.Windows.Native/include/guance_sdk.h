@@ -692,6 +692,8 @@ GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_add_error(guance_sdk_handle handle,
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_add_long_task(guance_sdk_handle handle, int64_t duration_ns, const char* stack);
 /** Starts Session Replay recording when Replay is enabled and the session is sampled. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_start_session_replay(guance_sdk_handle handle);
+/** Returns 1 only when this SDK instance loaded a compatible local Replay DLL. */
+GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_is_session_replay_available(guance_sdk_handle handle);
 /** Stops Session Replay recording and flushes the active segment. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_stop_session_replay(guance_sdk_handle handle);
 /** Registers a top-level HWND as a native Session Replay capture target. */

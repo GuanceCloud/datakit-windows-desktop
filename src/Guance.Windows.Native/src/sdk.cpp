@@ -677,6 +677,10 @@ void guance_rum_start_session_replay(guance_sdk_handle handle) {
     }
 }
 
+int guance_rum_is_session_replay_available(guance_sdk_handle handle) {
+    return handle != nullptr && static_cast<RumCore*>(handle)->session_replay_available() ? 1 : 0;
+}
+
 void guance_rum_stop_session_replay(guance_sdk_handle handle) {
     if (handle != nullptr) {
         static_cast<RumCore*>(handle)->stop_session_replay();

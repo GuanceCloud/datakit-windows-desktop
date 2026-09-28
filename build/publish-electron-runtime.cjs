@@ -8,9 +8,10 @@ async function publishElectronRuntime({ github, owner, repo, tag, expectedCommit
   fetchImpl = globalThis.fetch, log = console.log }) {
   const match = /^vcpkg_((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:alpha|beta)\.[1-9]\d*)?)$/.exec(tag);
   if (!match || !/^[a-f0-9]{40}$/.test(expectedCommit)) throw new Error("Invalid SDK release tag or commit");
-  const archives = ["x64", "x86", "arm64"].map((arch) => `guance-electron-runtime-${match[1]}-win32-${arch}.tar.gz`);
+  const archives = ["x64", "x86", "arm64"].flatMap((arch) =>
+    ["runtime", "replay"].map((kind) => `guance-electron-${kind}-${match[1]}-win32-${arch}.tar.gz`));
   const names = archives.flatMap((name) => [name, name + ".sha256"]);
-  if (fs.readdirSync(directory).sort().join() !== [...names].sort().join()) throw new Error("Expected all three runtime archives and checksums (x64, x86, arm64)");
+  if (fs.readdirSync(directory).sort().join() !== [...names].sort().join()) throw new Error("Expected all three base and Replay archives with checksums (x64, x86, arm64)");
   const local = names.map((filename) => {
     const file = path.join(directory, filename);
     const stat = fs.lstatSync(file);

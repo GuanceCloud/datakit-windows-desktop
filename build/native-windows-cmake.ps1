@@ -12,6 +12,8 @@ param(
 
     [switch]$BuildDiagnostics,
 
+    [switch]$BuildReplay,
+
     [ValidateRange(1, 64)]
     [int]$BuildJobs = 2
 )
@@ -35,6 +37,7 @@ $generatorArch = switch ($TargetArch) {
 }
 $buildTests = if ($SkipTests -or $TargetArch -cne "x64") { "OFF" } else { "ON" }
 $diagnosticsBuildOption = if ($BuildDiagnostics) { "ON" } else { "OFF" }
+$replayBuildOption = if ($BuildReplay) { "ON" } else { "OFF" }
 
 if (-not [string]::IsNullOrWhiteSpace($SdkVersion) -and
     $SdkVersion -cnotmatch "^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta)\.(?:[1-9][0-9]*))?$") {
@@ -49,6 +52,7 @@ $configureArguments = @(
     "-DBUILD_SHARED_LIBS=ON",
     "-DBUILD_TESTING=$buildTests",
     "-DGUANCE_WINDOWS_NATIVE_BUILD_DIAGNOSTICS=$diagnosticsBuildOption",
+    "-DGUANCE_WINDOWS_NATIVE_BUILD_REPLAY=$replayBuildOption",
     "-DGUANCE_WINDOWS_NATIVE_BUILD_ELECTRON_BRIDGE=ON",
     "-DGUANCE_WINDOWS_NATIVE_STAGE_RUNTIME=ON",
     "-DGUANCE_WINDOWS_NATIVE_RUNTIME_ARCH=$TargetArch"
@@ -62,6 +66,20 @@ if (-not [string]::IsNullOrWhiteSpace($SdkVersion)) {
 & $cmake @configureArguments
 if ($LASTEXITCODE -ne 0) {
     throw "CMake configure failed for $TargetArch."
+}
+
+# All configurations stage into the same runtime directory. Force the selected
+# configuration to relink its generated binaries, so a prior Debug build cannot
+# be exported as Release (or vice versa) by an incremental build.
+$stagedRuntime = Join-Path $sourceDirectory "bin\win-$TargetArch"
+$stagedNames = @('guance_windows_native.dll', 'guance_windows_electron_bridge.exe')
+if ($BuildReplay) { $stagedNames += 'guance_windows_replay.dll' }
+if ($BuildDiagnostics) { $stagedNames += 'guance_windows_diagnostics.dll' }
+foreach ($stagedName in $stagedNames) {
+    $stagedFile = Join-Path $stagedRuntime $stagedName
+    if (Test-Path -LiteralPath $stagedFile -PathType Leaf) {
+        Remove-Item -LiteralPath $stagedFile -Force
+    }
 }
 
 & $cmake --build $buildDirectory --config $Configuration --parallel $BuildJobs
@@ -88,6 +106,12 @@ if ($BuildDiagnostics) {
     $diagnostics = Join-Path $sourceDirectory "bin\win-$TargetArch\guance_windows_diagnostics.dll"
     if (-not (Test-Path -LiteralPath $diagnostics -PathType Leaf)) {
         throw "Expected optional diagnostics runtime was not staged: $diagnostics"
+    }
+}
+if ($BuildReplay) {
+    $replay = Join-Path $sourceDirectory "bin\win-$TargetArch\guance_windows_replay.dll"
+    if (-not (Test-Path -LiteralPath $replay -PathType Leaf)) {
+        throw "Expected optional Replay runtime was not staged: $replay"
     }
 }
 

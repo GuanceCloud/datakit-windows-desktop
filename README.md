@@ -23,6 +23,19 @@ Guance Windows SDK provides real user monitoring, logging, HTTP trace correlatio
 
 Application architecture, native import library, and DLL architecture must match. Session Replay is disabled by default and remains experimental.
 
+### Optional Session Replay installation
+
+Keep the existing `GuanceConfig.SessionReplay` settings and recording calls. To enable recording, install the matching optional component as well as the base SDK:
+
+| Integration | Replay component |
+| --- | --- |
+| .NET | Add `Guance.Windows.SessionReplay` at the same version as `Guance.Windows`. |
+| Native C/C++ | Install `guance-windows-native[replay]` and deploy `guance_windows_replay.dll` beside `guance_windows_native.dll`. |
+| Electron Full Mode | Run `npx guance-electron-native --sdk-version <sdk-tag> --target win32-x64 --with-replay` during development or packaging, then stage the runtime with `stageWindowsRuntime()`. |
+| Electron Mixed Mode | Install the Native `replay` feature in the host and deploy its DLL beside the host SDK. |
+
+The base SDK continues to work if Replay is configured but its component is absent; the existing diagnostics channel reports the missing component. The optional component must match the base SDK version and architecture. Installing it does not enable Replay unless the application enables Replay in its existing configuration. Electron can also use `--replay-archive <path>` with a matching `.sha256` sidecar for an offline installation.
+
 ## Installation
 
 Choose the package for the application technology stack. Pin a version validated by your application and follow the [Windows SDK Quick Start](https://docs.guance.com/en/real-user-monitoring/windows/quick-start/) for registry and initialization steps.

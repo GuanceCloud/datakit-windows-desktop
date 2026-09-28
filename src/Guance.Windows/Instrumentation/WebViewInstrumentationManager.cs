@@ -241,7 +241,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
             {
                 var script = WebViewBridgeScript.Create(
                     token,
-                    client.Config.SessionReplay.Enabled,
+                    client.IsSessionReplayAvailable,
                     GetSessionReplayPrivacyLevel(client.Config.SessionReplay));
                 var addScript = core.GetType().GetRuntimeMethod(
                     "AddScriptToExecuteOnDocumentCreatedAsync",
