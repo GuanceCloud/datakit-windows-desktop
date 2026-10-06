@@ -83,7 +83,7 @@ jobs:
         env:
           SDK_VERSION: ${{ steps.version.outputs.version }}
         run: ./build/native-windows-cmake.ps1 -TargetArch $env:TARGET_ARCH -Configuration Release -SdkVersion $env:SDK_VERSION
-      - name: Pack Electron runtime
+      - name: Pack Electron runtime and Replay supplement
         shell: pwsh
         env:
           SDK_TAG: ${{ steps.version.outputs.tag }}
@@ -91,9 +91,13 @@ jobs:
         run: |
           if ($env:SDK_TAG) {
             & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -TargetArch $env:TARGET_ARCH -ReplaySupplement -OutputDirectory artifacts/electron-replay
           } else {
             & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -TargetArch $env:TARGET_ARCH -ReplaySupplement -OutputDirectory artifacts/electron-replay
           }
+          Get-ChildItem -LiteralPath artifacts/electron-replay -Filter '*.tar.gz*' -File |
+            Copy-Item -Destination artifacts/electron-runtime
       - uses: actions/upload-artifact@v4
         with:
           name: electron-runtime-win32-${{ matrix.arch }}

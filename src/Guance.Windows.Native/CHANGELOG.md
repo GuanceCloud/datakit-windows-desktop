@@ -9,9 +9,18 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ### Added
 
+- Optional same-version `guance_windows_replay.dll`, selected through the vcpkg `replay` feature. The core loads it from its own directory only when Replay is enabled and validates its module ABI and SDK version.
+- `guance_rum_is_session_replay_available()` to inspect optional component availability without changing existing configuration structures or Replay control APIs.
+- Separate Windows x64, x86, and ARM64 Electron Replay supplement archives and checksums alongside the base runtime archives.
 - Optional local self-traffic diagnostics DLL and versioned C API, exposed through the vcpkg `diagnostics` feature and the `Guance::Diagnostics` CMake target. The feature and collection are disabled by default.
 - RUM, Log, and Session Replay upload attempt records with submitted body bytes, HTTP status, transport errors, duration, and retry information. Submitted bytes describe the encoded buffer passed to WinHTTP; actual transmitted and received body bytes remain unavailable.
 - Diagnostic session management, summaries, paged records, export, bounded storage, retention, and interrupted-session recovery. Records exclude event payloads and credentials and are never uploaded by the collector.
+
+### Changed
+
+- The default Native package no longer includes the Replay implementation. Existing Replay applications must select `replay` and deploy its DLL beside the core DLL; `diagnostics` and `replay` can be selected together on the same port version.
+- Missing, incompatible, or unloadable Replay components disable Replay with a diagnostic while RUM, Log, and Trace remain available. Electron Bridge capability negotiation now requires the actual Replay component.
+- Electron Full Mode installs Replay explicitly at build time through adapter `--with-replay` or `--replay-archive`; Mixed Mode uses the host's vcpkg `replay` feature.
 
 ## [0.1.0-alpha.9]
 

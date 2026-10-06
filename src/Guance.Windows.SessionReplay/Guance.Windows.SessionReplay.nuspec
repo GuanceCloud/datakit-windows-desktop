@@ -7,6 +7,7 @@
     <license type="expression">Apache-2.0</license>
     <readme>README.md</readme>
     <description>Optional Session Replay recorder. Requires the exactly matching Guance.Windows core package.</description>
+    <releaseNotes>Initial optional Session Replay package for Guance.Windows 0.1.0-alpha.9. Existing configuration, recording, and privacy APIs remain in the core SDK. Install the exact same package version and explicitly enable Replay; installation alone does not start recording.</releaseNotes>
     <dependencies>
       <group targetFramework="net6.0"><dependency id="Guance.Windows" version="[$version$]" /></group>
       <group targetFramework="net8.0"><dependency id="Guance.Windows" version="[$version$]" /></group>

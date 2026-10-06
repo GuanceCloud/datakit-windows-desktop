@@ -8,13 +8,16 @@ All notable changes to the managed `Guance.Windows` NuGet package are recorded h
 
 ### Added
 
+- Optional `Guance.Windows.SessionReplay` package with an exact-version dependency on the core SDK. Existing Replay configuration, recording, and privacy APIs remain in `Guance.Windows`.
 - Optional `Guance.Windows.Diagnostics` package for local RUM, Log, and Session Replay upload diagnostics, with an exact-version dependency on the core SDK. Collection is disabled by default and starts only when explicitly requested.
 - Diagnostic session start/stop, summaries, paged records, export, retention, bounded storage, and interrupted-session recovery. Diagnostics do not upload their own records or contain event payloads or credentials.
 - Per-attempt application-stream request/response body byte counts, HTTP status, transport errors, duration, and retry information. Unavailable byte counts remain distinct from zero; these measurements exclude HTTP headers, TLS overhead, and packet retransmissions.
 
 ### Changed
 
-- NuGet release packaging now validates and includes the matching optional Diagnostics package and a consumer that exercises its core bridge.
+- Session Replay recording, encoding, persistence, and upload implementation now resides in the optional Replay package. Applications using Replay must add that package when upgrading; ordinary RUM, Log, and Trace do not require it.
+- When Replay is enabled but its component is missing, incompatible, or fails to load, the SDK reports a component diagnostic and continues other telemetry. WebView2 announces Replay only when the component is available.
+- NuGet release packaging now validates and publishes the core, Diagnostics, and Session Replay packages at the same version, with real package consumers covering Replay availability and missing-component behavior.
 
 ## [0.1.0-alpha.8]
 

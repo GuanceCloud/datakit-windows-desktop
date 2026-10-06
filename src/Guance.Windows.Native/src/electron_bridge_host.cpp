@@ -929,7 +929,7 @@ int main() {
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 
     try {
-        const auto host = load_configuration();
+        auto host = load_configuration();
         if ((host.dataway_url.empty() && host.datakit_url.empty()) || host.app_id.empty()) {
             std::cerr
                 << "[Guance.RUM.NativeBridge] missing ingestion URL or RUM application id"
@@ -971,6 +971,8 @@ int main() {
             std::cerr << "[Guance.RUM.NativeBridge] C++ Core initialization failed" << std::endl;
             return 3;
         }
+        host.session_replay_enabled = host.session_replay_enabled &&
+            guance_rum_is_session_replay_available(handle) != 0;
 
         guance_log_config_v2 logging{};
         guance_log_config_v2_init(&logging);
