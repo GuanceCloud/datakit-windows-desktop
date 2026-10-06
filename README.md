@@ -36,10 +36,6 @@ Keep the existing `GuanceConfig.SessionReplay` settings and recording calls. To 
 
 The base SDK continues to work if Replay is configured but its component is absent; the existing diagnostics channel reports the missing component. The optional component must match the base SDK version and architecture. Installing it does not enable Replay unless the application enables Replay in its existing configuration. Electron can also use `--replay-archive <path>` with a matching `.sha256` sidecar for an offline installation.
 
-### Optional local upload diagnostics
-
-Install `Guance.Windows.Diagnostics` at the exact core version for .NET, or select the `diagnostics` vcpkg feature for Native applications. The `diagnostics` and `replay` features can be installed together as `guance-windows-native[diagnostics,replay]`. Diagnostics collection starts only when explicitly requested; it records local upload attempt metadata, excludes event payloads and credentials, and never uploads its own records. See the [.NET package guide](src/Guance.Windows.Diagnostics/README.md) for collection and export APIs.
-
 ## Installation
 
 Choose the package for the application technology stack. Pin a version validated by your application and follow the [Windows SDK Quick Start](https://docs.guance.com/en/real-user-monitoring/windows/quick-start/) for registry and initialization steps.

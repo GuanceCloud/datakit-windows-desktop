@@ -7,7 +7,7 @@
     <Version>0.1.0</Version>
     <Description>Guance Windows observability SDK for RUM, tracing, logging, Session Replay, and native desktop integrations.</Description>
     <PackageProjectUrl>https://github.com/GuanceCloud/datakit-windows-desktop</PackageProjectUrl>
-    <PackageReleaseNotes>0.1.0-alpha.9 moves Session Replay implementation into the matching optional Guance.Windows.SessionReplay package while preserving existing configuration, recording, and privacy APIs. Replay users must add this package when upgrading; unavailable components emit a diagnostic without stopping other telemetry. Also adds optional local self-traffic diagnostics through Guance.Windows.Diagnostics. Both optional packages require the exact core version and remain disabled until explicitly enabled.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.1.0-alpha.9 moves Session Replay implementation into the matching optional Guance.Windows.SessionReplay package while preserving existing configuration, recording, and privacy APIs. Replay users must add this package when upgrading; unavailable components emit a diagnostic without stopping other telemetry. The Session Replay package requires the exact core version and remains disabled until explicitly enabled.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>Guance;Observability;RUM;Tracing;Logging;SessionReplay;Dataway;DataKit;Windows;WPF;WinForms;WinUI</PackageTags>
