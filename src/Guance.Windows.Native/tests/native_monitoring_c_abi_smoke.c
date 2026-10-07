@@ -43,12 +43,15 @@ int main(void) {
     sdk_v2.session_replay_on_error_sampling_rate = 100.0f;
     guance_sdk_handle sdk_v2_handle = guance_sdk_init_v2(&sdk_v2);
     assert(sdk_v2_handle != NULL);
+    const int replay_available = guance_rum_is_session_replay_available(sdk_v2_handle);
+    assert(!GUANCE_WINDOWS_NATIVE_TEST_REPLAY || replay_available == 1);
     guance_sdk_diagnostics sdk_v2_diagnostics = {0};
     assert(guance_sdk_get_diagnostics(sdk_v2_handle, &sdk_v2_diagnostics) == 1);
     assert(sdk_v2_diagnostics.session_sampled == 0);
     assert(sdk_v2_diagnostics.session_error_sampled == 1);
     assert(sdk_v2_diagnostics.session_replay_sampled == 0);
-    assert(sdk_v2_diagnostics.session_replay_error_sampled == 1);
+    assert(sdk_v2_diagnostics.session_replay_error_sampled ==
+           replay_available);
 
     guance_trace_config_v2 live_trace_v2;
     guance_trace_config_v2_init(&live_trace_v2);

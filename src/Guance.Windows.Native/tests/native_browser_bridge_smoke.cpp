@@ -60,6 +60,10 @@ int main() {
 
     guance_sdk_handle handle = guance_sdk_init(&config);
     require(handle != nullptr, "native core failed to initialize");
+    const int replay_available = guance_rum_is_session_replay_available(handle);
+    require(
+        !GUANCE_WINDOWS_NATIVE_TEST_REPLAY || replay_available == 1,
+        "the configured Replay component was unavailable");
     guance_data_modifier_config modifiers{};
     guance_data_modifier_config_init(&modifiers);
     modifiers.data_modifier = modify_browser_data;
@@ -127,8 +131,8 @@ int main() {
             browser_full_snapshot.data(),
             browser_full_snapshot.size(),
             1722300000123,
-            1) == 1,
-        "valid Browser Session Replay record was rejected");
+            1) == replay_available,
+        "Browser Session Replay capture did not match component availability");
     require(
         guance_rum_capture_browser_replay_record(
             handle,
@@ -173,8 +177,8 @@ int main() {
         diagnostics.rum_events_enqueued == measurements.size() + 2,
         "Browser RUM and launch actions were not all enqueued");
     require(
-        diagnostics.session_replay_sampled == 1,
-        "Browser Session Replay did not use native replay sampling");
+        diagnostics.session_replay_sampled == replay_available,
+        "Browser Session Replay sampling did not match component availability");
 
     // The bounded stream policy intentionally does not make each active write
     // immediately readable by another file handle. Shutdown seals it durably.

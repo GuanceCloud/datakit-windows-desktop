@@ -82,7 +82,7 @@ jobs:
         shell: pwsh
         env:
           SDK_VERSION: ${{ steps.version.outputs.version }}
-        run: ./build/native-windows-cmake.ps1 -TargetArch $env:TARGET_ARCH -Configuration Release -SdkVersion $env:SDK_VERSION
+        run: ./build/native-windows-cmake.ps1 -TargetArch $env:TARGET_ARCH -Configuration Release -SdkVersion $env:SDK_VERSION -BuildReplay
       - name: Pack Electron runtime and Replay supplement
         shell: pwsh
         env:
