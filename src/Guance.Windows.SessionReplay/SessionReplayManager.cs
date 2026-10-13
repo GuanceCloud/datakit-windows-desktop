@@ -26,6 +26,13 @@ internal sealed class SessionReplayManager : IAsyncDisposable
     private SessionReplayContext? pendingContext;
     private string? sampledSessionId;
     private int pendingEstimatedBytes;
+    private int pendingFlushes;
+    private int pendingContinuations;
+
+    internal (int Records, int Writes) GetPendingState()
+    {
+        lock (gate) return (pending.Count + errorBuffer.Count, pendingFlushes + pendingContinuations);
+    }
 
     public SessionReplayManager(GuanceConfig config, ISessionReplayQueue queue, SessionReplayPrivacyOverrides privacyOverrides)
     {
@@ -228,6 +235,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
                 return;
             }
 
+            pendingFlushes++;
             records = pending.ToList();
             context = pendingContext;
             hasFullSnapshot = pendingHasFullSnapshot;
@@ -246,6 +254,8 @@ internal sealed class SessionReplayManager : IAsyncDisposable
             pendingEstimatedBytes = 0;
         }
 
+        try
+        {
         var builder = new SessionReplaySegmentBuilder(
             context,
             records.Select(item => item.Record).ToArray(),
@@ -256,6 +266,11 @@ internal sealed class SessionReplayManager : IAsyncDisposable
             end);
         var (contentType, body) = builder.Build();
         await queue.EnqueueAsync(contentType, body, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (gate) pendingFlushes--;
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -287,6 +302,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
                 if (pending.Count > 0 && pendingContext is not null && !SameReplayContext(pendingContext, context))
                 {
                     shouldFlushFirst = true;
+                    pendingContinuations++;
                 }
                 else
                 {
@@ -321,7 +337,11 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         if (shouldFlushFirst)
         {
             _ = FlushPendingRecordsAsync(CancellationToken.None)
-                .ContinueWith(_ => AddRecords(context, records),
+                .ContinueWith(_ =>
+                {
+                    try { AddRecords(context, records); }
+                    finally { lock (gate) pendingContinuations--; }
+                },
                     CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);

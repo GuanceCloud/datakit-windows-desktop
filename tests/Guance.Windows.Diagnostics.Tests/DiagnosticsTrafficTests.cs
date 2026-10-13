@@ -7,6 +7,26 @@ namespace Guance.Windows.Diagnostics.Tests;
 
 public sealed class DiagnosticsTrafficTests
 {
+    [Theory]
+    [InlineData("success", 200, 7)]
+    [InlineData("http_error", 500, 0)]
+    public void SuccessfulEventCountsExcludeFailedAttempts(string outcome, int status, int successful)
+    {
+        using var files = new DiagnosticFiles();
+        using var diagnostics = new WindowsDiagnostics(files.Root);
+        var id = diagnostics.Start();
+        var attempt = Assert.IsType<SdkTrafficAttempt>(SdkTrafficBridge.BeginAttempt("log", 7));
+        CountBody(attempt.RequestBody, 30);
+        attempt.Complete(outcome, status, status == 500);
+        var summary = diagnostics.Stop();
+        if (successful == 0) Assert.Null(summary["counters"]!["log.upload_end.successful_events"]);
+        else Assert.Equal(successful, Counter(summary, "log.upload_end.successful_events"));
+        Assert.Equal(1, Counter(summary, "log.upload_end.event_count.samples"));
+        Assert.Equal("sdk_batch_attempt_v1", summary["event_count_contract"]!.GetValue<string>());
+        var end = Assert.Single(diagnostics.Records(id), row => row["event_type"]!.GetValue<string>() == "upload_end");
+        Assert.Equal(7, end["event_count"]!.GetValue<int>());
+    }
+
     [Fact]
     public async Task DuplicateConcurrentCompletionIsAggregatedExactlyOnce()
     {

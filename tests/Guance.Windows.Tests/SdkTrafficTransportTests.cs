@@ -20,6 +20,20 @@ public sealed class SdkTrafficTransportTests
 {
     private static readonly QueuedRumEvent[] RumItems = { new(1, "view a=1i 1\n", DateTimeOffset.UtcNow) };
 
+    [Theory]
+    [InlineData(202, "success")]
+    [InlineData(500, "http_error")]
+    public async Task BatchCountIsRecordedOnTheActualAttempt(int status, string outcome)
+    {
+        using var observer = new RecordingObserver();
+        using var transport = new DatawayTransport(Config(new DelegateHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage((HttpStatusCode)status)))));
+        await transport.SendAsync(new[] { RumItems[0], RumItems[0], RumItems[0] }, CancellationToken.None);
+        var attempt = Assert.Single(observer.Results);
+        Assert.Equal(3, attempt.EventCount);
+        Assert.Equal(outcome, attempt.Outcome);
+    }
+
     [Fact]
     public async Task DisabledAndThrowingObservers_PreserveOriginalContentAndSuccess()
     {

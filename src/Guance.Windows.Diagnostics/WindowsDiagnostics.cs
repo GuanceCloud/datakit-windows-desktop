@@ -380,6 +380,11 @@ public sealed class WindowsDiagnostics : IDisposable
                 Add(prefix + "observations", 1);
                 Add(prefix + (outcome == "success" ? "success" : "failure"), 1);
                 Add(prefix + "outcome." + outcome, 1);
+                if (result.EventCount is > 0)
+                {
+                    Add(prefix + "event_count.samples", 1);
+                    if (outcome == "success") Add(prefix + "successful_events", result.EventCount.Value);
+                }
                 if (result.Retryable) Add(prefix + "retryable", 1);
                 if (result.RetryOrdinal > 0) Add(prefix + "retried", 1);
                 if (result.RequestBodyBytes is not null && !result.RequestBodyComplete)
@@ -394,6 +399,8 @@ public sealed class WindowsDiagnostics : IDisposable
                     ["event_type"] = "upload_end", ["channel"] = attempt.Channel, ["attempt_id"] = attempt.Id,
                     ["started_phase"] = PhaseName(attempt.Phase), ["outcome"] = outcome,
                     ["http_status"] = result.HttpStatusCode, ["retryable"] = result.Retryable,
+                    ["event_count"] = result.EventCount,
+                    ["event_count_source"] = result.EventCount is > 0 ? "sdk_transport_batch" : "unavailable",
                     ["retry_ordinal"] = result.RetryOrdinal,
                     ["retry_ordinal_availability"] = result.RetryOrdinal is null ? "unavailable" : "sdk_stream_retry",
                     ["duration_ms"] = result.DurationNanoseconds / 1000000.0,
@@ -452,6 +459,7 @@ public sealed class WindowsDiagnostics : IDisposable
                     ["phase"] = PhaseName(phase), ["phases"] = phases, ["phase_attribution"] = "attempt_completion",
                     ["omitted_records"] = omitted, ["records"] = records, ["pending_records"] = queue.Count,
                     ["detail_bytes"] = detailBytes, ["in_flight_uploads"] = inFlight,
+                    ["event_count_contract"] = "sdk_batch_attempt_v1",
                     ["incomplete"] = incomplete || (state != "active" && inFlight != 0),
                     ["io_failures"] = ioFailures, ["last_error"] = lastError,
                     ["http_scope"] = "application_body_stream; excludes_headers_tls_tcp; not_server_receipt",

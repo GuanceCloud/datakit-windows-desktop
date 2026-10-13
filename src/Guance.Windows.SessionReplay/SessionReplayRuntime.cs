@@ -17,7 +17,7 @@ public sealed class SessionReplayRuntimeFactory : ISessionReplayRuntimeFactory
             transport ?? new SessionReplayTransport(config));
 }
 
-internal sealed class SessionReplayRuntime : ISessionReplayRuntime
+internal sealed class SessionReplayRuntime : ISessionReplayRuntime, ISessionReplayQueueDiagnostics
 {
     private readonly GuanceConfig config;
     private readonly SessionReplayPrivacyOverrides privacy = new();
@@ -35,6 +35,7 @@ internal sealed class SessionReplayRuntime : ISessionReplayRuntime
     public bool IsRecordingEnabled => manager.IsRecordingEnabled;
     public ISessionReplayQueue Queue { get; }
     public ISessionReplayTransport Transport { get; }
+    public (int Records, int Writes) GetPendingState() => manager.GetPendingState();
     public bool HasReplay(string sessionId) => manager.HasReplay(sessionId);
     public void Start() => manager.Start();
     public void Stop() => manager.Stop();

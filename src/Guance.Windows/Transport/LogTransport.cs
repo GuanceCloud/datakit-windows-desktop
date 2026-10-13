@@ -23,7 +23,7 @@ internal sealed class LogTransport : ILogTransport
 
         var packageId = packageIdGenerator.Create(events.Count);
         var body = string.Concat(events.Select(item => SdkDataId.AddPackageId(item.Line, packageId)));
-        var result = await transport.SendAsync(body, packageId, cancellationToken).ConfigureAwait(false);
+        var result = await transport.SendAsync(body, packageId, cancellationToken, events.Count).ConfigureAwait(false);
         if (result.StatusCode == 200)
         {
             packageIdGenerator.Advance();

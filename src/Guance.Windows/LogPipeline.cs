@@ -227,6 +227,11 @@ internal sealed class LogPipeline : IAsyncDisposable
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
 
+    internal int PendingQueueWriteCount
+    {
+        get { lock (queueWriteGate) return pendingQueueWrites.Count; }
+    }
+
     private async Task WaitForPendingQueueWritesAsync(CancellationToken cancellationToken)
     {
         while (true)

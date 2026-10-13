@@ -247,10 +247,21 @@ public sealed class GuanceClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// Returns the current shared RUM, log, and Session Replay disk-cache usage.
-    /// Allocation-aware bytes are reported so the value tracks actual filesystem
-    /// consumption more closely than logical payload length.
+    /// Returns pending SDK persistence work and Replay records without modifying the queues.
+    /// Older Replay components without the optional diagnostics extension return null counts.
     /// </summary>
+    public UploadQueueDiagnosticsSnapshot GetUploadQueueDiagnosticsSnapshot()
+    {
+        int rumWrites;
+        lock (rumQueueWriteGate) rumWrites = pendingRumQueueWrites.Count;
+        var replay = sessionReplay as ISessionReplayQueueDiagnostics;
+        var pending = replay?.GetPendingState();
+        return new UploadQueueDiagnosticsSnapshot(rumWrites, logPipeline.PendingQueueWriteCount,
+            sessionReplay.IsAvailable ? pending?.Records : 0,
+            sessionReplay.IsAvailable ? pending?.Writes : 0, sessionReplay.IsRecordingEnabled);
+    }
+
+    /// <summary>Returns allocation-aware shared SDK disk-cache usage.</summary>
     public CacheDiagnosticsSnapshot GetCacheDiagnosticsSnapshot()
     {
         var usage = queue.GetUsageSnapshot();

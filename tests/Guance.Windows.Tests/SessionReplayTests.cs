@@ -14,6 +14,26 @@ namespace Guance.Windows.Tests;
 public sealed class SessionReplayTests
 {
     [Fact]
+    public async Task ReplayFlushRemainsPendingUntilPersistenceCompletes()
+    {
+        var append = new TaskCompletionSource<BatchAppendResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var queue = new MemoryReplayQueue { PendingAppend = append };
+        await using var manager = new SessionReplayManager(new GuanceConfig
+        {
+            DatakitUrl = "http://127.0.0.1:9529", RumAppId = "app",
+            SessionReplay = new RumSessionReplayConfig { Enabled = true }
+        }, queue, new SessionReplayPrivacyOverrides());
+        var context = new SessionReplayContext("app", "session", "view", "svc", "prod", "1.0.0", "sdk", "0.1.0");
+        manager.CaptureIncrementalEvent(context, "input", "Input", 0, 0, "value");
+        var flushing = manager.FlushPendingRecordsAsync(CancellationToken.None);
+        Assert.False(flushing.IsCompleted);
+        Assert.Equal((0, 1), manager.GetPendingState());
+        append.SetResult(BatchAppendResult.Ready);
+        await flushing;
+        Assert.Equal((0, 0), manager.GetPendingState());
+    }
+
+    [Fact]
     public void SessionReplayConfig_DefaultsToReleaseSafePrivacy()
     {
         var config = new RumSessionReplayConfig();
@@ -853,11 +873,12 @@ public sealed class SessionReplayTests
         private long nextId;
 
         public List<QueuedSessionReplaySegment> Items { get; } = new();
+        public TaskCompletionSource<BatchAppendResult>? PendingAppend { get; init; }
 
         public Task<BatchAppendResult> EnqueueAsync(string contentType, byte[] body, CancellationToken cancellationToken)
         {
             Items.Add(new QueuedSessionReplaySegment(++nextId, contentType, body, DateTimeOffset.UtcNow, body.Length));
-            return Task.FromResult(BatchAppendResult.Ready);
+            return PendingAppend?.Task ?? Task.FromResult(BatchAppendResult.Ready);
         }
 
         public Task<QueueBatch<QueuedSessionReplaySegment>?> AcquireAsync(CancellationToken cancellationToken) =>

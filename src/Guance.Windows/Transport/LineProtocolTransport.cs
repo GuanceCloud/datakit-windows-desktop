@@ -26,7 +26,7 @@ internal sealed class LineProtocolTransport : IDisposable
     public async Task<SendResult> SendAsync(
         string body,
         string packageId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int? eventCount = null)
     {
         if (body.Length == 0)
         {
@@ -47,7 +47,7 @@ internal sealed class LineProtocolTransport : IDisposable
             request.Content = await CreateContentAsync(body, cancellationToken).ConfigureAwait(false);
 
             using var response = await SdkTrafficBridge.SendAsync(client, request,
-                intakePath == RumConstants.LogWritePath ? "log" : "rum", cancellationToken).ConfigureAwait(false);
+                intakePath == RumConstants.LogWritePath ? "log" : "rum", cancellationToken, eventCount).ConfigureAwait(false);
             var statusCode = (int)response.StatusCode;
             if (statusCode >= 200 && statusCode < 300)
             {

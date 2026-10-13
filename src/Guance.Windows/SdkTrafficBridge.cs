@@ -31,6 +31,7 @@ internal sealed record SdkTrafficAttemptResult(
 {
     // Counts completed application stream writes, not server receipts or wire
     // bytes. Custom HTTP handlers may decode responses before this boundary.
+    public int? EventCount { get; init; }
     public string RequestByteSource => "application_stream";
     public string ResponseByteSource => "application_stream";
 }
@@ -52,14 +53,14 @@ internal static class SdkTrafficBridge
     public static IDisposable? BeginRetryScope(RetryBackoff backoff) =>
         Volatile.Read(ref observer) is null ? null : new RetryScope(backoff.RetryOrdinal);
 
-    public static SdkTrafficAttempt? BeginAttempt(string channel)
+    public static SdkTrafficAttempt? BeginAttempt(string channel, int? eventCount = null)
     {
         var captured = Volatile.Read(ref observer);
         if (captured is null) return null;
         try
         {
             var sink = captured.BeginAttempt(channel);
-            return sink is null ? null : new SdkTrafficAttempt(channel, sink, retryOrdinal.Value);
+            return sink is null ? null : new SdkTrafficAttempt(channel, sink, retryOrdinal.Value, eventCount);
         }
         catch
         {
@@ -71,9 +72,9 @@ internal static class SdkTrafficBridge
         HttpClient client,
         HttpRequestMessage request,
         string channel,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int? eventCount = null)
     {
-        var attempt = BeginAttempt(channel);
+        var attempt = BeginAttempt(channel, eventCount);
         return attempt is null
             ? client.SendAsync(request, cancellationToken)
             : SendObservedAsync(client, request, attempt, cancellationToken);
@@ -127,16 +128,18 @@ internal sealed class SdkTrafficAttempt
     private readonly string channel;
     private readonly ISdkTrafficAttemptObserver observer;
     private readonly int? retryOrdinal;
+    private readonly int? eventCount;
     private readonly DateTimeOffset startedAtUtc = DateTimeOffset.UtcNow;
     private readonly long startTimestamp = Clock.Timestamp();
     private int completed;
     private int httpStatusCode;
 
-    public SdkTrafficAttempt(string channel, ISdkTrafficAttemptObserver observer, int? retryOrdinal = null)
+    public SdkTrafficAttempt(string channel, ISdkTrafficAttemptObserver observer, int? retryOrdinal = null, int? eventCount = null)
     {
         this.channel = channel;
         this.observer = observer;
         this.retryOrdinal = retryOrdinal;
+        this.eventCount = eventCount;
     }
 
     public SdkTrafficBodyCounter RequestBody { get; } = new();
@@ -154,7 +157,7 @@ internal sealed class SdkTrafficAttempt
                 Clock.ElapsedNanoseconds(startTimestamp, Clock.Timestamp()), outcome,
                 observedStatus == 0 ? null : observedStatus, retryable,
                 RequestBody.Bytes, RequestBody.IsComplete, RequestBody.SerializationCount,
-                ResponseBody.Bytes, ResponseBody.IsComplete, retryOrdinal));
+                ResponseBody.Bytes, ResponseBody.IsComplete, retryOrdinal) { EventCount = eventCount });
         }
         catch
         {

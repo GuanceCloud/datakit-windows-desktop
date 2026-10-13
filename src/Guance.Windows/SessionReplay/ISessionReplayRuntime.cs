@@ -30,6 +30,12 @@ internal interface ISessionReplayRuntime : IAsyncDisposable
     string? TryGetDebugPayload(string contentType, byte[] body);
 }
 
+// Optional extension keeps the existing runtime factory contract compatible.
+internal interface ISessionReplayQueueDiagnostics
+{
+    (int Records, int Writes) GetPendingState();
+}
+
 internal interface ISessionReplayRuntimeFactory
 {
     int ContractVersion { get; }

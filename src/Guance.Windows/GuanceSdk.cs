@@ -86,6 +86,8 @@ public static class GuanceSdk
     public static void AddLogs(IEnumerable<LogEntry> logs) => Client.AddLogs(logs);
     /// <summary>Returns current RUM, Replay, queue, and upload diagnostics.</summary>
     public static RumDiagnosticsSnapshot GetDiagnosticsSnapshot() => Client.GetDiagnosticsSnapshot();
+    /// <summary>Returns pending SDK persistence work and Replay records.</summary>
+    public static UploadQueueDiagnosticsSnapshot GetUploadQueueDiagnosticsSnapshot() => Client.GetUploadQueueDiagnosticsSnapshot();
     /// <summary>Returns current shared disk-cache usage.</summary>
     public static CacheDiagnosticsSnapshot GetCacheDiagnosticsSnapshot() => Client.GetCacheDiagnosticsSnapshot();
     /// <summary>Returns current log queue and upload diagnostics.</summary>
