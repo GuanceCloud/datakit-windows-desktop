@@ -170,8 +170,11 @@ int main() {
         queued.find("version=1.2.3") != std::string::npos,
         "native-owned SDK handle did not apply its trusted application context");
     require(queued.find("renderer-session") == std::string::npos &&
-        queued.find("renderer-sdk") == std::string::npos,
+        queued.find("sdk_name=renderer-sdk") == std::string::npos &&
+        queued.find("sdk_version=renderer-sdk") == std::string::npos,
         "native-owned SDK handle retained renderer-owned identity");
+    require(queued.find("sdk_pkg_info={\"web\":\"renderer-sdk\"}") != std::string::npos,
+        "native-owned SDK handle lost the Browser SDK package version");
     require(std::regex_search(
         queued,
         std::regex(
