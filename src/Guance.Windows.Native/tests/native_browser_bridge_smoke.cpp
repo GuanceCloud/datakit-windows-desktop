@@ -1,5 +1,6 @@
 #include "guance_sdk.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -21,6 +22,7 @@ std::filesystem::path unique_queue_path() {
 
 void require(bool condition, const char* message) {
     if (!condition) {
+        std::cerr << message << '\n';
         throw std::runtime_error(message);
     }
 }
@@ -123,20 +125,43 @@ int main() {
 
     const std::string browser_full_snapshot =
         "{\"type\":2,\"timestamp\":1722300000123,\"data\":{\"node\":{\"id\":1}}}";
+    // Legacy Session arguments are ignored; Electron passes nullptr because
+    // Native Core owns the Session shared by RUM and Replay.
+    for (const char* session_id : std::array<const char*, 3>{
+             nullptr, "", "browser-native-session"}) {
+        require(
+            guance_rum_capture_browser_replay_record(
+                handle,
+                session_id,
+                "browser-view-id",
+                browser_full_snapshot.data(),
+                browser_full_snapshot.size(),
+                1722300000123,
+                1) == replay_available,
+            "Browser Session Replay capture depended on the legacy Session argument");
+    }
+
+    // Exercise the actual Electron wire protocol with a full snapshot followed
+    // by an incremental record, both forwarded with a null Session argument.
+    const std::array<std::string, 2> browser_replay_commands{
+        "@guance-replay\tview_id=browser-view-id\ttimestamp_ms=1722300000123"
+        "\tfull_snapshot=1\trecord="
+        "eyJ0eXBlIjoyLCJ0aW1lc3RhbXAiOjE3MjIzMDAwMDAxMjMsImRhdGEiOnsibm9kZSI6eyJpZCI6Mn19fQ==",
+        "@guance-replay\tview_id=browser-view-id\ttimestamp_ms=1722300000124"
+        "\tfull_snapshot=0\trecord="
+        "eyJ0eXBlIjozLCJ0aW1lc3RhbXAiOjE3MjIzMDAwMDAxMjQsImRhdGEiOnsic291cmNlIjo1LCJ0ZXh0Ijoi"
+        "ZWxlY3Ryb24tcmVwbGF5LXJlZ3Jlc3Npb24ifX0=",
+    };
+    for (const auto& command : browser_replay_commands) {
+        require(
+            guance_sdk_write_electron_bridge_line(
+                handle, command.data(), command.size()) == replay_available,
+            "Electron Replay command did not match component availability");
+    }
     require(
         guance_rum_capture_browser_replay_record(
             handle,
-            "browser-native-session",
-            "browser-view-id",
-            browser_full_snapshot.data(),
-            browser_full_snapshot.size(),
-            1722300000123,
-            1) == replay_available,
-        "Browser Session Replay capture did not match component availability");
-    require(
-        guance_rum_capture_browser_replay_record(
-            handle,
-            "browser-native-session",
+            nullptr,
             "",
             browser_full_snapshot.data(),
             browser_full_snapshot.size(),
@@ -270,6 +295,29 @@ int main() {
         require(
             session_ids.size() == 1,
             "browser and native events did not share one Native Core Session");
+        if (replay_available) {
+            require(
+                queued_lines.find(browser_full_snapshot) != std::string::npos &&
+                    queued_lines.find("\"node\":{\"id\":2}") != std::string::npos &&
+                    queued_lines.find("electron-replay-regression") != std::string::npos,
+                "Browser API and Electron bridge Replay records were not persisted");
+            std::smatch replay_session;
+            require(
+                std::regex_search(queued_lines, replay_session,
+                    std::regex("\"session\":\\{\"id\":\"([^\"]+)\"\\}")),
+                "Browser Replay segment Session was missing");
+            // Replay JSON uses dashed UUIDs; RUM and multipart use compact IDs.
+            auto replay_session_id = replay_session[1].str();
+            replay_session_id.erase(
+                std::remove(replay_session_id.begin(), replay_session_id.end(), '-'),
+                replay_session_id.end());
+            require(
+                queued_lines.find("name=\"session_id\"\r\n\r\n" +
+                    *session_ids.begin() + "\r\n") != std::string::npos &&
+                    replay_session_id == *session_ids.begin() &&
+                    queued_lines.find("browser-native-session") == std::string::npos,
+                "Browser Replay did not retain Native Core Session ownership");
+        }
         require(
             queued_lines.find("token\\=%3Credacted%3E") != std::string::npos &&
                 queued_lines.find("token\\=secret") == std::string::npos,

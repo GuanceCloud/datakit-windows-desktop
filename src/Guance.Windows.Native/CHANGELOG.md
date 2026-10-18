@@ -5,6 +5,16 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [Unreleased]
 
+## [0.1.0-alpha.11]
+
+### Fixed
+
+- Fixed a regression introduced in `0.1.0-alpha.10` that rejected Browser Session Replay full snapshots and incremental records forwarded by the Electron Bridge, preventing Replay segments from being uploaded. The legacy `session_id` argument remains optional and ignored; Native Core retains ownership of the Session identity.
+
+### Upgrade notes
+
+- Electron Full Mode applications must upgrade the base Windows Native runtime and optional Replay supplement together to the same version and architecture. Mixed Mode applications must upgrade the host's `guance-windows-native[replay]` dependency. This fix does not require changes to the npm adapter JavaScript or managed NuGet Replay implementation.
+
 ## [0.1.0-alpha.10]
 
 ### Added

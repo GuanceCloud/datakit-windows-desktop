@@ -242,7 +242,9 @@ public:
         add_record(record.str(), false, now, "resize:" + std::string{nonnull(target)});
     }
     bool capture_browser(const char* session, const char* view, const char* json, std::size_t length, int64_t timestamp, bool full) {
-        if (!session || !view || !json || timestamp <= 0 || length < 2 || length > kMaxBrowserRecordBytes) return false;
+        // The legacy Session argument is optional; Native Core owns session_id_.
+        (void)session;
+        if (!view || !json || timestamp <= 0 || length < 2 || length > kMaxBrowserRecordBytes) return false;
         const std::string view_id(view);
         if (view_id.empty() || view_id.size() > 128 ||
             std::any_of(view_id.begin(), view_id.end(), [](unsigned char c) { return std::iscntrl(c) != 0; }) ||

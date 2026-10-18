@@ -705,8 +705,8 @@ GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_capture_replay_input(guance_sdk_han
 /** Records one native resize for an already registered Replay window. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_capture_replay_resize(guance_sdk_handle handle, uintptr_t hwnd, const char* target, double width, double height);
 /** Experimental bridge entry point for rrweb-compatible records collected by
- * Browser RUM inside Electron/WebView renderers. session_id is retained for ABI
- * compatibility but ignored; Native Core always owns the authoritative Session.
+ * Browser RUM inside Electron/WebView renderers. session_id may be null and is
+ * retained for ABI compatibility but ignored; Native Core owns the Session.
  * The record and view identity are copied before this function returns. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_capture_browser_replay_record(
     guance_sdk_handle handle,
