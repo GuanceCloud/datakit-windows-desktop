@@ -108,6 +108,18 @@ guance_log_configure_v2(sdk, &logging);
 
 Electron Full Mode accepts the percentage settings `sessionSamplingRate`, `logSamplingRate`, `traceSamplingRate`, and `sessionReplaySamplingRate`. The npm adapter's corresponding `*SampleRate` settings remain supported with their previous fractional units. Legacy sample-app environment and JSON aliases keep their historical percentage-and-clamping behavior during migration.
 
+## SDK package information
+
+Browser and Electron telemetry can include the `sdk_pkg_info` tag as a JSON string:
+
+| Event source | Example tag value |
+| --- | --- |
+| .NET WebView2 Browser SDK | `{"web":"3.3.5"}` |
+| Electron host after the adapter connects | `{"electron":"0.1.0-alpha.5"}` |
+| Electron Browser SDK, Full or Mixed Mode | `{"electron":"0.1.0-alpha.5","web":"3.3.5"}` |
+
+`electron` is the installed `@cloudcare/electron-native-adapter` package version. `web` comes from the current Browser event's SDK version; it is omitted when unavailable. The event's `sdk_name` and `sdk_version` continue to identify the Windows host SDK. Plain .NET and Native events omit `sdk_pkg_info` when no Electron or Browser version applies. This tag does not include `agent`, `native`, or `replay` entries and does not change Session Replay uploads.
+
 ## Official documentation
 
 - [Quick Start](https://docs.guance.com/en/real-user-monitoring/windows/quick-start/): choose a package and complete the first verified upload.

@@ -514,7 +514,7 @@ GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_write_line(guance_sdk_handle handle,
 /**
  * Writes one validated Electron Native Bridge message to an existing SDK handle.
  * The message must not contain a trailing newline. Supported inputs are Browser
- * RUM line protocol plus the private launch, error, log, and Replay commands.
+ * RUM line protocol plus the private SDK package, launch, error, log, and Replay commands.
  */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_write_electron_bridge_line(
     guance_sdk_handle handle,

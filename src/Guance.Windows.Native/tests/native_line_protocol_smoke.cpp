@@ -6,6 +6,15 @@
 #include <regex>
 
 int main() {
+    assert(guance::rum::sdk_package_info("", "").empty());
+    assert(guance::rum::sdk_package_info("", " \t\r\n").empty());
+    assert(guance::rum::sdk_package_info("0.1.0-alpha.5", "") ==
+        "{\"electron\":\"0.1.0-alpha.5\"}");
+    assert(guance::rum::sdk_package_info("", "3.3.5") == "{\"web\":\"3.3.5\"}");
+    assert(guance::rum::sdk_package_info("0.1.0-alpha.5", "3.3.5") ==
+        "{\"electron\":\"0.1.0-alpha.5\",\"web\":\"3.3.5\"}");
+    assert(guance::rum::sdk_package_info("", "a\"b\\c\n") ==
+        "{\"web\":\"a\\\"b\\\\c\\u000a\"}");
     const auto monotonic_started = guance::rum::monotonic_time_nanoseconds();
     const auto monotonic_finished = guance::rum::monotonic_time_nanoseconds();
     assert(monotonic_started >= 0);

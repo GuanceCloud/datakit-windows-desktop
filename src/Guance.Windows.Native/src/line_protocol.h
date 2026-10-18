@@ -25,6 +25,7 @@ struct RumEvent {
 std::string format_line_protocol(const RumEvent& event, std::size_t* normalized_line_breaks = nullptr);
 bool parse_line_protocol(std::string_view line, RumEvent& event);
 void assign_sdk_data_id(RumEvent& event);
+std::string sdk_package_info(const std::string& electron_version, const std::string& web_version);
 std::string add_sdk_package_id(std::string line, const std::string& package_id);
 std::string make_sdk_package_id(
     uint64_t sequence,

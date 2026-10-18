@@ -716,6 +716,18 @@ NativeLogDiagnostics RumCore::log_diagnostics() const {
     return snapshot;
 }
 
+void RumCore::set_electron_sdk_version(std::string version) {
+    std::lock_guard lock(mutex_);
+    electron_sdk_version_ = std::move(version);
+}
+
+void RumCore::apply_sdk_package_info_locked(RumEvent& event, const std::string& web_version) const {
+    const auto info = sdk_package_info(electron_sdk_version_, web_version);
+    event.fields.erase("sdk_pkg_info");
+    if (info.empty()) event.tags.erase("sdk_pkg_info");
+    else event.tags["sdk_pkg_info"] = info;
+}
+
 bool RumCore::write_line(const char* line, std::size_t length) {
     const auto measurement = bridge_measurement(line, length);
     if (!measurement) {
@@ -730,6 +742,8 @@ bool RumCore::write_line(const char* line, std::size_t length) {
         return true;
     }
 
+    const auto browser_version = event.tags.find("sdk_version");
+    const auto web_sdk_version = browser_version == event.tags.end() ? std::string{} : browser_version->second;
     event.tags["app_id"] = config_.rum_app_id;
     event.tags["service"] = config_.service_name;
     event.tags["env"] = config_.env;
@@ -749,6 +763,7 @@ bool RumCore::write_line(const char* line, std::size_t length) {
             event.tags[key] = value;
         }
         apply_user_identity_locked(event, true, true);
+        apply_sdk_package_info_locked(event, web_sdk_version);
     }
     apply_modifiers(event);
     const auto modified_line = format_event_line(event);
@@ -1269,7 +1284,8 @@ bool RumCore::add_log(
     const char* content,
     const char* status,
     const guance_log_property* properties,
-    uint32_t property_count) {
+    uint32_t property_count,
+    const std::string& web_sdk_version) {
     if (content == nullptr || status == nullptr ||
         (property_count > 0 && properties == nullptr) ||
         property_count > 1024) {
@@ -1305,6 +1321,7 @@ bool RumCore::add_log(
             event.tags.emplace(key, value);
         }
         apply_user_identity_locked(event, false, log_config_.enable_link_rum_data);
+        apply_sdk_package_info_locked(event, web_sdk_version);
         if (log_config_.enable_link_rum_data) {
             event.tags["session_id"] = session_id_;
             event.tags["session_type"] = "user";
@@ -1322,7 +1339,7 @@ bool RumCore::add_log(
 
     for (uint32_t index = 0; index < property_count; ++index) {
         const auto key = str_or_empty(properties[index].key);
-        if (!key.empty()) {
+        if (!key.empty() && key != "sdk_pkg_info") {
             event.fields[key] = str_or_empty(properties[index].value);
         }
     }
@@ -1630,6 +1647,7 @@ RumEvent RumCore::base_event_locked(const std::string& measurement, int64_t time
         event.tags[key] = value;
     }
     apply_user_identity_locked(event, false, true);
+    apply_sdk_package_info_locked(event);
     return event;
 }
 

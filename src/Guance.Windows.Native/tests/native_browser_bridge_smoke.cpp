@@ -259,7 +259,7 @@ int main() {
             "browser and native RUM events did not receive sdk_data_id tags");
         require(
             queued_lines.find("renderer-session") == std::string::npos &&
-                queued_lines.find("renderer-sdk-version") == std::string::npos &&
+                queued_lines.find("sdk_version=renderer-sdk-version") == std::string::npos &&
                 queued_lines.find("sdk_name=renderer-sdk") == std::string::npos &&
                 queued_lines.find("app_id=renderer-app") == std::string::npos &&
                 queued_lines.find("service=renderer-service") == std::string::npos &&
@@ -273,6 +273,9 @@ int main() {
             queued_lines.find(std::string("sdk_version=") + guance_sdk_get_version()) !=
                 std::string::npos,
             "browser bridge did not use the compiled native SDK version");
+        require(
+            queued_lines.find("sdk_pkg_info={\"web\":\"renderer-sdk-version\"}") != std::string::npos,
+            "browser bridge did not retain the Browser SDK version in sdk_pkg_info");
         require(
             queued_lines.find("userid=renderer-user") != std::string::npos,
             "browser bridge discarded an explicit Browser user identifier");

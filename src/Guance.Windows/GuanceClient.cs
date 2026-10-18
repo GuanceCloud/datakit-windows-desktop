@@ -946,7 +946,19 @@ public sealed class GuanceClient : IAsyncDisposable
             return;
         }
 
+        // Preserve the Browser version before the host SDK identity replaces it.
+        var webSdkVersion = tags.TryGetProperty(RumConstants.SdkVersion, out var browserVersion) &&
+            browserVersion.ValueKind == JsonValueKind.String
+                ? browserVersion.GetString()
+                : null;
         ApplyTrustedEventContext(rumEvent);
+        rumEvent.Tags.Remove(RumConstants.SdkPackageInfo);
+        rumEvent.Fields.Remove(RumConstants.SdkPackageInfo);
+        if (!string.IsNullOrWhiteSpace(webSdkVersion))
+        {
+            rumEvent.WithTag(RumConstants.SdkPackageInfo,
+                JsonSerializer.Serialize(new Dictionary<string, string> { ["web"] = webSdkVersion }));
+        }
         rumEvent
             .WithTag("is_web_view", true)
             .WithTag("webview_url", sourceUrl)

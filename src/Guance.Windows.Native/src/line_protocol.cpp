@@ -382,6 +382,33 @@ bool parse_line_protocol(std::string_view line, RumEvent& event) {
     return true;
 }
 
+std::string sdk_package_info(const std::string& electron_version, const std::string& web_version) {
+    const auto quote = [](const std::string& value) {
+        std::string result = "\"";
+        constexpr char hex[] = "0123456789abcdef";
+        for (unsigned char character : value) {
+            if (character == '"' || character == '\\') {
+                result += '\\';
+                result += static_cast<char>(character);
+            } else if (character < 0x20) {
+                result += "\\u00";
+                result += hex[character >> 4];
+                result += hex[character & 0x0f];
+            } else {
+                result += static_cast<char>(character);
+            }
+        }
+        return result + '"';
+    };
+    std::string result;
+    if (!electron_version.empty()) result = "\"electron\":" + quote(electron_version);
+    if (web_version.find_first_not_of(" \t\r\n") != std::string::npos) {
+        if (!result.empty()) result += ',';
+        result += "\"web\":" + quote(web_version);
+    }
+    return result.empty() ? std::string{} : "{" + result + "}";
+}
+
 void assign_sdk_data_id(RumEvent& event) {
     if (event.measurement == "view") {
         const auto view_id = event.tags.find("view_id");

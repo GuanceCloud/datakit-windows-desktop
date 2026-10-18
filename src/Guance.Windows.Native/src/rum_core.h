@@ -115,6 +115,7 @@ public:
     NativeDiagnostics diagnostics() const;
     NativeLogDiagnostics log_diagnostics() const;
     bool write_line(const char* line, std::size_t length);
+    void set_electron_sdk_version(std::string version);
     void set_user(const char* id, const char* name, const char* email);
     void clear_user();
     void add_global_context(const char* key, const char* value);
@@ -143,7 +144,8 @@ public:
         const char* content,
         const char* status,
         const guance_log_property* properties,
-        uint32_t property_count);
+        uint32_t property_count,
+        const std::string& web_sdk_version = {});
     std::optional<TraceContext> create_trace_context(
         const char* url,
         const char* method) const;
@@ -234,6 +236,7 @@ private:
 
     // Caller holds mutex_. Copy all mutable context into the event before releasing it.
     RumEvent base_event_locked(const std::string& measurement, int64_t timestamp_ns);
+    void apply_sdk_package_info_locked(RumEvent& event, const std::string& web_version = {}) const;
     void apply_user_identity_locked(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
     bool enqueue(RumEvent event);
     void apply_modifiers(RumEvent& event);
@@ -267,6 +270,7 @@ private:
     int64_t sdk_initialized_monotonic_ns_ = 0;
     std::string session_id_;
     std::string anonymous_user_id_;
+    std::string electron_sdk_version_;
     Tags global_context_;
     Tags rum_context_;
     Tags user_tags_;
