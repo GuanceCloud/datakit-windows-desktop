@@ -26,6 +26,59 @@ public sealed class WebView2RuntimeSmokeTests
     private const string ClientTokenEnvironmentVariable = "GUANCE_RUM_CLIENT_TOKEN";
     private const string AppIdEnvironmentVariable = "GUANCE_RUM_APP_ID";
 
+    [Fact]
+    public async Task WebView2Runtime_ForwardsBrowserSdkVersionWithReplayDisabled()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "guance-web-package-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "index.html"), "<!doctype html><title>SDK package regression</title>");
+        try
+        {
+            await RunStaAsync(async () =>
+            {
+                _ = System.Windows.Application.Current ?? new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                var queue = new MemoryRumQueue();
+                await using var client = CreateClient(queue, sessionReplayEnabled: false);
+                var webView = new WebView2();
+                var window = new Window { Content = webView, Width = 500, Height = 300, ShowInTaskbar = false };
+                try
+                {
+                    window.Show();
+                    await webView.EnsureCoreWebView2Async();
+                    webView.CoreWebView2.SetVirtualHostNameToFolderMapping("sdk-package.test", folder,
+                        Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
+                    client.AttachWebView(webView);
+                    await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("/* registration barrier */");
+                    var navigation = new TaskCompletionSource();
+                    webView.NavigationCompleted += (_, _) => navigation.TrySetResult();
+                    webView.Source = new Uri("https://sdk-package.test/index.html");
+                    await navigation.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                    var forwarded = await webView.ExecuteScriptAsync("(() => {" +
+                        "const bridge = window.FTWebViewJavascriptBridge; if (!bridge) return false;" +
+                        "if (bridge.getCapabilities() !== '[]') return false;" +
+                        "bridge.sendEvent(JSON.stringify({name:'rum',data:{measurement:'view',time:Date.now()," +
+                        "tags:{view_id:'web-sdk-package-regression',sdk_version:'3.3.6'},fields:{time_spent:1}}}));" +
+                        "return true;})()");
+                    Assert.Equal("true", forwarded);
+                    PumpUntil(() => queue.PeekAsync(20, CancellationToken.None).GetAwaiter().GetResult()
+                        .Any(item => item.Line.Contains("sdk_pkg_info={\"web\":\"3.3.6\"}", StringComparison.Ordinal)),
+                        TimeSpan.FromSeconds(10), "Browser version did not reach the native RUM event with Replay disabled.");
+                    Assert.False(client.IsSessionReplayAvailable);
+                }
+                finally
+                {
+                    client.DetachWebView(webView);
+                    webView.Dispose();
+                    window.Close();
+                }
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     [WebViewRuntimeFact]
     public async Task WebView2Runtime_CollectsConfiguredPageInteractionErrorAndRequest()
     {
