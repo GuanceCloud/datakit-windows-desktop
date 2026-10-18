@@ -4,6 +4,21 @@ All notable changes to the managed `Guance.Windows` NuGet package are recorded h
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10]
+
+### Added
+
+- WebView2 Browser RUM events now report the Browser SDK version in the `sdk_pkg_info` JSON tag as `web`, while retaining the Windows host SDK identity.
+- `GuanceClient.GetUploadQueueDiagnosticsSnapshot()` exposes pending RUM, Log, and Replay work. The optional Diagnostics component now records event counts for SDK upload attempts.
+
+### Fixed
+
+- Browser RUM bridge registration no longer depends on enabling Session Replay or installing its optional component.
+- Escaped line breaks in string fields so multiline content cannot split protocol records.
+- SDK upload traffic no longer creates additional Resource records for its own intake requests.
+
+The optional Session Replay and Diagnostics packages are published at the same version.
+
 ## [0.1.0-alpha.9]
 
 ### Added

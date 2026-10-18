@@ -180,7 +180,7 @@ public sealed class LogInputTests
     }
 
     [Fact]
-    public async Task AddLog_PreservesMultilineFieldContent()
+    public async Task AddLog_EscapesMultilineFieldContentInSingleProtocolRecord()
     {
         var requests = new List<CapturedRequest>();
         await using var client = CreateClient(requests, new LogConfig
@@ -192,7 +192,8 @@ public sealed class LogInputTests
         await client.FlushAsync();
 
         var body = Assert.Single(requests, item => item.Uri.AbsolutePath == "/v1/write/logging").Body;
-        Assert.Contains("message=\"first line\r\nsecond line\nthird line\"", body, StringComparison.Ordinal);
+        Assert.Contains("message=\"first line\\r\\nsecond line\\nthird line\"", body, StringComparison.Ordinal);
+        Assert.Single(body.Split('\n', StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]

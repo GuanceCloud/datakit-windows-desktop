@@ -7,13 +7,18 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 
 ## [0.1.0-alpha.11]
 
+### Added
+
+- Electron host telemetry now reports the installed npm adapter version as `electron` in the `sdk_pkg_info` JSON tag. Browser RUM and Logs also include the Browser SDK version as `web` when available, in both Full and Mixed Mode. The Windows host `sdk_name` and `sdk_version` remain unchanged.
+
 ### Fixed
 
 - Fixed a regression introduced in `0.1.0-alpha.10` that rejected Browser Session Replay full snapshots and incremental records forwarded by the Electron Bridge, preventing Replay segments from being uploaded. The legacy `session_id` argument remains optional and ignored; Native Core retains ownership of the Session identity.
 
 ### Upgrade notes
 
-- Electron Full Mode applications must upgrade the base Windows Native runtime and optional Replay supplement together to the same version and architecture. Mixed Mode applications must upgrade the host's `guance-windows-native[replay]` dependency. This fix does not require changes to the npm adapter JavaScript or managed NuGet Replay implementation.
+- Electron Full Mode applications using Replay must upgrade the base Windows Native runtime and optional Replay supplement together to the same version and architecture. Mixed Mode applications must upgrade the host's `guance-windows-native[replay]` dependency. The Replay fix does not require changes to the npm adapter JavaScript or managed NuGet Replay implementation.
+- Reporting the `electron` package version requires `@cloudcare/electron-native-adapter` version `0.1.0-alpha.6` or later.
 
 ## [0.1.0-alpha.10]
 
