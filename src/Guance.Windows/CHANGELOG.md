@@ -4,7 +4,7 @@ All notable changes to the managed `Guance.Windows` NuGet package are recorded h
 
 ## [Unreleased]
 
-## [0.1.0-alpha.10]
+## [0.1.0-alpha.11]
 
 ### Added
 
@@ -18,6 +18,10 @@ All notable changes to the managed `Guance.Windows` NuGet package are recorded h
 - SDK upload traffic no longer creates additional Resource records for its own intake requests.
 
 The optional Session Replay and Diagnostics packages are published at the same version.
+
+## [0.1.0-alpha.10]
+
+This version was tagged but not published because a Native CI test retained an outdated identity assertion. The corrected release is `0.1.0-alpha.11`.
 
 ## [0.1.0-alpha.9]
 

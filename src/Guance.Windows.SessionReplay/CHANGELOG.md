@@ -2,12 +2,16 @@
 
 All notable changes to the optional `Guance.Windows.SessionReplay` NuGet package are recorded here.
 
-## [0.1.0-alpha.10]
+## [0.1.0-alpha.11]
 
 ### Changed
 
-- Updated the exact-version core dependency to `Guance.Windows` `0.1.0-alpha.10`.
+- Updated the exact-version core dependency to `Guance.Windows` `0.1.0-alpha.11`.
 - Pending Replay encoding and upload work now participates in the core SDK's upload queue diagnostics.
+
+## [0.1.0-alpha.10]
+
+This version was tagged but not published because the core SDK's Native CI validation failed. The corrected release is `0.1.0-alpha.11`.
 
 ## [0.1.0-alpha.9]
 
