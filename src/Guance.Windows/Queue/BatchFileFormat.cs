@@ -7,9 +7,10 @@ namespace Guance.Windows.Queue;
 internal static class BatchFileFormat
 {
     public const int HeaderSize = 256;
-    private const int Version = 1;
+    private const int Version = 2;
     private const int ContentTypeOffset = 48;
-    private const int MaxContentTypeBytes = HeaderSize - ContentTypeOffset;
+    private const int ScopeOffset = 224;
+    private const int MaxContentTypeBytes = ScopeOffset - ContentTypeOffset;
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("GCBATCH1");
 
     public static byte[] CreateHeader(
@@ -18,7 +19,8 @@ internal static class BatchFileFormat
         int recordCount,
         string contentType,
         long payloadLength,
-        uint checksum)
+        uint checksum,
+        string scope)
     {
         var contentTypeBytes = Encoding.UTF8.GetBytes(contentType);
         if (contentTypeBytes.Length > MaxContentTypeBytes)
@@ -36,8 +38,14 @@ internal static class BatchFileFormat
         BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(32, 8), payloadLength);
         BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(40, 4), checksum);
         contentTypeBytes.CopyTo(header, ContentTypeOffset);
+        Convert.FromHexString(scope).CopyTo(header, ScopeOffset);
         return header;
     }
+
+    public static bool HasOwnership(ReadOnlySpan<byte> header, string scope) =>
+        header.Length >= HeaderSize && header[..Magic.Length].SequenceEqual(Magic) &&
+        BinaryPrimitives.ReadInt32LittleEndian(header.Slice(8, 4)) == Version &&
+        header.Slice(ScopeOffset, 32).SequenceEqual(Convert.FromHexString(scope));
 
     public static BatchHeader ReadHeader(ReadOnlySpan<byte> header)
     {

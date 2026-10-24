@@ -116,6 +116,27 @@ function createLocalRumSettingsReader({ environment, settings }) {
     return Number.isFinite(number) ? number : fallback;
   };
 
+  const readOptionalNumber = (environmentName, jsonName) => {
+    const environmentValue = readEnvironment(environmentName);
+    const hasJsonValue = Object.prototype.hasOwnProperty.call(settings, jsonName);
+    const value = environmentValue !== undefined
+      ? environmentValue
+      : hasJsonValue
+        ? settings[jsonName]
+        : undefined;
+    if (
+      value === null ||
+      value === undefined ||
+      (typeof value === "string" && value.trim().length === 0)
+    ) {
+      return { configured: false, value: undefined };
+    }
+    return {
+      configured: true,
+      value: typeof value === "number" ? value : Number(value),
+    };
+  };
+
   const normalizeStringArray = (value, fallback) => {
     let resolved = value;
     if (typeof resolved === "string") {
@@ -152,6 +173,7 @@ function createLocalRumSettingsReader({ environment, settings }) {
     readBoolean,
     readEnvironmentString: readEnvironment,
     readNumber,
+    readOptionalNumber,
     readString,
     readStringArray,
   };

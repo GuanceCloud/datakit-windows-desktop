@@ -15,12 +15,11 @@ public sealed class GuanceClient : IAsyncDisposable
         GuanceConfig Config,
         IRumQueue RumQueue,
         IDatawayTransport RumTransport,
-        ISessionReplayQueue ReplayQueue,
-        ISessionReplayTransport ReplayTransport,
         ILogQueue LogQueue,
         ILogTransport LogTransport);
 
     private const string ResourceDurationOverride = "_guance_resource_duration_override";
+    private static readonly TimeSpan ViewUpdateInterval = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> ResourcePropertyKeys = new(StringComparer.Ordinal)
     {
         RumConstants.TraceId,
@@ -42,14 +41,14 @@ public sealed class GuanceClient : IAsyncDisposable
     private readonly IRumQueue queue;
     private readonly IDatawayTransport transport;
     private readonly LogPipeline logPipeline;
-    private readonly ISessionReplayQueue sessionReplayQueue;
-    private readonly ISessionReplayTransport sessionReplayTransport;
-    private readonly SessionReplayPrivacyOverrides sessionReplayPrivacy = new();
-    private readonly SessionReplayManager sessionReplay;
+    private readonly ISessionReplayQueue? sessionReplayQueue;
+    private readonly ISessionReplayTransport? sessionReplayTransport;
+    private readonly ISessionReplayRuntime sessionReplay;
     private readonly SamplingController sampling;
     private readonly SessionManager session;
     private readonly string anonymousUserId;
     private readonly RumPlatformInfo platformInfo;
+    private readonly INetworkStateProvider networkState;
     private readonly WebViewInstrumentationManager webViewInstrumentation;
     private readonly ApplicationLaunchTracker applicationLaunch;
     private readonly ConcurrentDictionary<string, ActiveResource> resources = new(StringComparer.Ordinal);
@@ -99,8 +98,8 @@ public sealed class GuanceClient : IAsyncDisposable
             components.Config,
             components.RumQueue,
             components.RumTransport,
-            components.ReplayQueue,
-            components.ReplayTransport,
+            null,
+            null,
             null,
             components.LogQueue,
             components.LogTransport)
@@ -116,8 +115,8 @@ public sealed class GuanceClient : IAsyncDisposable
             config,
             queue,
             transport,
-            config.SessionReplay.Enabled ? new BatchFileSessionReplayQueue(config) : new DisabledSessionReplayQueue(),
-            new SessionReplayTransport(config),
+            null,
+            null,
             null,
             config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue(),
             new LogTransport(config),
@@ -129,28 +128,30 @@ public sealed class GuanceClient : IAsyncDisposable
         GuanceConfig config,
         IRumQueue queue,
         IDatawayTransport transport,
-        ISessionReplayQueue sessionReplayQueue,
-        ISessionReplayTransport sessionReplayTransport,
+        ISessionReplayQueue? sessionReplayQueue,
+        ISessionReplayTransport? sessionReplayTransport,
         IApplicationLaunchClock? applicationLaunchClock = null,
         ILogQueue? logQueue = null,
         ILogTransport? logTransport = null,
-        ActionTrackingTiming? actionTiming = null)
+        ActionTrackingTiming? actionTiming = null,
+        INetworkStateProvider? networkState = null)
     {
         config.Validate();
         this.config = config;
         this.queue = queue;
         this.transport = transport;
-        this.sessionReplayQueue = sessionReplayQueue;
-        this.sessionReplayTransport = sessionReplayTransport;
         this.actionTiming = (actionTiming ?? ActionTrackingTiming.Default).Validate();
         sampling = new SamplingController(config);
         session = new SessionManager(sampling);
         var anonymousIdentity = AnonymousUserIdStore.LoadOrCreate(config);
         anonymousUserId = anonymousIdentity.Value;
         platformInfo = RumPlatformInfo.Capture();
+        this.networkState = networkState ?? ProcessNetworkState.Shared;
         webViewInstrumentation = new WebViewInstrumentationManager(this);
         applicationLaunch = new ApplicationLaunchTracker(TrackApplicationLaunch, applicationLaunchClock);
-        sessionReplay = new SessionReplayManager(config, sessionReplayQueue, sessionReplayPrivacy);
+        sessionReplay = SessionReplayRuntimeLoader.Load(config, sessionReplayQueue, sessionReplayTransport, out var replayDiagnostic);
+        this.sessionReplayQueue = sessionReplay.Queue;
+        this.sessionReplayTransport = sessionReplay.Transport;
         rumRetryBackoff = new RetryBackoff(config.FlushInterval);
         sessionReplayRetryBackoff = new RetryBackoff(config.SessionReplay.FlushInterval);
         uploadRateLimiter = new UploadRateLimiter(config.Upload);
@@ -165,16 +166,25 @@ public sealed class GuanceClient : IAsyncDisposable
             shutdown.Token,
             uploadRateLimiter,
             () => scheduler?.Wake());
-        scheduler = new UploadScheduler(
-            config.Upload,
-            new[]
-            {
-                new UploadChannel(BatchStreamKind.Rum, config.Upload.RumWeight, SealRumQueueAsync, TryUploadRumQueueOnceAsync),
-                new UploadChannel(BatchStreamKind.Log, config.Upload.LogWeight, logPipeline.SealAsync, logPipeline.TryUploadOneAsync),
-                new UploadChannel(BatchStreamKind.SessionReplay, config.Upload.SessionReplayWeight, SealSessionReplayQueueAsync, TryUploadSessionReplayOnceAsync)
-            },
-            shutdown.Token);
+        var uploadChannels = new List<UploadChannel>
+        {
+            new(BatchStreamKind.Rum, config.Upload.RumWeight, SealRumQueueAsync, TryUploadRumQueueOnceAsync),
+            new(BatchStreamKind.Log, config.Upload.LogWeight, logPipeline.SealAsync, logPipeline.TryUploadOneAsync)
+        };
+        if (sessionReplay.IsAvailable)
+        {
+            uploadChannels.Add(new UploadChannel(
+                BatchStreamKind.SessionReplay,
+                config.Upload.SessionReplayWeight,
+                SealSessionReplayQueueAsync,
+                TryUploadSessionReplayOnceAsync));
+        }
+        scheduler = new UploadScheduler(config.Upload, uploadChannels, shutdown.Token);
         uploadScheduler = scheduler;
+        if (replayDiagnostic is not null)
+        {
+            EmitDiagnostic(RumDiagnosticLevel.Warning, "session_replay_component", replayDiagnostic);
+        }
         if (anonymousIdentity.PersistenceError is not null)
         {
             EmitDiagnostic(
@@ -188,6 +198,9 @@ public sealed class GuanceClient : IAsyncDisposable
     /// <summary>Gets the configuration used to create this client.</summary>
     public GuanceConfig Config => config;
 
+    /// <summary>Whether the configured Session Replay component is available to this client.</summary>
+    public bool IsSessionReplayAvailable => sessionReplay.IsAvailable;
+
     /// <summary>Occurs when the SDK emits a transport, queue, or instrumentation diagnostic.</summary>
     public event EventHandler<RumDiagnosticEvent>? DiagnosticEvent;
 
@@ -199,8 +212,6 @@ public sealed class GuanceClient : IAsyncDisposable
             config,
             new BatchFileRumQueue(config),
             new DatawayTransport(config),
-            config.SessionReplay.Enabled ? new BatchFileSessionReplayQueue(config) : new DisabledSessionReplayQueue(),
-            new SessionReplayTransport(config),
             config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue(),
             new LogTransport(config));
     }
@@ -236,10 +247,21 @@ public sealed class GuanceClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// Returns the current shared RUM, log, and Session Replay disk-cache usage.
-    /// Allocation-aware bytes are reported so the value tracks actual filesystem
-    /// consumption more closely than logical payload length.
+    /// Returns pending SDK persistence work and Replay records without modifying the queues.
+    /// Older Replay components without the optional diagnostics extension return null counts.
     /// </summary>
+    public UploadQueueDiagnosticsSnapshot GetUploadQueueDiagnosticsSnapshot()
+    {
+        int rumWrites;
+        lock (rumQueueWriteGate) rumWrites = pendingRumQueueWrites.Count;
+        var replay = sessionReplay as ISessionReplayQueueDiagnostics;
+        var pending = replay?.GetPendingState();
+        return new UploadQueueDiagnosticsSnapshot(rumWrites, logPipeline.PendingQueueWriteCount,
+            sessionReplay.IsAvailable ? pending?.Records : 0,
+            sessionReplay.IsAvailable ? pending?.Writes : 0, sessionReplay.IsRecordingEnabled);
+    }
+
+    /// <summary>Returns allocation-aware shared SDK disk-cache usage.</summary>
     public CacheDiagnosticsSnapshot GetCacheDiagnosticsSnapshot()
     {
         var usage = queue.GetUsageSnapshot();
@@ -315,25 +337,25 @@ public sealed class GuanceClient : IAsyncDisposable
     /// <summary>Overrides text and input privacy for a UI element.</summary>
     public void SetSessionReplayTextAndInputPrivacy(object element, SessionReplayTextAndInputPrivacy? privacy)
     {
-        sessionReplayPrivacy.SetTextAndInputPrivacy(element, privacy);
+        sessionReplay.SetTextAndInputPrivacy(element, privacy);
     }
 
     /// <summary>Overrides pointer and touch privacy for a UI element.</summary>
     public void SetSessionReplayTouchPrivacy(object element, SessionReplayTouchPrivacy? privacy)
     {
-        sessionReplayPrivacy.SetTouchPrivacy(element, privacy);
+        sessionReplay.SetTouchPrivacy(element, privacy);
     }
 
     /// <summary>Overrides image privacy for a UI element.</summary>
     public void SetSessionReplayImagePrivacy(object element, SessionReplayImagePrivacy? privacy)
     {
-        sessionReplayPrivacy.SetImagePrivacy(element, privacy);
+        sessionReplay.SetImagePrivacy(element, privacy);
     }
 
     /// <summary>Includes or excludes an element subtree from Session Replay.</summary>
     public void SetSessionReplayHidden(object element, bool hidden = true)
     {
-        sessionReplayPrivacy.SetHidden(element, hidden);
+        sessionReplay.SetHidden(element, hidden);
     }
 
     /// <summary>Sets user identity and attributes for subsequently created telemetry.</summary>
@@ -376,25 +398,22 @@ public sealed class GuanceClient : IAsyncDisposable
     {
         session.Touch();
         CompleteActiveAction();
-        ActiveView? viewToClose;
         lock (stateGate)
         {
-            viewToClose = activeView;
-            activeView = new ActiveView(Guid.NewGuid().ToString("N"), name, viewToClose?.Name, Clock.UnixTimeNanoseconds(), Stopwatch.StartNew());
-        }
-
-        if (viewToClose is not null)
-        {
-            sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
-            TrackView(viewToClose, isActive: false, properties: null);
-        }
-
-        if (properties is not null)
-        {
-            foreach (var item in properties)
+            var viewToClose = activeView;
+            if (viewToClose is not null)
             {
-                activeView?.Properties.TryAdd(item.Key, item.Value);
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                TrackView(viewToClose, isActive: false, properties: null);
             }
+
+            activeView = new ActiveView(Guid.NewGuid().ToString("N"), name, viewToClose?.Name,
+                Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), session.SessionId, session.IsSampled);
+            if (properties is not null)
+            {
+                foreach (var item in properties) activeView.Properties.TryAdd(item.Key, item.Value);
+            }
+            TrackView(activeView, isActive: true, properties: null);
         }
     }
 
@@ -402,17 +421,15 @@ public sealed class GuanceClient : IAsyncDisposable
     public void StopView(IReadOnlyDictionary<string, object?>? properties = null)
     {
         CompleteActiveAction();
-        ActiveView? viewToClose;
         lock (stateGate)
         {
-            viewToClose = activeView;
+            var viewToClose = activeView;
             activeView = null;
-        }
-
-        if (viewToClose is not null)
-        {
-            sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
-            TrackView(viewToClose, isActive: false, properties);
+            if (viewToClose is not null)
+            {
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                TrackView(viewToClose, isActive: false, properties);
+            }
         }
     }
 
@@ -812,9 +829,7 @@ public sealed class GuanceClient : IAsyncDisposable
         await uploadScheduler.DisposeAsync().ConfigureAwait(false);
         automaticInstrumentation?.Dispose();
         await sessionReplay.DisposeAsync().ConfigureAwait(false);
-        sessionReplayTransport.Dispose();
         transport.Dispose();
-        await sessionReplayQueue.DisposeAsync().ConfigureAwait(false);
         await logPipeline.DisposeAsync().ConfigureAwait(false);
         await queue.DisposeAsync().ConfigureAwait(false);
         shutdown.Dispose();
@@ -829,11 +844,7 @@ public sealed class GuanceClient : IAsyncDisposable
 
         try
         {
-            var node = SessionReplayTreeMapper.Map(root, sessionReplayPrivacy, config.SessionReplay);
-            if (node is not null)
-            {
-                sessionReplay.CaptureFullSnapshot(CreateSessionReplayContext(), node);
-            }
+            sessionReplay.CaptureFullSnapshot(root, CreateSessionReplayContext());
         }
         catch (Exception ex)
         {
@@ -848,7 +859,7 @@ public sealed class GuanceClient : IAsyncDisposable
             return;
         }
 
-        sessionReplay.CaptureIncrementalEvent(CreateSessionReplayContext(), "click", target, x, y);
+        sessionReplay.CaptureClick(null, target, x, y, CreateSessionReplayContext());
     }
 
     internal void CaptureSessionReplayClick(object element, string target, double x, double y)
@@ -858,14 +869,7 @@ public sealed class GuanceClient : IAsyncDisposable
             return;
         }
 
-        var privacy = sessionReplayPrivacy.Resolve(element, SessionReplayPrivacyOverrides.FromConfig(config.SessionReplay), config.SessionReplay);
-        if (privacy.TouchPrivacy == SessionReplayTouchPrivacy.Hide || privacy.Hidden)
-        {
-            sessionReplay.CaptureIncrementalEvent(CreateSessionReplayContext(), "click", "hidden", 0, 0);
-            return;
-        }
-
-        CaptureSessionReplayClick(target, x, y);
+        sessionReplay.CaptureClick(element, target, x, y, CreateSessionReplayContext());
     }
 
     internal void CaptureSessionReplayInput(string target, string? value = null)
@@ -942,7 +946,19 @@ public sealed class GuanceClient : IAsyncDisposable
             return;
         }
 
+        // Preserve the Browser version before the host SDK identity replaces it.
+        var webSdkVersion = tags.TryGetProperty(RumConstants.SdkVersion, out var browserVersion) &&
+            browserVersion.ValueKind == JsonValueKind.String
+                ? browserVersion.GetString()
+                : null;
         ApplyTrustedEventContext(rumEvent);
+        rumEvent.Tags.Remove(RumConstants.SdkPackageInfo);
+        rumEvent.Fields.Remove(RumConstants.SdkPackageInfo);
+        if (!string.IsNullOrWhiteSpace(webSdkVersion))
+        {
+            rumEvent.WithTag(RumConstants.SdkPackageInfo,
+                JsonSerializer.Serialize(new Dictionary<string, string> { ["web"] = webSdkVersion }));
+        }
         rumEvent
             .WithTag("is_web_view", true)
             .WithTag("webview_url", sourceUrl)
@@ -1069,14 +1085,16 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithTag(RumConstants.Arch, platformInfo.Architecture)
             .WithTag(RumConstants.ScreenSize, platformInfo.ScreenSize)
             .WithTag(RumConstants.Locale, platformInfo.Locale)
-            .WithTag(RumConstants.NetworkType, RumPlatformInfo.GetNetworkType())
+            .WithTag(RumConstants.NetworkType, networkState.CurrentNetworkType)
             .WithTag(RumConstants.SessionId, session.SessionId)
             .WithTag(RumConstants.SessionType, "user")
             .WithTag(RumConstants.IsSignIn, user is null ? "F" : "T")
             .WithTag(RumConstants.UserId, user?.Id ?? anonymousUserId)
             .WithField(RumConstants.SessionHasReplay, sessionReplay.HasReplay(session.SessionId))
-            .WithField(RumConstants.SessionSampleRate, config.SampleRate)
-            .WithField(RumConstants.SessionOnErrorSampleRate, config.SessionErrorSampleRate);
+            .WithField(RumConstants.SessionSampleRate, config.ResolvedSessionSamplingRate)
+            .WithField(
+                RumConstants.SessionOnErrorSampleRate,
+                config.ResolvedSessionOnErrorSamplingRate);
 
         if (!session.IsSampled && session.IsErrorSampled)
         {
@@ -1129,7 +1147,7 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithTag(RumConstants.Arch, platformInfo.Architecture)
             .WithTag(RumConstants.ScreenSize, platformInfo.ScreenSize)
             .WithTag(RumConstants.Locale, platformInfo.Locale)
-            .WithTag(RumConstants.NetworkType, RumPlatformInfo.GetNetworkType())
+            .WithTag(RumConstants.NetworkType, networkState.CurrentNetworkType)
             .WithTag(RumConstants.IsSignIn, user is null ? "F" : "T")
             .WithTag(
                 RumConstants.UserId,
@@ -1169,9 +1187,9 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithField(RumConstants.LogStatus, status);
     }
 
-    private void Enqueue(RumEvent rumEvent, bool waitForQueue = false)
+    private void Enqueue(RumEvent rumEvent, bool waitForQueue = false, bool? sampled = null)
     {
-        if (!sampling.ShouldCollect(rumEvent.Measurement))
+        if (!(sampled ?? sampling.ShouldCollect(rumEvent.Measurement)))
         {
             Interlocked.Increment(ref rumEventsDroppedBySampling);
             EmitDiagnostic(RumDiagnosticLevel.Debug, "sampling", $"Dropped {rumEvent.Measurement} by session sampling.");
@@ -1282,6 +1300,12 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private async Task SealRumQueueAsync(bool force, CancellationToken cancellationToken)
     {
+        lock (stateGate)
+        {
+            // Flush and scheduler wakeups share the same bound; neither creates extra PVs.
+            if (activeView is not null && Clock.ElapsedSince(activeView.LastUpdatedAt) >= ViewUpdateInterval)
+                TrackView(activeView, isActive: true, properties: null);
+        }
         await WaitForPendingRumQueueWritesAsync(cancellationToken).ConfigureAwait(false);
         if (force)
         {
@@ -1310,7 +1334,11 @@ public sealed class GuanceClient : IAsyncDisposable
                     ? UploadSizeEstimator.EstimateDeflateUpperBound(batch.PayloadBytes)
                     : batch.PayloadBytes,
                 cancellationToken).ConfigureAwait(false);
-            var result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(rumRetryBackoff))
+            {
+                result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            }
             RecordRumUploadResult(result);
 
             if (result.DeleteFromQueue)
@@ -1333,6 +1361,7 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private async Task SealSessionReplayQueueAsync(bool force, CancellationToken cancellationToken)
     {
+        if (sessionReplayQueue is null) return;
         if (force || Clock.ElapsedSince(Volatile.Read(ref lastReplayPendingFlushAt)) >= config.SessionReplay.FlushInterval)
         {
             await sessionReplay.FlushPendingRecordsAsync(cancellationToken).ConfigureAwait(false);
@@ -1351,6 +1380,7 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private async Task<UploadAttemptStatus> TryUploadSessionReplayOnceAsync(CancellationToken cancellationToken)
     {
+        if (sessionReplayQueue is null || sessionReplayTransport is null) return UploadAttemptStatus.Empty;
         if (!config.SessionReplay.Enabled || !sessionReplayRetryBackoff.CanAttemptNow())
         {
             return config.SessionReplay.Enabled ? UploadAttemptStatus.RetryLater : UploadAttemptStatus.Empty;
@@ -1368,7 +1398,11 @@ public sealed class GuanceClient : IAsyncDisposable
             var segment = batch.Items.Single();
             LogSessionReplayUploadPayload(segment);
             await uploadRateLimiter.WaitAsync(batch.PayloadBytes, cancellationToken).ConfigureAwait(false);
-            var result = await sessionReplayTransport.SendAsync(segment, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(sessionReplayRetryBackoff))
+            {
+                result = await sessionReplayTransport.SendAsync(segment, cancellationToken).ConfigureAwait(false);
+            }
             RecordReplayUploadResult(result);
 
             if (result.DeleteFromQueue)
@@ -1398,7 +1432,7 @@ public sealed class GuanceClient : IAsyncDisposable
 
         try
         {
-            var json = SessionReplaySegmentBuilder.TryGetDebugPayload(segment.ContentType, segment.Body);
+            var json = sessionReplay.TryGetDebugPayload(segment.ContentType, segment.Body);
             if (string.IsNullOrWhiteSpace(json))
             {
                 SdkDiagnostics.WriteLine("[Guance.RUM.SessionReplay] upload payload structure unavailable.");
@@ -1513,8 +1547,15 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private void TrackView(ActiveView view, bool isActive, IReadOnlyDictionary<string, object?>? properties)
     {
+        // Called under stateGate so an active update cannot follow this View's terminal state.
+        view.LastUpdatedAt = Clock.Timestamp();
+        view.LastUpdateTime = Math.Max(view.LastUpdateTime + 1, Clock.UnixTimeNanoseconds());
         var elapsed = Clock.DurationNanoseconds(view.Duration);
-        var rumEvent = CreateEvent(RumConstants.MeasurementView, view.StartTime)
+        var rumEvent = CreateEvent(RumConstants.MeasurementView, view.StartTime);
+        AddFields(rumEvent, view.Properties);
+        AddFields(rumEvent, properties);
+        rumEvent
+            .WithTag(RumConstants.SessionId, view.SessionId)
             .WithTag(RumConstants.ViewId, view.Id)
             .WithTag(RumConstants.ViewName, view.Name)
             .WithTag(RumConstants.ViewReferrer, view.Referrer)
@@ -1524,11 +1565,11 @@ public sealed class GuanceClient : IAsyncDisposable
             .WithField(RumConstants.ViewResourceCount, view.ResourceCount)
             .WithField(RumConstants.ViewErrorCount, view.ErrorCount)
             .WithField(RumConstants.ViewLongTaskCount, view.LongTaskCount)
-            .WithField(RumConstants.ViewUpdateTime, Clock.UnixTimeNanoseconds());
-
-        AddFields(rumEvent, view.Properties);
-        AddFields(rumEvent, properties);
-        Enqueue(rumEvent);
+            .WithField(RumConstants.ViewUpdateTime, view.LastUpdateTime)
+            .WithField(RumConstants.SessionHasReplay, sessionReplay.HasReplay(view.SessionId));
+        // View ownership and its sampling decision are fixed at creation, including after Touch rotates a session.
+        rumEvent.Fields.Remove(RumConstants.SampledForErrorSession);
+        Enqueue(rumEvent, sampled: view.IsSampled);
     }
 
     private void TrackAction(ActiveAction action, long durationNanoseconds)
@@ -1844,8 +1885,11 @@ public sealed class GuanceClient : IAsyncDisposable
         return "/" + string.Join("/", parts);
     }
 
-    private sealed record ActiveView(string Id, string Name, string? Referrer, long StartTime, Stopwatch Duration)
+    private sealed record ActiveView(string Id, string Name, string? Referrer, long StartTime, Stopwatch Duration,
+        string SessionId, bool IsSampled)
     {
+        public long LastUpdatedAt;
+        public long LastUpdateTime;
         public int ActionCount;
         public int ResourceCount;
         public int ErrorCount;

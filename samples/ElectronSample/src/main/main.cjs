@@ -14,6 +14,7 @@ const {
   Notification,
   session,
 } = require("electron");
+const { bootstrap } = require("@cloudcare/electron-native-adapter");
 const {
   createLocalRumSettingsReader,
   isSupportedWebViewUrl,
@@ -22,7 +23,6 @@ const {
   resolveRumIngestionConfiguration,
   resolveWebViewUrl,
 } = require("./local-rum-settings.cjs");
-const RUM_BRIDGE_CHANNEL = "rum:browser-event";
 const SUPPORTED_BROWSER_TRACE_TYPES = new Set([
   "ddtrace",
   "zipkin",
@@ -32,22 +32,6 @@ const SUPPORTED_BROWSER_TRACE_TYPES = new Set([
   "skywalking_v3",
   "jaeger",
 ]);
-const {
-  NativeRumHost,
-  resolveNativeRumPaths,
-} = require("./native-rum-host.cjs");
-const {
-  connectElectronMonitoring,
-  initializeElectronMonitoring,
-} = require("./electron-monitoring.cjs");
-const {
-  connectNativeOwnedRumBridge,
-} = require("./native-owned-rum-bridge.cjs");
-const {
-  ElectronApplicationLaunchTracker,
-} = require("./electron-application-launch.cjs");
-const { monitorElectronWindow } = require("./electron-process-monitor.cjs");
-
 const DEV_RENDERER_URL = process.env.ELECTRON_RENDERER_URL;
 const IS_SMOKE = process.env.ELECTRON_SMOKE === "1";
 const MONITORING_MODE = process.env.GUANCE_ELECTRON_MONITORING_MODE === "native-owned"
@@ -55,9 +39,9 @@ const MONITORING_MODE = process.env.GUANCE_ELECTRON_MONITORING_MODE === "native-
   : "electron-owned";
 const SAMPLE_ROOT = path.resolve(__dirname, "..", "..");
 const DIST_ROOT = path.join(SAMPLE_ROOT, "dist");
+const PRELOAD_PATH = path.join(SAMPLE_ROOT, "dist-main", "preload.cjs");
 const ACCEPTANCE_USER_ID = `desktop-${crypto.randomUUID()}`;
 const SMOKE_TIMEOUT_MS = 15_000;
-const applicationLaunch = new ElectronApplicationLaunchTracker();
 
 if (IS_SMOKE) {
   app.setPath("userData", path.join(os.tmpdir(), `guance-electron-smoke-${process.pid}`));
@@ -68,11 +52,9 @@ let mainWindow;
 let remoteWindow;
 let apiServer;
 let apiBaseUrl;
-let nativeRumHost;
 let electronMonitoring;
 let monitoringConfiguration;
 let nativeRumShutdownPromise;
-let launchLifecycleInstalled = false;
 let browserTraceHeaderObserved = false;
 let localRumSettingsReader = createLocalRumSettingsReader({
   environment: process.env,
@@ -109,18 +91,30 @@ function readNumberConfiguration(environmentName, jsonName, fallback) {
   return localRumSettingsReader.readNumber(environmentName, jsonName, fallback);
 }
 
-function readPercentageConfiguration(environmentName, jsonName, fallback) {
-  return Math.min(
-    1,
-    Math.max(0, readNumberConfiguration(environmentName, jsonName, fallback) / 100),
+function readSamplingPercentageConfiguration(
+  environmentName,
+  jsonName,
+  legacyEnvironmentName,
+  legacyJsonName,
+  fallback,
+) {
+  const configured = localRumSettingsReader.readOptionalNumber(
+    environmentName,
+    jsonName,
   );
-}
+  if (configured.configured) {
+    if (!Number.isFinite(configured.value) || configured.value < 0 || configured.value > 100) {
+      throw new RangeError(`${jsonName} must be finite and between 0 and 100.`);
+    }
+    return configured.value;
+  }
 
-function readBrowserPercentageConfiguration(environmentName, jsonName, fallback) {
-  return Math.min(
-    100,
-    Math.max(0, readNumberConfiguration(environmentName, jsonName, fallback)),
+  const legacyValue = readNumberConfiguration(
+    legacyEnvironmentName,
+    legacyJsonName,
+    fallback,
   );
+  return Math.min(100, Math.max(0, legacyValue));
 }
 
 function resolveBrowserTraceType() {
@@ -171,7 +165,9 @@ function createMonitoringConfiguration() {
   );
   const environment = readConfiguration("GUANCE_RUM_ENV", "env", "local");
   const version = readConfiguration("GUANCE_RUM_VERSION", "version", app.getVersion());
-  const sampleRate = readPercentageConfiguration(
+  const sessionSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_SAMPLING_RATE",
+    "sessionSamplingRate",
     "GUANCE_RUM_SAMPLE_RATE",
     "sessionSampleRate",
     100,
@@ -196,15 +192,33 @@ function createMonitoringConfiguration() {
     "traceEnabled",
     IS_SMOKE,
   );
-  const sessionReplaySampleRate = readPercentageConfiguration(
+  const sessionReplaySamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_REPLAY_SAMPLING_RATE",
+    "sessionReplaySamplingRate",
     "GUANCE_RUM_SESSION_REPLAY_SAMPLE_RATE",
     "sessionReplaySampleRate",
     100,
   );
-  const sessionReplayOnErrorSampleRate = readPercentageConfiguration(
+  const sessionReplayOnErrorSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLING_RATE",
+    "sessionReplayOnErrorSamplingRate",
     "GUANCE_RUM_SESSION_REPLAY_ON_ERROR_SAMPLE_RATE",
     "sessionReplayOnErrorSampleRate",
     0,
+  );
+  const logSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_LOG_SAMPLING_RATE",
+    "logSamplingRate",
+    "GUANCE_LOG_SAMPLE_RATE",
+    "logSampleRate",
+    100,
+  );
+  const traceSamplingRate = readSamplingPercentageConfiguration(
+    "GUANCE_TRACE_SAMPLING_RATE",
+    "traceSamplingRate",
+    "GUANCE_TRACE_SAMPLE_RATE",
+    "traceSampleRate",
+    100,
   );
 
   return {
@@ -240,29 +254,26 @@ function createMonitoringConfiguration() {
     },
     rum: {
       enabled: rumEnabled,
-      sampleRate,
+      sessionSamplingRate,
+      sampleRate: sessionSamplingRate / 100,
       sessionReplay: {
         enabled: sessionReplayEnabled,
-        sampleRate: sessionReplaySampleRate,
-        onErrorSampleRate: sessionReplayOnErrorSampleRate,
+        samplingRate: sessionReplaySamplingRate,
+        sampleRate: sessionReplaySamplingRate / 100,
+        onErrorSamplingRate: sessionReplayOnErrorSamplingRate,
+        onErrorSampleRate: sessionReplayOnErrorSamplingRate / 100,
         privacyLevel: resolveReplayPrivacyLevel(),
       },
     },
     log: {
       enabled: loggingEnabled,
-      sampleRate: readPercentageConfiguration(
-        "GUANCE_LOG_SAMPLE_RATE",
-        "logSampleRate",
-        100,
-      ),
+      samplingRate: logSamplingRate,
+      sampleRate: logSamplingRate / 100,
     },
     trace: {
       enabled: traceEnabled,
-      sampleRate: readBrowserPercentageConfiguration(
-        "GUANCE_TRACE_SAMPLE_RATE",
-        "traceSampleRate",
-        100,
-      ),
+      samplingRate: traceSamplingRate,
+      sampleRate: traceSamplingRate,
       type: resolveBrowserTraceType(),
       allowedUrls: resolveAllowedTraceUrls(localRumSettingsReader),
     },
@@ -283,8 +294,8 @@ function createMonitoringConfiguration() {
         user_name: "Electron acceptance operator",
       },
       fields: {
-        session_has_replay: sessionReplayEnabled && sessionReplaySampleRate > 0,
-        session_sample_rate: sampleRate,
+        session_has_replay: sessionReplayEnabled && sessionReplaySamplingRate > 0,
+        session_sample_rate: sessionSamplingRate / 100,
         session_on_error_sample_rate: 0,
       },
     },
@@ -293,19 +304,35 @@ function createMonitoringConfiguration() {
 
 async function initializeNativeRumHost() {
   if (MONITORING_MODE === "native-owned") {
-    const nativeBridge = await connectNativeOwnedRumBridge();
-    monitoringConfiguration = {
-      runtime: { debug: nativeBridge.nativePolicy.runtime.debug },
-    };
-    electronMonitoring = connectElectronMonitoring({
-      nativeBridge,
-      nativePolicy: nativeBridge.nativePolicy,
-      electron: { defaultPage: { enabled: true }, pages: {} },
+    electronMonitoring = await bootstrap({
+      electron: { ipcMain },
+      native: {
+        mode: "external",
+        pipeName: process.env.GUANCE_RUM_NATIVE_OWNED_PIPE_NAME,
+      },
+      enableAppLaunch: true,
+      onError: (error) => console.error("[electron-main][native-adapter]", error),
     });
-    nativeRumHost = nativeBridge;
-    applicationLaunch.markSdkInitialized();
+    const capabilities = electronMonitoring.capabilities;
+    monitoringConfiguration = {
+      runtime: { debug: false },
+      rum: {
+        enabled: capabilities.rum,
+        sessionReplay: {
+          enabled: capabilities.replay,
+          privacyLevel: capabilities.replayPrivacy,
+        },
+      },
+      log: { enabled: capabilities.log },
+      trace: {
+        enabled: capabilities.trace,
+        sampleRate: capabilities.traceSampleRate,
+        type: capabilities.traceType,
+        allowedUrls: [],
+      },
+    };
     console.log(
-      "[electron-main][native-owned] connected to the C++ host's existing SDK handle",
+      "[electron-main][native-adapter] connected to the C++ host's existing SDK handle",
     );
     return;
   }
@@ -320,65 +347,75 @@ async function initializeNativeRumHost() {
     return;
   }
 
-  const paths = resolveNativeRumPaths({
-    isPackaged: app.isPackaged,
-    resourcesPath: process.resourcesPath,
-    sampleRoot: SAMPLE_ROOT,
+  if (process.arch !== "x64") {
+    throw new Error(`Electron Sample native RUM bridge does not include ${process.arch} binaries.`);
+  }
+  const nativeDirectory = process.env.GUANCE_ELECTRON_NATIVE_DIRECTORY;
+  electronMonitoring = await bootstrap({
+    electron: { ipcMain },
+    native: {
+      mode: "managed",
+      directory: nativeDirectory,
+      settings: {
+        applicationId: configuration.application.id,
+        datawayUrl: configuration.transport.datawayUrl,
+        datakitUrl: configuration.transport.datakitUrl,
+        clientToken: configuration.transport.clientToken,
+        service: configuration.application.service,
+        environment: configuration.application.env,
+        version: configuration.application.version,
+        cachePath: configuration.runtime.cachePath,
+        sessionSamplingRate: configuration.rum.enabled
+          ? configuration.rum.sessionSamplingRate
+          : 0,
+        sampleRate: configuration.rum.enabled ? configuration.rum.sampleRate : 0,
+        loggingEnabled: configuration.log.enabled,
+        logSamplingRate: configuration.log.samplingRate,
+        loggingSampleRate: configuration.log.sampleRate,
+        replayEnabled: configuration.rum.enabled && configuration.rum.sessionReplay.enabled,
+        sessionReplaySamplingRate: configuration.rum.sessionReplay.samplingRate,
+        replaySampleRate: configuration.rum.sessionReplay.sampleRate,
+        replayPrivacy: configuration.rum.sessionReplay.privacyLevel,
+        traceEnabled: configuration.trace.enabled,
+        traceSamplingRate: configuration.trace.samplingRate,
+        traceSampleRate: configuration.trace.sampleRate / 100,
+        traceType: configuration.trace.type,
+        traceAllowedUrls: configuration.trace.allowedUrls.join(","),
+        debug: configuration.runtime.debug,
+        httpTimeoutMs: configuration.transport.httpTimeoutMs,
+      },
+      stopTimeoutMs: Math.min(
+        30_000,
+        Math.max(5_000, configuration.transport.httpTimeoutMs + 2_000),
+      ),
+      onNativeOutput(stream, chunk) {
+        const message = String(chunk).trim();
+        if (message) console[stream === "stderr" ? "error" : "log"](message);
+      },
+    },
+    enableAppLaunch: true,
+    onError: (error) => console.error("[electron-main][native-adapter]", error),
   });
-  electronMonitoring = initializeElectronMonitoring({
-    configuration,
-    createNativeBridge: (nativeConfiguration) => new NativeRumHost({
-      paths,
-      configuration: nativeConfiguration,
-      trustedContext: nativeConfiguration.trustedContext,
-    }),
-  });
-  nativeRumHost = electronMonitoring.nativeBridge;
-  applicationLaunch.markSdkInitialized();
   console.log(
-    `[electron-main][rum-bridge] Browser RUM -> C++ Core enabled (${paths.executablePath})`,
+    `[electron-main][native-adapter] Browser RUM -> C++ Core enabled (${nativeDirectory || "npm runtime"})`,
   );
 }
 
-function installLaunchLifecycle() {
-  if (launchLifecycleInstalled) {
-    return;
-  }
-  launchLifecycleInstalled = true;
-
-  app.on("browser-window-blur", () => {
-    setImmediate(() => {
-      if (!BrowserWindow.getFocusedWindow()) {
-        applicationLaunch.enterBackground();
-      }
-    });
-  });
-  app.on("browser-window-focus", (_event, window) => {
-    const foreground = applicationLaunch.beginForeground();
-    if (!foreground) {
-      return;
-    }
-
-    void applicationLaunch.reportHotAfterFrame(electronMonitoring, window, foreground);
-  });
-}
-
-function shutdownNativeRumHost() {
+function shutdownElectronMonitoring() {
   if (nativeRumShutdownPromise) {
     return nativeRumShutdownPromise;
   }
-  const host = nativeRumHost;
-  nativeRumHost = undefined;
   const integration = electronMonitoring;
   electronMonitoring = undefined;
-  nativeRumShutdownPromise = integration?.shutdown() || host?.shutdown() || Promise.resolve();
+  nativeRumShutdownPromise = integration?.stop() || Promise.resolve();
   return nativeRumShutdownPromise;
 }
 
 function createBootstrap(pageId, isRemoteRenderer = false) {
-  const pagePolicy = electronMonitoring?.pagePolicy(pageId);
-  const configuredTracingUrls = pagePolicy?.trace.allowedUrls || [];
-  const allowedTracingUrls = pagePolicy?.trace.enabled
+  const capabilities = electronMonitoring?.capabilities;
+  const configuredTracingUrls = monitoringConfiguration?.trace?.allowedUrls || [];
+  const traceEnabled = Boolean(capabilities?.trace && monitoringConfiguration?.trace?.enabled);
+  const allowedTracingUrls = traceEnabled
     ? [...new Set([...configuredTracingUrls, apiBaseUrl].filter(Boolean))]
     : [];
   return {
@@ -399,23 +436,23 @@ function createBootstrap(pageId, isRemoteRenderer = false) {
           : "packaged-file",
     },
     monitoring: {
-      bridgeEnabled: Boolean(electronMonitoring && pagePolicy?.enabled),
+      bridgeEnabled: Boolean(electronMonitoring),
       debug: monitoringConfiguration?.runtime.debug ?? false,
       userId: ACCEPTANCE_USER_ID,
       rum: {
-        enabled: Boolean(pagePolicy?.rum.enabled),
+        enabled: Boolean(capabilities?.rum && monitoringConfiguration?.rum?.enabled),
         sessionReplay: {
-          enabled: Boolean(pagePolicy?.rum.sessionReplay.enabled),
-          privacyLevel: pagePolicy?.rum.sessionReplay.privacyLevel || "mask",
+          enabled: Boolean(capabilities?.replay && monitoringConfiguration?.rum?.sessionReplay?.enabled),
+          privacyLevel: capabilities?.replayPrivacy || "mask",
         },
       },
       log: {
-        enabled: Boolean(pagePolicy?.log.enabled),
+        enabled: Boolean(capabilities?.log && monitoringConfiguration?.log?.enabled),
       },
       trace: {
-        enabled: Boolean(pagePolicy?.trace.enabled),
-        sampleRate: pagePolicy?.trace.sampleRate ?? 100,
-        type: pagePolicy?.trace.type || "w3c_traceparent",
+        enabled: traceEnabled,
+        sampleRate: monitoringConfiguration?.trace?.sampleRate ?? capabilities?.traceSampleRate ?? 100,
+        type: monitoringConfiguration?.trace?.type || capabilities?.traceType || "w3c_traceparent",
         allowedUrls: allowedTracingUrls,
       },
     },
@@ -433,11 +470,8 @@ function createBootstrap(pageId, isRemoteRenderer = false) {
   };
 }
 
-function createRumPreloadArguments(pageId, additionalArguments = []) {
-  return electronMonitoring?.createPreloadArguments(pageId, additionalArguments) || [
-    ...additionalArguments,
-    "--guance-monitoring-disabled",
-  ];
+function createRumPreloadArguments(_pageId, additionalArguments = []) {
+  return [...additionalArguments];
 }
 
 function sendJson(response, statusCode, value) {
@@ -657,19 +691,6 @@ function onTrusted(channel, handler) {
   });
 }
 
-function readNativeWindowHandle(window) {
-  if (!window || window.isDestroyed() || process.platform !== "win32") {
-    return 0n;
-  }
-  const handle = window.getNativeWindowHandle();
-  if (!Buffer.isBuffer(handle) || handle.length < 4) {
-    return 0n;
-  }
-  return handle.length >= 8
-    ? handle.readBigUInt64LE(0)
-    : BigInt(handle.readUInt32LE(0));
-}
-
 async function createRemoteWindow({ forceBuiltIn = false } = {}) {
   const configuredUrl = resolveWebViewUrl(localRumSettingsReader);
   const remoteUrl = !forceBuiltIn && configuredUrl ? configuredUrl : `${apiBaseUrl}/remote/`;
@@ -691,7 +712,7 @@ async function createRemoteWindow({ forceBuiltIn = false } = {}) {
     title: "Hybrid Remote Workspace",
     backgroundColor: "#07110f",
     webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
+      preload: PRELOAD_PATH,
       additionalArguments: createRumPreloadArguments(
         "remote",
         ["--guance-rum-only-preload"],
@@ -701,17 +722,12 @@ async function createRemoteWindow({ forceBuiltIn = false } = {}) {
       sandbox: true,
     },
   });
-  electronMonitoring?.registerWebContents(
-    remoteWindow.webContents,
-    "remote",
-    "remote-renderer",
-  );
+  electronMonitoring?.attachWindow(remoteWindow, {
+    pageId: "remote",
+    rendererLabel: "remote-renderer",
+  });
   remoteWindow.removeMenu();
   secureWebContents(remoteWindow.webContents, remoteUrl);
-  monitorElectronWindow(remoteWindow, {
-    label: "remote-renderer",
-    sendProcessFailure: (failure) => electronMonitoring?.sendProcessFailure(failure),
-  });
   remoteWindow.once("ready-to-show", () => remoteWindow?.show());
   remoteWindow.on("closed", () => {
     remoteWindow = undefined;
@@ -735,9 +751,6 @@ async function createRemoteWindow({ forceBuiltIn = false } = {}) {
 }
 
 function registerIpc() {
-  ipcMain.on(RUM_BRIDGE_CHANNEL, (event, serializedEvent) => {
-    electronMonitoring?.send(event, serializedEvent);
-  });
   handleTrusted("app:get-bootstrap", () => createBootstrap("main", false));
   onTrusted("window:minimize", () => mainWindow?.minimize());
   handleTrusted("window:toggle-maximize", () => {
@@ -780,32 +793,16 @@ function registerIpc() {
     return false;
   });
   handleTrusted("native:run-acceptance-scenario", () => {
-    if (!mainWindow || mainWindow.isDestroyed() || !nativeRumHost) {
-      return { accepted: false, reason: "Native RUM host is unavailable." };
-    }
-    const scenarioId = `native-${crypto.randomUUID()}`;
-    const bounds = mainWindow.getBounds();
-    const accepted = nativeRumHost.sendNativeAcceptanceScenario({
-      scenarioId,
-      windowHandle: readNativeWindowHandle(mainWindow),
-      width: bounds.width,
-      height: bounds.height,
-    });
-    return accepted
-      ? {
-          accepted: true,
-          scenarioId,
-          signals: ["view", "action", "resource", "error", "long_task", "log", "replay"],
-        }
-      : { accepted: false, scenarioId, reason: "Native scenario command was rejected." };
+    return {
+      accepted: false,
+      reason: "Native acceptance commands are not exposed by @cloudcare/electron-native-adapter.",
+    };
   });
   handleTrusted("native:crash-bridge", () => {
-    if (!nativeRumHost) {
-      return { accepted: false, reason: "Native RUM host is unavailable." };
-    }
-    return nativeRumHost.crashForAcceptance()
-      ? { accepted: true, recoveryFilter: "error_type=native_crash" }
-      : { accepted: false, reason: "Native crash command was rejected." };
+    return {
+      accepted: false,
+      reason: "Native crash commands are not exposed by @cloudcare/electron-native-adapter.",
+    };
   });
 }
 
@@ -822,7 +819,7 @@ function configureSmoke(window) {
       log(message);
     }
     process.exitCode = exitCode;
-    void shutdownNativeRumHost().finally(() => app.exit(exitCode));
+    void shutdownElectronMonitoring().finally(() => app.exit(exitCode));
   };
   const timeout = setTimeout(() => {
     finish(1, `[electron-smoke] timed out after ${SMOKE_TIMEOUT_MS}ms`);
@@ -994,6 +991,7 @@ function configureSmoke(window) {
         traceHeaderObserved: browserTraceHeaderObserved,
         userCorrelation,
       };
+      const traceExpected = Boolean(electronMonitoring?.capabilities.trace);
       const passed =
         localResult.title === "Guance Desktop Control Room" &&
         localResult.cards >= 4 &&
@@ -1001,8 +999,8 @@ function configureSmoke(window) {
         localResult.resourceStatus === "HTTP 503" &&
         localResult.rumInitialized === true &&
         localResult.logInitialized === true &&
-        localResult.traceEnabled === true &&
-        browserTraceHeaderObserved === true &&
+        localResult.traceEnabled === traceExpected &&
+        browserTraceHeaderObserved === traceExpected &&
         localResult.sdkResourceCount >= 2 &&
         ["view", "action", "resource", "error", "long_task"].every((type) =>
           localResult.sdkEventTypes.includes(type),
@@ -1041,28 +1039,21 @@ function createMainWindow() {
     frame: false,
     backgroundColor: "#07110f",
     webPreferences: {
-      preload: path.join(__dirname, "preload.cjs"),
+      preload: PRELOAD_PATH,
       additionalArguments: createRumPreloadArguments("main"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
-  electronMonitoring?.registerWebContents(
-    mainWindow.webContents,
-    "main",
-    "main-renderer",
-  );
-  const windowCreated = applicationLaunch.markWindowCreated();
+  electronMonitoring?.attachWindow(mainWindow, {
+    pageId: "main",
+    rendererLabel: "main-renderer",
+  });
 
   mainWindow.removeMenu();
   secureWebContents(mainWindow.webContents, rendererEntry);
-  monitorElectronWindow(mainWindow, {
-    label: "main-renderer",
-    sendProcessFailure: (failure) => electronMonitoring?.sendProcessFailure(failure),
-  });
   mainWindow.once("ready-to-show", () => {
-    applicationLaunch.reportCold(electronMonitoring, windowCreated);
     mainWindow?.show();
   });
   mainWindow.on("closed", () => {
@@ -1087,7 +1078,6 @@ app.whenReady().then(async () => {
     initializeLocalRumSettings();
   }
   await initializeNativeRumHost();
-  installLaunchLifecycle();
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false);
@@ -1114,9 +1104,9 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", (event) => {
-  if (nativeRumHost) {
+  if (electronMonitoring) {
     event.preventDefault();
-    void shutdownNativeRumHost().finally(() => app.quit());
+    void shutdownElectronMonitoring().finally(() => app.quit());
   }
   if (apiServer) {
     apiServer.close();

@@ -274,7 +274,7 @@ int main() {
     HWND button = nullptr;
     HWND window = create_smoke_window(edit, button);
 
-    SmokeServer server(5);
+    SmokeServer server(6);
     const auto datakit_url = "http://127.0.0.1:" + std::to_string(server.port());
 
     guance_sdk_config config{};
@@ -352,8 +352,19 @@ int main() {
     guance_rum_stop_view(handle);
     guance_sdk_flush(handle);
 
-    const auto requests = server.wait_for_requests();
-    assert(requests.size() == 5);
+    const auto received = server.wait_for_requests();
+    assert(received.size() == 6);
+    // The initial View now travels through the RUM channel before the Replay snapshots.
+    std::vector<std::string> requests;
+    std::vector<std::string> rum_requests;
+    for (const auto& item : received) {
+        if (contains(item, "POST /v1/write/rum/replay")) requests.push_back(item);
+        else rum_requests.push_back(item);
+    }
+    assert(requests.size() == 4);
+    assert(rum_requests.size() == 2);
+    assert(contains(guance::test::inflate_http_request_body(rum_requests[0]), "is_active=true"));
+    requests.push_back(rum_requests[1]);
     for (const auto& replay_request : requests) {
         if (contains(replay_request, "POST /v1/write/rum/replay")) {
             if (!contains(replay_request, "name=\"view_id\"\r\n\r\n") ||

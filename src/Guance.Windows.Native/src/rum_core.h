@@ -1,6 +1,7 @@
 #pragma once
 
 #include "guance_sdk.h"
+#include "async_persistence.h"
 #include "crash_envelope.h"
 #include "data_modifier.h"
 #include "hang_state_machine.h"
@@ -27,6 +28,7 @@ namespace guance::rum {
 
 class NativeMonitoring;
 class ApplicationLaunchMonitor;
+class ReplayBridge;
 struct ApplicationLaunchDecision;
 
 struct Config {
@@ -36,7 +38,7 @@ struct Config {
     std::string rum_app_id;
     std::string service_name = "df_rum_windows_native";
     std::string env = "prod";
-    std::string version = "1.0.0";
+    std::string version;
     double sample_rate = 1.0;
     double session_error_sample_rate = 0.0;
     bool session_replay_enabled = false;
@@ -113,6 +115,7 @@ public:
     NativeDiagnostics diagnostics() const;
     NativeLogDiagnostics log_diagnostics() const;
     bool write_line(const char* line, std::size_t length);
+    void set_electron_sdk_version(std::string version);
     void set_user(const char* id, const char* name, const char* email);
     void clear_user();
     void add_global_context(const char* key, const char* value);
@@ -134,12 +137,15 @@ public:
     bool configure_resource_collection(const guance_rum_resource_collection_config& config);
     bool configure_data_modifiers(const guance_data_modifier_config& config);
     bool configure_trace(const guance_trace_config& config);
+    bool configure_trace(const guance_trace_config_v2& config);
     bool configure_logging(const guance_log_config& config);
+    bool configure_logging(const guance_log_config_v2& config);
     bool add_log(
         const char* content,
         const char* status,
         const guance_log_property* properties,
-        uint32_t property_count);
+        uint32_t property_count,
+        const std::string& web_sdk_version = {});
     std::optional<TraceContext> create_trace_context(
         const char* url,
         const char* method) const;
@@ -169,6 +175,7 @@ public:
     void set_session_replay_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy);
     void set_session_replay_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy privacy);
     void set_session_replay_hidden(uintptr_t hwnd, bool hidden);
+    bool session_replay_available() const;
     bool enable_native_monitoring(const guance_sdk_native_monitoring_config& config);
     void disable_native_monitoring();
     void disable_automatic_app_launch();
@@ -198,6 +205,8 @@ private:
         int resource_count = 0;
         int error_count = 0;
         int long_task_count = 0;
+        int64_t last_updated_monotonic_ns = 0;
+        int64_t last_update_ns = 0;
     };
 
     struct Resource {
@@ -228,48 +237,40 @@ private:
         Fields fields;
     };
 
-    struct ReplaySegment {
-        int64_t created_ms = 0;
-        std::string content_type;
-        std::string body;
+    struct UploadBudgetDecision {
+        bool allowed = false;
+        std::chrono::steady_clock::time_point retry_at{};
     };
 
-    struct ReplayPendingRecord {
-        int64_t timestamp_ms = 0;
-        std::string json;
-        std::string coalesce_key;
-    };
-
-    RumEvent base_event(const std::string& measurement, int64_t timestamp_ns);
-    void apply_user_identity(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
+    // Caller holds mutex_. Copy all mutable context into the event before releasing it.
+    RumEvent base_event_locked(const std::string& measurement, int64_t timestamp_ns);
+    void apply_sdk_package_info_locked(RumEvent& event, const std::string& web_version = {}) const;
+    void apply_user_identity_locked(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
     bool enqueue(RumEvent event);
     void apply_modifiers(RumEvent& event);
+    std::string format_event_line(const RumEvent& event) const;
     bool sampled_for(const std::string& measurement) const;
-    void capture_session_replay_snapshot();
-    std::string build_session_replay_snapshot_record(int64_t timestamp_ms);
-    std::pair<std::string, std::string> build_session_replay_segment(std::string records_json, int records_count, bool has_full_snapshot, const std::string& creation_reason, int64_t start_ms, int64_t end_ms, const std::string& view_id_override);
-    void add_replay_record(
-        std::string record_json,
-        bool has_full_snapshot,
-        const std::string& creation_reason,
-        int64_t timestamp_ms,
-        std::string coalesce_key = {},
-        std::string view_id_override = {});
-    void flush_replay_pending_locked();
-    void enqueue_replay_segment(std::string content_type, std::string body);
     void track_action(const Action& action, int64_t duration_ns);
     std::optional<Action> current_action_locked() const;
     bool close_current_action_locked(int64_t now_monotonic_ns);
     bool close_current_action_if_needed_locked(int64_t now_monotonic_ns, bool allow_normal_timeout);
     void action_timeout_loop();
-    void run_upload_cycle(bool force_seal);
+    void track_view_locked(View& view, bool is_active);
+    std::optional<std::chrono::steady_clock::time_point> run_upload_cycle(bool force_seal);
     void upload_loop();
     void notify_upload_worker();
     void stop_upload_worker();
+    void stop_persistence_worker();
     void record_rum_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
-    void record_replay_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
     void record_log_transport_result(bool delete_from_queue, bool retry_later, int status_code, int error_code, int64_t latency_ms);
-    bool consume_upload_budget(int64_t payload_bytes);
+    void refill_upload_budget(std::chrono::steady_clock::time_point now);
+    std::optional<std::chrono::steady_clock::time_point> upload_request_budget_retry();
+    UploadBudgetDecision consume_upload_budget(int64_t payload_bytes);
+    static void replay_wake_upload(void* context);
+    static int replay_reserve_upload(void* context, int64_t bytes, int64_t* retry_after_ms);
+    static int replay_reserve_cache(void* context, const char* path, int64_t bytes, int32_t stream, int discard_new);
+    static void replay_move_cache(void* context, const char* source, const char* destination);
+    static void replay_release_cache(void* context, const char* path);
     std::string start_resource_impl(const char* url, const char* method, bool automatic);
 
     Config config_;
@@ -277,16 +278,19 @@ private:
     int64_t sdk_initialized_monotonic_ns_ = 0;
     std::string session_id_;
     std::string anonymous_user_id_;
+    std::string electron_sdk_version_;
     Tags global_context_;
     Tags rum_context_;
     Tags user_tags_;
     std::optional<View> active_view_;
     std::unordered_map<std::string, Action> active_actions_;
     std::unordered_map<std::string, Resource> resources_;
-    std::unique_ptr<QueueStore> queue_;
-    std::unique_ptr<QueueStore> replay_queue_;
-    std::unique_ptr<QueueStore> log_queue_;
+    // Destroy the Replay module before its host cache quota, including on construction failure.
     std::shared_ptr<CacheQuota> cache_quota_;
+    std::unique_ptr<QueueStore> queue_;
+    std::unique_ptr<ReplayBridge> replay_;
+    std::unique_ptr<QueueStore> log_queue_;
+    std::unique_ptr<AsyncPersistence> persistence_;
     std::unique_ptr<NativeMonitoring> native_monitoring_;
     std::unique_ptr<ApplicationLaunchMonitor> application_launch_monitor_;
     std::mutex application_launch_monitor_mutex_;
@@ -295,12 +299,6 @@ private:
     DataModifierConfig data_modifier_config_;
     TraceConfig trace_config_;
     LogConfig log_config_;
-    std::vector<ReplaySegment> replay_error_buffer_;
-    std::vector<ReplayPendingRecord> replay_pending_records_;
-    std::vector<uintptr_t> replay_windows_;
-    std::unordered_map<uintptr_t, guance_rum_session_replay_text_privacy> replay_text_privacy_;
-    std::unordered_map<uintptr_t, guance_rum_session_replay_touch_privacy> replay_touch_privacy_;
-    std::unordered_map<uintptr_t, bool> replay_hidden_;
     mutable std::mutex mutex_;
     std::condition_variable action_timeout_cv_;
     std::thread action_timeout_thread_;
@@ -315,47 +313,34 @@ private:
     bool upload_wake_requested_ = false;
     bool session_sampled_ = true;
     bool session_error_sampled_ = false;
-    bool session_replay_sampled_ = false;
-    bool session_replay_error_sampled_ = false;
-    bool session_replay_recording_ = false;
     bool cold_launch_emitted_ = false;
-    int replay_index_in_view_ = 0;
-    std::string replay_segment_view_id_;
-    std::string replay_pending_view_id_;
-    bool replay_pending_has_full_snapshot_ = false;
-    std::string replay_pending_creation_reason_ = "incremental";
-    int64_t replay_pending_start_ms_ = 0;
-    int64_t replay_pending_end_ms_ = 0;
-    std::size_t replay_pending_bytes_ = 0;
     std::atomic<int64_t> rum_events_enqueued_{0};
+    std::atomic<int64_t> rum_persistence_failure_count_{0};
     std::atomic<int64_t> rum_upload_success_count_{0};
     std::atomic<int64_t> rum_upload_retry_count_{0};
     std::atomic<int64_t> rum_upload_terminal_failure_count_{0};
-    std::atomic<int64_t> replay_upload_success_count_{0};
-    std::atomic<int64_t> replay_upload_retry_count_{0};
-    std::atomic<int64_t> replay_upload_terminal_failure_count_{0};
     std::atomic<int64_t> logs_enqueued_{0};
     std::atomic<int64_t> logs_dropped_{0};
     std::atomic<int64_t> log_upload_success_count_{0};
     std::atomic<int64_t> log_upload_retry_count_{0};
     std::atomic<int64_t> log_upload_terminal_failure_count_{0};
     std::atomic<int64_t> last_rum_upload_status_code_{0};
-    std::atomic<int64_t> last_replay_upload_status_code_{0};
     std::atomic<int64_t> last_log_upload_status_code_{0};
     std::atomic<int64_t> last_rum_upload_error_code_{0};
-    std::atomic<int64_t> last_replay_upload_error_code_{0};
     std::atomic<int64_t> last_log_upload_error_code_{0};
     std::atomic<int64_t> last_rum_upload_latency_ms_{0};
-    std::atomic<int64_t> last_replay_upload_latency_ms_{0};
     std::atomic<int64_t> last_log_upload_latency_ms_{0};
     std::chrono::steady_clock::time_point upload_budget_updated_at_ = std::chrono::steady_clock::now();
     double upload_byte_tokens_ = 0;
     double upload_request_tokens_ = 0;
     std::size_t upload_schedule_cursor_ = 0;
+    uint64_t rum_package_sequence_ = 0;
+    uint64_t log_package_sequence_ = 0;
     std::array<std::chrono::steady_clock::time_point, 3> upload_retry_not_before_{};
     std::array<int, 3> upload_retry_attempts_{};
 };
 
 Config from_c_config(const guance_sdk_config* config);
+Config from_c_config_v2(const guance_sdk_config_v2* config);
 
 } // namespace guance::rum

@@ -1,4 +1,5 @@
 #include "guance_sdk.h"
+#include "rum_core.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,6 +16,7 @@ constexpr const char* kLaunchCommandPrefix = "@guance-launch\t";
 constexpr const char* kErrorCommandPrefix = "@guance-error\t";
 constexpr const char* kReplayCommandPrefix = "@guance-replay\t";
 constexpr const char* kLogCommandPrefix = "@guance-log\t";
+constexpr const char* kSdkPackageCommandPrefix = "@guance-sdk-pkg\telectron=";
 
 enum class CommandResult {
     not_command,
@@ -230,6 +232,20 @@ CommandResult handle_error_command(
     return CommandResult::accepted;
 }
 
+CommandResult handle_sdk_package_command(guance_sdk_handle handle, const std::string& line) {
+    if (line.rfind("@guance-sdk-pkg\t", 0) != 0) return CommandResult::not_command;
+    if (line.rfind(kSdkPackageCommandPrefix, 0) != 0) return CommandResult::rejected;
+    const auto version = line.substr(std::char_traits<char>::length(kSdkPackageCommandPrefix));
+    if (version.empty() || version.size() > 128 ||
+        !std::all_of(version.begin(), version.end(), [](unsigned char value) {
+            return (value >= '0' && value <= '9') ||
+                (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') ||
+                value == '.' || value == '-' || value == '+';
+        })) return CommandResult::rejected;
+    static_cast<guance::rum::RumCore*>(handle)->set_electron_sdk_version(version);
+    return CommandResult::accepted;
+}
+
 CommandResult handle_log_command(
     guance_sdk_handle handle,
     const std::string& line) {
@@ -274,15 +290,21 @@ CommandResult handle_log_command(
 
     std::vector<guance_log_property> properties;
     properties.reserve(property_storage.size());
+    std::string web_sdk_version;
     for (const auto& [key, value] : property_storage) {
+        if (key == "sdk_version") {
+            web_sdk_version = value;
+            continue;
+        }
+        if (key == "sdk_pkg_info") continue;
         properties.push_back({key.c_str(), value.c_str()});
     }
-    return guance_log_add(
-        handle,
+    return static_cast<guance::rum::RumCore*>(handle)->add_log(
         message.c_str(),
         status.c_str(),
         properties.data(),
-        static_cast<uint32_t>(properties.size())) == 1
+        static_cast<uint32_t>(properties.size()),
+        web_sdk_version)
         ? CommandResult::accepted
         : CommandResult::rejected;
 }
@@ -354,6 +376,7 @@ extern "C" int guance_sdk_write_electron_bridge_line(
             return -1;
         };
         for (const auto handler : {
+                 handle_sdk_package_command,
                  handle_launch_command,
                  handle_error_command,
                  handle_log_command,

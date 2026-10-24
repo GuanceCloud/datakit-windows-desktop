@@ -12,6 +12,62 @@ namespace Guance.Windows.Tests;
 
 public sealed class WebViewInstrumentationTests
 {
+    [Theory]
+    [InlineData("view")]
+    [InlineData("action")]
+    [InlineData("resource")]
+    [InlineData("error")]
+    [InlineData("long_task")]
+    public async Task BrowserRecords_ReportTheirOwnWebVersionWithoutChangingHostIdentity(string measurement)
+    {
+        var queue = new MemoryRumQueue();
+        await using var client = CreateClient(queue);
+        foreach (var version in new[] { "3.3.5", "3.3.6-beta.1" })
+        {
+            var record = JsonSerializer.SerializeToElement(new
+            {
+                measurement,
+                time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                tags = new { sdk_version = version, sdk_pkg_info = "untrusted-package-info" },
+                fields = new { value = 1, sdk_pkg_info = "untrusted-field" }
+            });
+            client.TrackWebViewRumRecord(record, null, null, "https://example.test/");
+        }
+        client.AddAction("Host action", "custom", TimeSpan.FromMilliseconds(1));
+        var lines = (await queue.PeekAsync(20, CancellationToken.None)).Select(item => item.Line).ToArray();
+        foreach (var version in new[] { "3.3.5", "3.3.6-beta.1" })
+        {
+            var line = Assert.Single(lines, line => line.Contains($"sdk_pkg_info={{\"web\":\"{version}\"}}", StringComparison.Ordinal));
+            Assert.Contains($"sdk_version={typeof(GuanceClient).Assembly.GetName().Version}", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("untrusted-", line, StringComparison.Ordinal);
+        }
+        var hostLine = Assert.Single(lines, line => line.Contains("action_name=Host\\ action", StringComparison.Ordinal));
+        Assert.DoesNotContain("sdk_pkg_info", hostLine, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(123)]
+    public async Task BrowserRecords_OmitPackageInfoWhenWebVersionIsUnavailable(object? version)
+    {
+        var queue = new MemoryRumQueue();
+        await using var client = CreateClient(queue);
+        var tags = new Dictionary<string, object?> { ["sdk_pkg_info"] = "untrusted" };
+        if (version is not null) tags["sdk_version"] = version;
+        var record = JsonSerializer.SerializeToElement(new
+        {
+            measurement = "action",
+            time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            tags,
+            fields = new { value = 1 }
+        });
+        client.TrackWebViewRumRecord(record, null, null, "https://example.test/");
+        var line = Assert.Single(await queue.PeekAsync(20, CancellationToken.None)).Line;
+        Assert.DoesNotContain("sdk_pkg_info", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AttachedWebView_CollectsPageActionErrorAndResourceEvents()
     {

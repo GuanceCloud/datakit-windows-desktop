@@ -3,15 +3,84 @@
 All notable changes to `Guance.Windows.Native`, distributed through the
 `guance-windows-native` vcpkg port, are recorded here.
 
-## Unreleased
+## [Unreleased]
 
 ### Added
 
 - Optional Qt 5.15 and Qt 6 adapter features for Core, Widgets, Qt Quick/QML, Network, and WebEngine applications.
 - Standalone Qt-owned and mixed application-owned Native SDK Handle entry points.
 - Qt Widgets and Qt Quick View, Action, long-task, network, and control-level Session Replay instrumentation.
-- A versioned framework Replay C ABI for adding Qt-native snapshots to the Native-owned Session and Replay timeline.
+- A versioned framework Replay C ABI for adding Qt-native snapshots to the Native-owned Session and optional Replay component.
 - Trusted-origin Qt WebEngine Browser RUM, Log, and Session Replay bridging with explicit and automatic attachment.
+## [0.1.0-alpha.11]
+
+### Added
+
+- Electron host telemetry now reports the installed npm adapter version as `electron` in the `sdk_pkg_info` JSON tag. Browser RUM and Logs also include the Browser SDK version as `web` when available, in both Full and Mixed Mode. The Windows host `sdk_name` and `sdk_version` remain unchanged.
+
+### Fixed
+
+- Fixed a regression introduced in `0.1.0-alpha.10` that rejected Browser Session Replay full snapshots and incremental records forwarded by the Electron Bridge, preventing Replay segments from being uploaded. The legacy `session_id` argument remains optional and ignored; Native Core retains ownership of the Session identity.
+
+### Upgrade notes
+
+- Electron Full Mode applications using Replay must upgrade the base Windows Native runtime and optional Replay supplement together to the same version and architecture. Mixed Mode applications must upgrade the host's `guance-windows-native[replay]` dependency. The Replay fix does not require changes to the npm adapter JavaScript or managed NuGet Replay implementation.
+- Reporting the `electron` package version requires `@cloudcare/electron-native-adapter` version `0.1.0-alpha.6` or later.
+
+## [0.1.0-alpha.10]
+
+### Added
+
+- Optional same-version `guance_windows_replay.dll`, selected through the vcpkg `replay` feature. The core loads it from its own directory only when Replay is enabled and validates its module ABI and SDK version.
+- `guance_rum_is_session_replay_available()` to inspect optional component availability without changing existing configuration structures or Replay control APIs.
+- Separate Windows x64, x86, and ARM64 Electron Replay supplement archives and checksums alongside the base runtime archives.
+
+### Changed
+
+- The default Native package no longer includes the Replay implementation. Existing Replay applications must select `replay` and deploy its DLL beside the core DLL.
+- Missing, incompatible, or unloadable Replay components disable Replay with a diagnostic while RUM, Log, and Trace remain available. Electron Bridge capability negotiation now requires the actual Replay component.
+- Electron Full Mode installs Replay explicitly at build time through adapter `--with-replay` or `--replay-archive`; Mixed Mode uses the host's vcpkg `replay` feature.
+
+## [0.1.0-alpha.9]
+
+### Added
+
+- ABI-safe v2 SDK, Log, and Trace configuration structures and entry points with finite percentage sampling values from `0` through `100`. Existing structures and entry points retain their deprecated `0`-through-`1` fields and ABI.
+- Automatic application version detection from executable version metadata when no version is configured.
+
+### Changed
+
+- Electron Native hosts accept the new `*SAMPLING_RATE` environment variables while preserving the former `*SAMPLE_RATE` variables for compatibility.
+
+## [0.1.0-alpha.8]
+
+### Added
+
+- Android-compatible `sdk_data_id` values for Native RUM and Log records, including Electron bridge telemetry.
+- Versioned Windows x64, x86, and arm64 Electron runtime archives and checksums published with vcpkg SDK releases for npm adapter distribution.
+
+### Changed
+
+- Native RUM and Log writes now enter a bounded in-memory queue and persist on a dedicated worker, reducing caller-side disk I/O and upload churn. Explicit flush and shutdown provide a persistence barrier.
+- Persistent caches are now isolated by application, intake URL, and credential. Existing unscoped queues are retained without automatic migration or upload.
+- The `electron-bridge` vcpkg feature is deprecated and retained for one transition cycle. New Full Mode applications use the npm adapter with its bundled Windows runtime; Mixed Mode continues to use the native SDK from vcpkg.
+
+### Fixed
+
+- Active Views now persist initial, periodic, and terminal updates while retaining their identity and sampling state.
+- Native event context remains consistent during concurrent user and session identity updates.
+- Telemetry containing line breaks no longer corrupts native batch boundaries.
+- Cache leases now use recoverable instance ownership to prevent concurrent consumers from reclaiming live batches and to recover abandoned batches.
+
+### Removed
+
+- The duplicate `electron-adapter` vcpkg feature and bundled JavaScript files; Electron applications now install `@cloudcare/electron-native-adapter` with npm.
+
+## [0.1.0-alpha.7]
+
+### Fixed
+
+- Native RUM and Log uploads now emit zlib-wrapped Deflate bodies compatible with `Content-Encoding: deflate` receivers.
 
 ## [0.1.0-alpha.6]
 

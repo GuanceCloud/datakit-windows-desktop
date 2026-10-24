@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="../../Directory.Build.props" />
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Guance.Windows.Performance.ManagedWpfHost'">
+    <GuanceSdkMode Condition="'$(GuanceSdkMode)' == ''">candidate</GuanceSdkMode>
+    <BaseIntermediateOutputPath>obj\$(GuanceSdkMode)\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

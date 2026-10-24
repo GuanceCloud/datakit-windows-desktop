@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
 
     guance::qt::TraceOptions trace;
     trace.enabled = true;
-    trace.allowedUrlPrefixes = {QStringLiteral("https://example.com/")};
+    trace.allowedUrlPrefixes = QStringList{QStringLiteral("https://example.com/")};
     guance::qt::Sdk::instance().configureTrace(trace);
     guance::qt::Sdk::instance().enableAutomaticInstrumentation({}, &error);
 

@@ -599,7 +599,8 @@ public sealed class GuanceClientDiagnosticsTests
         await client.FlushAsync();
 
         Assert.Null(exception);
-        Assert.Single(rumQueue.Items, item => item.Line.StartsWith("view,", StringComparison.Ordinal));
+        Assert.Equal(2, rumQueue.Items.Count(item => item.Line.StartsWith("view,", StringComparison.Ordinal)));
+        Assert.Single(rumQueue.Items, item => item.Line.StartsWith("view,", StringComparison.Ordinal) && item.Line.Contains("is_active=false", StringComparison.Ordinal));
     }
 
     private static GuanceConfig CreateTestConfig() => new()

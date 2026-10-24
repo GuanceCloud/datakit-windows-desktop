@@ -15,7 +15,7 @@ Trace injection is enabled only when `traceEnabled` is true and `allowedTracingU
 Build all managed samples:
 
 ```powershell
-dotnet build ../Guance.Windows.sln
+dotnet build ../Windows.Rum.sln
 ```
 
 Run an individual application:
@@ -28,7 +28,7 @@ dotnet run --project WinUI3Sample/WinUI3Sample.csproj
 
 WPF demonstrates WebView2 and image privacy in addition to common RUM operations. WinForms and WinUI 3 provide the same View, Action, Resource, Error, Long Task, Replay, diagnostics, and flush controls. All three submit a startup log and use the shared configuration loader.
 
-Common command-line overrides include `--datakit-url`, `--dataway-url`, `--client-token`, `--rum-app-id`, `--service-name`, `--env`, `--version`, `--session-sample-rate`, `--logging-enabled`, `--log-sample-rate`, `--trace-enabled`, `--trace-sample-rate`, `--trace-type`, `--allowed-tracing-urls`, and `--webview-url`.
+Common command-line overrides include `--datakit-url`, `--dataway-url`, `--client-token`, `--rum-app-id`, `--service-name`, `--env`, `--version`, `--session-sampling-rate`, `--session-on-error-sampling-rate`, `--logging-enabled`, `--log-sampling-rate`, `--trace-enabled`, `--trace-sampling-rate`, `--trace-type`, `--allowed-tracing-urls`, and `--webview-url`. Deprecated `*sample-rate` options remain compatible for the first migration phase.
 
 ## Native C sample
 

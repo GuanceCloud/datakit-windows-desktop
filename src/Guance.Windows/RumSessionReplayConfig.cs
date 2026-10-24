@@ -3,12 +3,39 @@ namespace Guance.Windows;
 /// <summary>Configures experimental Windows Session Replay recording, limits, and privacy.</summary>
 public sealed class RumSessionReplayConfig
 {
+    private float? samplingRate;
+    private float? onErrorSamplingRate;
+    private double legacySampleRate = 1.0;
+    private double legacyOnErrorSampleRate;
+
     /// <summary>Enables Session Replay. It is disabled by default.</summary>
     public bool Enabled { get; init; }
-    /// <summary>Gets the replay sampling rate for normally sampled sessions.</summary>
-    public double SampleRate { get; init; } = 1.0;
-    /// <summary>Gets the additional replay sampling rate for error sessions.</summary>
-    public double OnErrorSampleRate { get; init; }
+    /// <summary>Gets the Replay sampling percentage for normally sampled sessions.</summary>
+    public float SamplingRate
+    {
+        get => SamplingRateValue.ToPercentage(samplingRate, legacySampleRate);
+        init => samplingRate = value;
+    }
+    /// <summary>Gets the additional Replay sampling percentage for error sessions.</summary>
+    public float OnErrorSamplingRate
+    {
+        get => SamplingRateValue.ToPercentage(onErrorSamplingRate, legacyOnErrorSampleRate);
+        init => onErrorSamplingRate = value;
+    }
+    /// <summary>Gets the legacy Replay sampling rate for normally sampled sessions.</summary>
+    [Obsolete("Use SamplingRate, expressed as a percentage from 0 through 100.")]
+    public double SampleRate
+    {
+        get => SamplingRateValue.ToProbability(samplingRate, legacySampleRate);
+        init => legacySampleRate = value;
+    }
+    /// <summary>Gets the legacy additional Replay sampling rate for error sessions.</summary>
+    [Obsolete("Use OnErrorSamplingRate, expressed as a percentage from 0 through 100.")]
+    public double OnErrorSampleRate
+    {
+        get => SamplingRateValue.ToProbability(onErrorSamplingRate, legacyOnErrorSampleRate);
+        init => legacyOnErrorSampleRate = value;
+    }
     /// <summary>Gets the default text and input privacy mode.</summary>
     public SessionReplayTextAndInputPrivacy TextAndInputPrivacy { get; init; } = SessionReplayTextAndInputPrivacy.MaskAll;
     /// <summary>Gets the default pointer and touch privacy mode.</summary>
@@ -64,6 +91,30 @@ public sealed class RumSessionReplayConfig
         @"\b(?:\d[ -]*?){13,19}\b",
         @"\b(?:\+?\d[\d -]{7,}\d)\b"
     };
+
+    internal double ResolvedSamplingRate =>
+        SamplingRateValue.ToProbability(samplingRate, legacySampleRate);
+
+    internal double ResolvedOnErrorSamplingRate =>
+        SamplingRateValue.ToProbability(onErrorSamplingRate, legacyOnErrorSampleRate);
+
+    internal void ValidateSamplingRates()
+    {
+        if (!samplingRate.HasValue && legacySampleRate is < 0 or > 1)
+        {
+            throw new InvalidOperationException("SessionReplay.SampleRate must be between 0 and 1.");
+        }
+        if (!onErrorSamplingRate.HasValue && legacyOnErrorSampleRate is < 0 or > 1)
+        {
+            throw new InvalidOperationException("SessionReplay.OnErrorSampleRate must be between 0 and 1.");
+        }
+        SamplingRateValue.ValidatePercentage(
+            samplingRate,
+            $"{nameof(RumSessionReplayConfig)}.{nameof(SamplingRate)}");
+        SamplingRateValue.ValidatePercentage(
+            onErrorSamplingRate,
+            $"{nameof(RumSessionReplayConfig)}.{nameof(OnErrorSamplingRate)}");
+    }
 }
 
 /// <summary>Specifies how Session Replay records text and input values.</summary>

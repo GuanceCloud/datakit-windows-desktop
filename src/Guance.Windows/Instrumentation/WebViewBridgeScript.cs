@@ -128,17 +128,17 @@ internal static class WebViewBridgeScript
             }
         }
     };
-    if (REPLAY_ENABLED) {
-        window.FTWebViewJavascriptBridge = nativeBridge;
-        cleanupCallbacks.push(() => {
-            if (window.FTWebViewJavascriptBridge === nativeBridge) {
-                if (previousNativeBridge === undefined) {
-                    delete window.FTWebViewJavascriptBridge;
-                } else {
-                    window.FTWebViewJavascriptBridge = previousNativeBridge;
-                }
+    window.FTWebViewJavascriptBridge = nativeBridge;
+    cleanupCallbacks.push(() => {
+        if (window.FTWebViewJavascriptBridge === nativeBridge) {
+            if (previousNativeBridge === undefined) {
+                delete window.FTWebViewJavascriptBridge;
+            } else {
+                window.FTWebViewJavascriptBridge = previousNativeBridge;
             }
-        });
+        }
+    });
+    if (REPLAY_ENABLED) {
         const snapshotTimer = window.setInterval(() => {
             try {
                 if (document.visibilityState !== 'hidden' &&

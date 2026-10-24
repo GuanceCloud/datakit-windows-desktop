@@ -25,7 +25,10 @@ internal static partial class WindowsDesktopInstrumentation
     private static readonly object ActiveClientGate = new();
     private static WeakReference<GuanceClient>? ActiveClient;
     private static bool WpfClassHandlersRegistered;
+    // WinForms Idle, ThreadException and message filters belong to the registering UI thread.
+    [ThreadStatic]
     private static bool WinFormsApplicationHandlersRegistered;
+    [ThreadStatic]
     private static WinFormsInputMessageFilter? WinFormsInputFilter;
     [ThreadStatic]
     private static bool WpfKeyboardInputActive;
@@ -548,9 +551,7 @@ internal static partial class WindowsDesktopInstrumentation
                 if (TryGetActiveClient(out var active))
                 {
                     active.NotifyApplicationForegrounding();
-                    active.StartView(FormName(form));
-                    active.CaptureSessionReplayFullSnapshot(form);
-                    QueueWinFormsFrameCompletion(form, attachment);
+                    StartWinFormsView(active, form, attachment);
                 }
             };
             form.Deactivate += (_, _) =>
@@ -581,15 +582,23 @@ internal static partial class WindowsDesktopInstrumentation
             };
             form.FormClosed += (_, _) =>
             {
-                if (TryGetActiveClient(out var active))
+                attachment.FormClosed = true;
+                if (TryGetActiveClient(out var active) && attachment.ViewId is not null &&
+                    active.GetActiveViewCorrelation().Id == attachment.ViewId)
                 {
                     active.StopView();
                 }
+                attachment.ViewId = null;
             };
             form.KeyDown += (_, args) => TrackWinFormsKeyDown(client, form, args);
             form.KeyUp += (_, _) => QueueWinFormsKeyboardInputReset(form);
             form.MouseDown += (_, _) => WinFormsKeyboardInputActive = false;
             QueueWinFormsFrameCompletion(form, attachment);
+            // The first Activated/Shown usually precede Application.Idle, where forms are discovered.
+            if (form.Visible && (form.ContainsFocus || ReferenceEquals(WinForms.Form.ActiveForm, form)))
+            {
+                StartWinFormsView(client, form, attachment);
+            }
         }
 
         if (form.MainMenuStrip is not null)
@@ -598,6 +607,18 @@ internal static partial class WindowsDesktopInstrumentation
         }
 
         AttachControls(client, form.Controls);
+    }
+
+    private static void StartWinFormsView(GuanceClient client, WinForms.Form form, AttachmentMarker attachment)
+    {
+        if (attachment.FormClosed || form.IsDisposed) return;
+        if (attachment.ViewId is null || client.GetActiveViewCorrelation().Id != attachment.ViewId)
+        {
+            client.StartView(FormName(form));
+            attachment.ViewId = client.GetActiveViewCorrelation().Id;
+        }
+        client.CaptureSessionReplayFullSnapshot(form);
+        QueueWinFormsFrameCompletion(form, attachment);
     }
 
     private static void QueueWinFormsFrameCompletion(
@@ -861,6 +882,14 @@ internal static partial class WindowsDesktopInstrumentation
             return control.Name;
         }
 
+        // Text is the current value for input controls, including both password modes.
+        // Never use it in action or replay interaction names, regardless of replay privacy.
+        if (control is WinForms.TextBoxBase or WinForms.ComboBox or WinForms.UpDownBase or
+            WinForms.DateTimePicker or WinForms.ListControl or WinForms.DataGridView or WinForms.TrackBar)
+        {
+            return control.GetType().Name;
+        }
+
         return string.IsNullOrWhiteSpace(control.Text) ? control.GetType().Name : control.Text;
     }
 
@@ -881,12 +910,19 @@ internal static partial class WindowsDesktopInstrumentation
             return item.Name;
         }
 
+        if (item is WinForms.ToolStripControlHost host)
+        {
+            return ControlName(host.Control);
+        }
+
         return string.IsNullOrWhiteSpace(item.Text) ? item.GetType().Name : item.Text;
     }
 
     private sealed class AttachmentMarker
     {
         public bool ViewStarted { get; set; }
+        public string? ViewId { get; set; }
+        public bool FormClosed { get; set; }
         public bool FrameCompletionQueued { get; set; }
     }
 

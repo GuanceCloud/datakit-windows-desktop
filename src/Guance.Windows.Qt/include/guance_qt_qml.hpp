@@ -43,6 +43,25 @@ private:
 class GUANCE_WINDOWS_QT_QML_EXPORT Replay final : public QObject {
     Q_OBJECT
 public:
+    enum TextPrivacy {
+        Allow = ReplayAttached::Allow,
+        MaskSensitiveInputs = ReplayAttached::MaskSensitiveInputs,
+        MaskAllInputs = ReplayAttached::MaskAllInputs,
+        MaskAll = ReplayAttached::MaskAll
+    };
+    Q_ENUM(TextPrivacy)
+    enum TouchPrivacy {
+        ShowTouches = ReplayAttached::ShowTouches,
+        HideTouches = ReplayAttached::HideTouches
+    };
+    Q_ENUM(TouchPrivacy)
+    enum ImagePrivacy {
+        MaskImages = ReplayAttached::MaskImages,
+        MaskLargeImages = ReplayAttached::MaskLargeImages,
+        AllowImages = ReplayAttached::AllowImages
+    };
+    Q_ENUM(ImagePrivacy)
+
     static ReplayAttached* qmlAttachedProperties(QObject* object);
 };
 

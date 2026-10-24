@@ -12,6 +12,12 @@ namespace Guance.Windows.Tests;
 public sealed class DatawayTransportTests
 {
     [Fact]
+    public void GuanceConfig_EnablesIntakeCompressionByDefault()
+    {
+        Assert.True(new GuanceConfig().CompressIntakeRequests);
+    }
+
+    [Fact]
     public void HttpHeaderRedactor_MasksSensitiveHeaders()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.com");
@@ -72,6 +78,7 @@ public sealed class DatawayTransportTests
             DatawayUrl = "https://openway.guance.com",
             ClientToken = "token value",
             RumAppId = "app",
+            CompressIntakeRequests = false,
             HttpMessageHandlerFactory = () => handler
         });
 
@@ -80,6 +87,35 @@ public sealed class DatawayTransportTests
         Assert.True(result.DeleteFromQueue);
         Assert.Equal("https://openway.guance.com/v1/write/rum?token=token%20value&to_headless=true", handler.RequestUri!.AbsoluteUri);
         Assert.Equal("view a=1i 1\n", handler.Body);
+        Assert.Matches(
+            "^rumm-0\\.[0-9A-Za-z]+\\.1\\.[0-9A-Za-z]{12}$",
+            Assert.IsType<string>(handler.PackageIdHeader));
+    }
+
+    [Fact]
+    public async Task SendAsync_AddsTheSameAndroidCompatiblePackageIdToEveryLine()
+    {
+        var handler = new CaptureHandler(new HttpResponseMessage(HttpStatusCode.OK));
+        using var transport = new DatawayTransport(new GuanceConfig
+        {
+            DatakitUrl = "http://127.0.0.1:9529",
+            RumAppId = "app",
+            CompressIntakeRequests = false,
+            HttpMessageHandlerFactory = () => handler
+        });
+
+        await transport.SendAsync(
+            new[]
+            {
+                new QueuedRumEvent(1, "view,sdk_data_id=0123456789abcdef value=1i 1\n", DateTimeOffset.UtcNow),
+                new QueuedRumEvent(2, "action,sdk_data_id=fedcba9876543210 value=1i 2\n", DateTimeOffset.UtcNow)
+            },
+            CancellationToken.None);
+
+        var packageId = Assert.IsType<string>(handler.PackageIdHeader)["rumm-".Length..];
+        Assert.Matches("^0\\.[0-9A-Za-z]+\\.2\\.[0-9A-Za-z]{12}$", packageId);
+        Assert.Contains($"sdk_data_id={packageId}.0123456789abcdef", handler.Body, StringComparison.Ordinal);
+        Assert.Contains($"sdk_data_id={packageId}.fedcba9876543210", handler.Body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -131,14 +167,13 @@ public sealed class DatawayTransportTests
     }
 
     [Fact]
-    public async Task SendAsync_CompressesDeflateBodyWhenEnabled()
+    public async Task SendAsync_CompressesZlibBodyByDefault()
     {
         var handler = new CaptureHandler(new HttpResponseMessage(HttpStatusCode.Accepted));
         using var transport = new DatawayTransport(new GuanceConfig
         {
             DatakitUrl = "http://127.0.0.1:9529",
             RumAppId = "app",
-            CompressIntakeRequests = true,
             HttpMessageHandlerFactory = () => handler
         });
 
@@ -148,7 +183,7 @@ public sealed class DatawayTransportTests
         Assert.NotNull(handler.BodyBytes);
         Assert.True(handler.BodyBytes!.LongLength <= UploadSizeEstimator.EstimateDeflateUpperBound(14));
         await using var input = new MemoryStream(handler.BodyBytes);
-        await using var deflate = new DeflateStream(input, CompressionMode.Decompress);
+        await using var deflate = new ZLibStream(input, CompressionMode.Decompress);
         using var reader = new StreamReader(deflate, Encoding.UTF8);
         Assert.Equal("view a=1i 1\n", await reader.ReadToEndAsync());
     }
@@ -190,10 +225,14 @@ public sealed class DatawayTransportTests
         public string? Body { get; private set; }
         public byte[]? BodyBytes { get; private set; }
         public IReadOnlyList<string> ContentEncodings { get; private set; } = Array.Empty<string>();
+        public string? PackageIdHeader { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             RequestUri = request.RequestUri;
+            PackageIdHeader = request.Headers.TryGetValues(RumConstants.PackageIdHeader, out var values)
+                ? values.Single()
+                : null;
             ContentEncodings = request.Content?.Headers.ContentEncoding.ToArray() ?? Array.Empty<string>();
             BodyBytes = request.Content is null ? null : await request.Content.ReadAsByteArrayAsync(cancellationToken);
             Body = request.Content is null || ContentEncodings.Contains("deflate", StringComparer.OrdinalIgnoreCase)

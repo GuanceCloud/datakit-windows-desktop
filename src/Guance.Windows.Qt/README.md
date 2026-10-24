@@ -54,6 +54,8 @@ target_link_libraries(my_app PRIVATE
 
 Manual source builds use the corresponding `GUANCE_WINDOWS_NATIVE_BUILD_QT_*` CMake options. The aggregate `GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER` option excludes WebEngine.
 
+Qt features do not install Session Replay by default. Select `guance-windows-native[qt-adapter,replay]` for Widgets/QML Replay, adding `qt-webengine` when needed. Source builds additionally set `GUANCE_WINDOWS_NATIVE_BUILD_REPLAY=ON`. Deploy the matching `guance_windows_replay.dll` beside `guance_windows_native.dll` and enable Replay in the SDK configuration. Without the optional component, RUM, Log, Trace, and Qt instrumentation remain available; Replay records are rejected safely. `Sdk::diagnostics()["sessionReplayAvailable"]` reports component availability.
+
 The source adapter supports MSVC 2019/2022 builds for x64, x86, and ARM64 with either shared or static Qt/native libraries. The first full Qt runtime/CI lane and the current vcpkg port are dynamic x64. UWP, MinGW, Qt 4, and non-Windows targets are not supported.
 
 ## Qt Quick and QML
@@ -81,8 +83,8 @@ WebEngine is disabled by the aggregate feature and must be selected explicitly. 
 
 ```cpp
 guance::qt::WebEngineOptions web;
-web.allowedHosts = {"app.example.com", "*.trusted.example"};
-web.deniedHosts = {"private.trusted.example"}; // deny always wins
+web.allowedHosts = QStringList{"app.example.com", "*.trusted.example"};
+web.deniedHosts = QStringList{"private.trusted.example"}; // deny always wins
 web.shouldAttach = [](const QUrl& url) { return url.scheme() == "https"; };
 guance::qt::WebEngineInstrumentation::configure(web);
 ```

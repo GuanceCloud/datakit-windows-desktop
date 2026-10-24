@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "self-traffic-real-sdk-validation-v1",
+  "calibration": "functional-validation-not-performance-baseline",
+  "uiNodeCount": 30,
+  "fieldCount": 2,
+  "fieldValueLength": 24,
+  "phases": [
+    {
+      "name": "measured",
+      "durationSeconds": 20,
+      "intakeStatusCode": 200,
+      "actionsPerSecond": 2,
+      "logsPerSecond": 3,
+      "resourcesPerSecond": 0,
+      "uiMutationsPerSecond": 2,
+      "errorsPerSecond": 0.1,
+      "longTasksPerSecond": 0
+    }
+  ]
+}

@@ -6,7 +6,9 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <thread>
 
@@ -92,6 +94,26 @@ bool launch_crash_child(
     return wait_result == WAIT_OBJECT_0 && exit_code != 0 && exit_code != STILL_ACTIVE;
 }
 
+std::string cached_content(const std::filesystem::path& root) {
+    std::string content;
+    std::error_code ec;
+    // Owner/scoping directories may exceed MAX_PATH even with a short temporary root.
+    const auto long_root = std::filesystem::path(L"\\\\?\\" + std::filesystem::absolute(root).wstring());
+    for (std::filesystem::recursive_directory_iterator iterator(long_root, ec), end;
+         !ec && iterator != end;
+         iterator.increment(ec)) {
+        if (!iterator->is_regular_file(ec)) {
+            ec.clear();
+            continue;
+        }
+        std::ifstream input(iterator->path(), std::ios::binary);
+        content.append(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+    return content;
+}
+
 int child_main(const std::wstring& mode, const std::filesystem::path& crash_directory) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
@@ -115,6 +137,13 @@ int child_main(const std::wstring& mode, const std::filesystem::path& crash_dire
     const auto handle = guance_sdk_init(&core_config);
     if (handle == nullptr) {
         return 10;
+    }
+
+    if (mode == L"queue-flush-window") {
+        guance_rum_start_view(handle, "AbruptView");
+        guance_rum_add_action(handle, "flush-window-marker", "custom", 1'000'000);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1'500));
+        ExitProcess(23);
     }
 
     const auto path = crash_directory.string();
@@ -170,11 +199,11 @@ int64_t recover_once(const std::filesystem::path& crash_directory) {
     return diagnostics.rum_events_enqueued;
 }
 
-int64_t recover_default_on_init(const std::filesystem::path& root_directory) {
+int64_t recover_default_on_init(const std::filesystem::path& root_directory, const char* app = "native-crash-child") {
     const auto queue_path = (root_directory / "cache").string();
     guance_sdk_config core_config{};
     guance_sdk_config_init(&core_config);
-    core_config.rum_app_id = "native-crash-parent";
+    core_config.rum_app_id = app;
     core_config.sample_rate = 1.0;
     core_config.cache_path = queue_path.c_str();
     const auto handle = guance_sdk_init(&core_config);
@@ -229,6 +258,14 @@ int wmain(int argc, wchar_t** argv) {
     const auto crash_directory = unique_directory();
     std::filesystem::create_directories(crash_directory);
 
+    if (!launch_crash_child(executable, crash_directory, L"queue-flush-window") ||
+        cached_content(crash_directory / "cache").find("flush-window-marker") == std::string::npos ||
+        cached_content(crash_directory / "cache").find("view_name=AbruptView") == std::string::npos ||
+        cached_content(crash_directory / "cache").find("is_active=true") == std::string::npos) {
+        std::cerr << "Bounded active-stream flush did not survive process termination" << std::endl;
+        return 9;
+    }
+
     if (!launch_crash_child(executable, crash_directory, L"access") ||
         recover_once(crash_directory) != 1 ||
         recover_once(crash_directory) != 0) {
@@ -268,6 +305,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto default_directory = crash_directory / "default-recovery";
     std::filesystem::create_directories(default_directory);
     if (!launch_crash_child(executable, default_directory, L"access-default") ||
+        recover_default_on_init(default_directory, "other-app") != 0 ||
         recover_default_on_init(default_directory) != 1 ||
         recover_default_on_init(default_directory) != 0) {
         std::cerr << "Default crash path was not recovered during initialization" << std::endl;

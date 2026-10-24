@@ -23,6 +23,7 @@ public sealed class LogInputTests
             Version = "2.0.0",
             CacheDirectory = cacheDirectory,
             FlushInterval = TimeSpan.FromHours(1),
+            CompressIntakeRequests = false,
             HttpMessageHandlerFactory = () => new CaptureHandler(requests),
             Logging = new LogConfig
             {
@@ -60,6 +61,9 @@ public sealed class LogInputTests
         Assert.Contains("status=\"error\"", request.Body, StringComparison.Ordinal);
         Assert.Contains("order_id=\"A1001\"", request.Body, StringComparison.Ordinal);
         Assert.Contains("attempt=2i", request.Body, StringComparison.Ordinal);
+        Assert.Matches(
+            "(?:^|,)sdk_data_id=[0-9a-z]+\\.[0-9A-Za-z]+\\.1\\.[0-9A-Za-z]{12}\\.[0-9a-f]{16}(?:,| )",
+            request.Body);
     }
 
     [Fact]
@@ -176,7 +180,7 @@ public sealed class LogInputTests
     }
 
     [Fact]
-    public async Task AddLog_PreservesMultilineFieldContent()
+    public async Task AddLog_EscapesMultilineFieldContentInSingleProtocolRecord()
     {
         var requests = new List<CapturedRequest>();
         await using var client = CreateClient(requests, new LogConfig
@@ -188,7 +192,8 @@ public sealed class LogInputTests
         await client.FlushAsync();
 
         var body = Assert.Single(requests, item => item.Uri.AbsolutePath == "/v1/write/logging").Body;
-        Assert.Contains("message=\"first line\r\nsecond line\nthird line\"", body, StringComparison.Ordinal);
+        Assert.Contains("message=\"first line\\r\\nsecond line\\nthird line\"", body, StringComparison.Ordinal);
+        Assert.Single(body.Split('\n', StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]
@@ -269,6 +274,7 @@ public sealed class LogInputTests
             Env = "local",
             CacheDirectory = cacheDirectory,
             FlushInterval = TimeSpan.FromHours(1),
+            CompressIntakeRequests = false,
             HttpMessageHandlerFactory = () => new CaptureHandler(requests, statusCode),
             Logging = logging
         });

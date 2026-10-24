@@ -7,9 +7,9 @@ param(
 
     [string]$VcpkgExe,
 
-    [switch]$ElectronAdapter,
+    [switch]$ElectronBridge,
 
-    [switch]$ElectronBridge
+    [switch]$Replay
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,8 +25,7 @@ if (-not [string]::IsNullOrWhiteSpace($VcpkgExe)) {
 if ($ElectronBridge) {
     $arguments.ElectronBridge = $true
 }
-if ($ElectronAdapter) {
-    $arguments.ElectronAdapter = $true
+if ($Replay) {
+    $arguments.Replay = $true
 }
-
 & (Join-Path $PSScriptRoot "test-vcpkg-overlay.ps1") @arguments

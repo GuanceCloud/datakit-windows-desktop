@@ -1,0 +1,139 @@
+name: electron-runtime
+
+on:
+  push:
+    tags:
+      - 'vcpkg_*'
+  workflow_dispatch:
+    inputs:
+      sdk_tag:
+        description: 'Existing vcpkg_<version> native SDK tag'
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/electron-runtime.yml'
+      - 'build/*electron-runtime*'
+      - 'build/native-windows-cmake.ps1'
+      - 'build/common-tools.ps1'
+      - 'build/resolve-release-tag.ps1'
+      - 'src/Guance.Windows.Native/**'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: electron-runtime-${{ inputs.sdk_tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86, arm64]
+    env:
+      TARGET_ARCH: ${{ matrix.arch }}
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sdk_tag && format('refs/tags/{0}', inputs.sdk_tag) || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve SDK release
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SDK_TAG: ${{ inputs.sdk_tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '0.1.0'
+          $tag = ''
+          if ($env:EVENT_NAME -ne 'pull_request') {
+            $tag = $env:SDK_TAG
+            $version = & ./build/resolve-release-tag.ps1 -Tag $tag -ExpectedKind vcpkg -CheckChangelog
+            $tagCommit = & git rev-parse --verify "refs/tags/$tag^{commit}"
+            if ($LASTEXITCODE -ne 0) { throw 'Missing SDK release tag' }
+            $headCommit = & git rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $headCommit -cne $tagCommit) { throw 'SDK tag does not match checkout' }
+          }
+          $commit = & git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve source commit' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+      - name: Test release packaging and publication
+        shell: pwsh
+        run: |
+          & ./build/test-electron-runtime-pack.ps1
+          node --test build/test-publish-electron-runtime.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication tests failed' }
+      - name: Build native target (execute tests on x64)
+        shell: pwsh
+        env:
+          SDK_VERSION: ${{ steps.version.outputs.version }}
+        run: ./build/native-windows-cmake.ps1 -TargetArch $env:TARGET_ARCH -Configuration Release -SdkVersion $env:SDK_VERSION -BuildReplay
+      - name: Pack Electron runtime and Replay supplement
+        shell: pwsh
+        env:
+          SDK_TAG: ${{ steps.version.outputs.tag }}
+          SDK_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ($env:SDK_TAG) {
+            & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -ReleaseTag $env:SDK_TAG -TargetArch $env:TARGET_ARCH -ReplaySupplement -OutputDirectory artifacts/electron-replay
+          } else {
+            & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -TargetArch $env:TARGET_ARCH -OutputDirectory artifacts/electron-runtime
+            & ./build/pack-electron-runtime.ps1 -SdkVersion $env:SDK_VERSION -TargetArch $env:TARGET_ARCH -ReplaySupplement -OutputDirectory artifacts/electron-replay
+          }
+          Get-ChildItem -LiteralPath artifacts/electron-replay -Filter '*.tar.gz*' -File |
+            Copy-Item -Destination artifacts/electron-runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-runtime-win32-${{ matrix.arch }}
+          path: artifacts/electron-runtime/*.tar.gz*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name != 'pull_request' && github.repository == 'GuanceCloud/datakit-windows-desktop'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: electron-runtime-win32-*
+          merge-multiple: true
+          path: artifacts/electron-runtime
+      - name: Publish and verify SDK Release assets
+        uses: actions/github-script@v8
+        env:
+          SDK_TAG: ${{ needs.build.outputs.tag }}
+          SDK_COMMIT: ${{ needs.build.outputs.commit }}
+        with:
+          script: |
+            const { publishElectronRuntime } = require('./build/publish-electron-runtime.cjs');
+            const result = await publishElectronRuntime({
+              github, owner: context.repo.owner, repo: context.repo.repo,
+              tag: process.env.SDK_TAG, expectedCommit: process.env.SDK_COMMIT,
+              directory: 'artifacts/electron-runtime', log: core.info,
+            });
+            await core.summary.addHeading('Electron Windows x64 / x86 / arm64 runtimes')
+              .addLink(result.tag, result.url)
+              .addList(result.assets).write();

@@ -4,24 +4,8 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 
-const NATIVE_DIRECTORY = path.join(
-  __dirname,
-  "vcpkg_installed",
-  "x64-windows",
-  "tools",
-  "guance-windows-native",
-);
-const ELECTRON_ADAPTER_DIRECTORY = path.join(NATIVE_DIRECTORY, "electron");
-const { startFullMode } = require(path.join(
-  ELECTRON_ADAPTER_DIRECTORY,
-  "main",
-  "index.cjs",
-));
-const PRELOAD_PATH = path.join(
-  ELECTRON_ADAPTER_DIRECTORY,
-  "preload",
-  "standalone.cjs",
-);
+const { startFullMode } = require("@cloudcare/electron-native-adapter");
+const PRELOAD_PATH = require.resolve("@cloudcare/electron-native-adapter/preload/standalone");
 const IS_SMOKE = process.argv.includes("--guance-smoke");
 
 let mainWindow;
@@ -104,7 +88,6 @@ function createWindow() {
 app.whenReady().then(async () => {
   rumBridge = await startFullMode({
     ipcMain,
-    nativeDirectory: NATIVE_DIRECTORY,
     nativeSettings: readNativeSettings(),
     enableAppLaunch: true,
     onNativeOutput(stream, chunk) {
@@ -115,7 +98,8 @@ app.whenReady().then(async () => {
   createWindow();
   console.log("[rum-bridge] initialized path=full-mode");
 }).catch((error) => {
-  dialog.showErrorBox("Electron Full Mode sample failed to start", String(error.message || error));
+  if (IS_SMOKE) console.error(error);
+  else dialog.showErrorBox("Electron Full Mode sample failed to start", String(error.message || error));
   app.exit(1);
 });
 

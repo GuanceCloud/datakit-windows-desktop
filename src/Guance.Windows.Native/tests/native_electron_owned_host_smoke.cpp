@@ -65,11 +65,13 @@ int main() {
     set_environment(L"GUANCE_RUM_NATIVE_ENV", L"local");
     set_environment(L"GUANCE_RUM_NATIVE_VERSION", L"1.2.3");
     set_environment(L"GUANCE_RUM_NATIVE_CACHE_PATH", cache_path.wstring());
-    set_environment(L"GUANCE_RUM_NATIVE_SAMPLE_RATE", L"1");
+    set_environment(L"GUANCE_RUM_NATIVE_SAMPLE_RATE", L"0");
+    set_environment(L"GUANCE_RUM_NATIVE_SESSION_SAMPLING_RATE", L"100");
     set_environment(L"GUANCE_RUM_NATIVE_LOG_ENABLED", L"0");
     set_environment(L"GUANCE_RUM_NATIVE_SESSION_REPLAY_ENABLED", L"0");
     set_environment(L"GUANCE_RUM_NATIVE_TRACE_ENABLED", L"1");
     set_environment(L"GUANCE_RUM_NATIVE_TRACE_SAMPLE_RATE", L"0.75");
+    set_environment(L"GUANCE_RUM_NATIVE_TRACE_SAMPLING_RATE", L"12.5");
     set_environment(L"GUANCE_RUM_NATIVE_TRACE_TYPE", L"w3c_traceparent");
     set_environment(L"GUANCE_RUM_NATIVE_HTTP_TIMEOUT_MS", L"50");
 
@@ -119,7 +121,7 @@ int main() {
         "native-owned capabilities handshake is missing");
     require(handshake.find("\trum=1") != std::string::npos &&
         handshake.find("\ttrace=1") != std::string::npos &&
-        handshake.find("\ttrace_sample_rate=75") != std::string::npos,
+        handshake.find("\ttrace_sample_rate=12.5") != std::string::npos,
         "native-owned capabilities are incomplete");
     require(handshake.find("native-owned-app") == std::string::npos &&
         handshake.find("127.0.0.1") == std::string::npos,
@@ -168,8 +170,11 @@ int main() {
         queued.find("version=1.2.3") != std::string::npos,
         "native-owned SDK handle did not apply its trusted application context");
     require(queued.find("renderer-session") == std::string::npos &&
-        queued.find("renderer-sdk") == std::string::npos,
+        queued.find("sdk_name=renderer-sdk") == std::string::npos &&
+        queued.find("sdk_version=renderer-sdk") == std::string::npos,
         "native-owned SDK handle retained renderer-owned identity");
+    require(queued.find("sdk_pkg_info={\"web\":\"renderer-sdk\"}") != std::string::npos,
+        "native-owned SDK handle lost the Browser SDK package version");
     require(std::regex_search(
         queued,
         std::regex(

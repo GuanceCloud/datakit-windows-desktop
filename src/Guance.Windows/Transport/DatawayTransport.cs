@@ -5,6 +5,7 @@ namespace Guance.Windows.Transport;
 internal sealed class DatawayTransport : IDatawayTransport
 {
     private readonly LineProtocolTransport transport;
+    private readonly SdkDataIdPackageGenerator packageIdGenerator = new();
 
     public DatawayTransport(GuanceConfig config)
     {
@@ -13,8 +14,20 @@ internal sealed class DatawayTransport : IDatawayTransport
 
     public async Task<SendResult> SendAsync(IReadOnlyList<QueuedRumEvent> events, CancellationToken cancellationToken)
     {
-        var body = string.Concat(events.Select(item => item.Line));
-        return await transport.SendAsync(body, cancellationToken).ConfigureAwait(false);
+        if (events.Count == 0)
+        {
+            return SendResult.Success(204);
+        }
+
+        var packageId = packageIdGenerator.Create(events.Count);
+        var body = string.Concat(events.Select(item => SdkDataId.AddPackageId(item.Line, packageId)));
+        var result = await transport.SendAsync(body, packageId, cancellationToken, events.Count).ConfigureAwait(false);
+        if (result.StatusCode == 200)
+        {
+            packageIdGenerator.Advance();
+        }
+
+        return result;
     }
 
     public void Dispose()

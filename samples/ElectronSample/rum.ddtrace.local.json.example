@@ -8,17 +8,17 @@
   "version": "1.0.0",
   "debug": false,
   "rumEnabled": true,
-  "sessionSampleRate": 100,
+  "sessionSamplingRate": 100,
   "loggingEnabled": true,
-  "logSampleRate": 100,
+  "logSamplingRate": 100,
   "traceEnabled": true,
-  "traceSampleRate": 100,
+  "traceSamplingRate": 100,
   "traceType": "ddtrace",
   "allowedTracingUrls": [
     "https://api.example.com"
   ],
   "sessionReplayEnabled": true,
-  "sessionReplaySampleRate": 100,
-  "sessionReplayOnErrorSampleRate": 0,
+  "sessionReplaySamplingRate": 100,
+  "sessionReplayOnErrorSamplingRate": 0,
   "replayPrivacyLevel": "mask"
 }

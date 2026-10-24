@@ -67,6 +67,25 @@ double read_rate_environment(const wchar_t* name, double fallback) {
     }
 }
 
+float read_sampling_percentage(
+    const wchar_t* percentage_name,
+    const wchar_t* legacy_rate_name,
+    float fallback) {
+    const auto percentage = read_environment(percentage_name);
+    if (!percentage.empty()) {
+        try {
+            const float parsed = std::stof(percentage);
+            return std::isfinite(parsed) && parsed >= 0.0f && parsed <= 100.0f
+                ? parsed
+                : fallback;
+        } catch (...) {
+            return fallback;
+        }
+    }
+    return static_cast<float>(
+        read_rate_environment(legacy_rate_name, fallback / 100.0) * 100.0);
+}
+
 int read_integer_environment(const wchar_t* name, int fallback) {
     const auto value = read_environment(name);
     if (value.empty()) return fallback;
@@ -96,14 +115,14 @@ struct HostConfiguration {
     std::string version;
     std::string cache_path;
     std::string pipe_name;
-    double rum_sample_rate = 1.0;
+    float session_sampling_rate = 100.0f;
     bool logging_enabled = false;
-    double logging_sample_rate = 1.0;
+    float log_sampling_rate = 100.0f;
     bool replay_enabled = false;
-    double replay_sample_rate = 1.0;
+    float replay_sampling_rate = 100.0f;
     std::string replay_privacy = "mask";
     bool trace_enabled = false;
-    double trace_sample_rate = 1.0;
+    float trace_sampling_rate = 100.0f;
     std::string trace_type = "w3c_traceparent";
     std::string trace_allowed_urls;
     bool debug = false;
@@ -122,20 +141,29 @@ HostConfiguration load_configuration() {
     host.cache_path = read_environment(L"GUANCE_RUM_NATIVE_CACHE_PATH");
     host.pipe_name = read_environment(L"GUANCE_RUM_NATIVE_OWNED_PIPE_NAME");
     if (host.pipe_name.empty()) host.pipe_name = kDefaultPipeName;
-    host.rum_sample_rate = read_rate_environment(L"GUANCE_RUM_NATIVE_SAMPLE_RATE", 1.0);
+    host.session_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_SESSION_SAMPLING_RATE",
+        L"GUANCE_RUM_NATIVE_SAMPLE_RATE",
+        100.0f);
     host.logging_enabled = read_boolean_environment(L"GUANCE_RUM_NATIVE_LOG_ENABLED");
-    host.logging_sample_rate = read_rate_environment(
-        L"GUANCE_RUM_NATIVE_LOG_SAMPLE_RATE", 1.0);
+    host.log_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_LOG_SAMPLING_RATE",
+        L"GUANCE_RUM_NATIVE_LOG_SAMPLE_RATE",
+        100.0f);
     host.replay_enabled = read_boolean_environment(
         L"GUANCE_RUM_NATIVE_SESSION_REPLAY_ENABLED");
-    host.replay_sample_rate = read_rate_environment(
-        L"GUANCE_RUM_NATIVE_SESSION_REPLAY_SAMPLE_RATE", 1.0);
+    host.replay_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_SESSION_REPLAY_SAMPLING_RATE",
+        L"GUANCE_RUM_NATIVE_SESSION_REPLAY_SAMPLE_RATE",
+        100.0f);
     const auto replay_privacy = read_environment(
         L"GUANCE_RUM_NATIVE_REPLAY_PRIVACY_LEVEL");
     if (!replay_privacy.empty()) host.replay_privacy = replay_privacy;
     host.trace_enabled = read_boolean_environment(L"GUANCE_RUM_NATIVE_TRACE_ENABLED");
-    host.trace_sample_rate = read_rate_environment(
-        L"GUANCE_RUM_NATIVE_TRACE_SAMPLE_RATE", 1.0);
+    host.trace_sampling_rate = read_sampling_percentage(
+        L"GUANCE_RUM_NATIVE_TRACE_SAMPLING_RATE",
+        L"GUANCE_RUM_NATIVE_TRACE_SAMPLE_RATE",
+        100.0f);
     const auto trace_type = read_environment(L"GUANCE_RUM_NATIVE_TRACE_TYPE");
     if (!trace_type.empty()) host.trace_type = trace_type;
     host.trace_allowed_urls = read_environment(
@@ -172,42 +200,42 @@ int main() {
         return 2;
     }
 
-    guance_sdk_config config{};
-    guance_sdk_config_init(&config);
+    guance_sdk_config_v2 config{};
+    guance_sdk_config_v2_init(&config);
     config.dataway_url = host.dataway_url.c_str();
     config.datakit_url = host.datakit_url.c_str();
     config.client_token = host.client_token.c_str();
     config.rum_app_id = host.app_id.c_str();
     config.service_name = host.service.c_str();
     config.env = host.env.c_str();
-    config.version = host.version.c_str();
+    config.application_version = host.version.c_str();
     config.cache_path = host.cache_path.c_str();
-    config.sample_rate = host.rum_sample_rate;
+    config.session_sampling_rate = host.session_sampling_rate;
     config.session_replay_enabled = host.replay_enabled ? 1 : 0;
-    config.session_replay_sample_rate = host.replay_sample_rate;
+    config.session_replay_sampling_rate = host.replay_sampling_rate;
     config.debug = host.debug ? 1 : 0;
     config.http_timeout_ms = host.http_timeout_ms;
 
-    guance_sdk_handle sdk = guance_sdk_init(&config);
+    guance_sdk_handle sdk = guance_sdk_init_v2(&config);
     if (sdk == nullptr) {
         std::cerr << "[Guance.RUM.NativeOwnedHost] guance_sdk_init failed" << std::endl;
         return 3;
     }
 
-    guance_log_config logging{};
-    guance_log_config_init(&logging);
+    guance_log_config_v2 logging{};
+    guance_log_config_v2_init(&logging);
     logging.enable_custom_log = host.logging_enabled ? 1 : 0;
     logging.enable_link_rum_data = 1;
-    logging.sample_rate = host.logging_sample_rate;
+    logging.sampling_rate = host.log_sampling_rate;
 
-    guance_trace_config trace{};
-    guance_trace_config_init(&trace);
+    guance_trace_config_v2 trace{};
+    guance_trace_config_v2_init(&trace);
     trace.enable_auto_trace = host.trace_enabled ? 1 : 0;
     trace.enable_link_rum_data = 1;
-    trace.sample_rate = host.trace_sample_rate;
+    trace.sampling_rate = host.trace_sampling_rate;
     trace.trace_type = trace_type_from_name(host.trace_type);
-    if (guance_log_configure(sdk, &logging) != 1 ||
-        guance_trace_configure(sdk, &trace) != 1) {
+    if (guance_log_configure_v2(sdk, &logging) != 1 ||
+        guance_trace_configure_v2(sdk, &trace) != 1) {
         guance_sdk_shutdown(sdk);
         return 3;
     }
@@ -220,7 +248,7 @@ int main() {
     options.session_replay_enabled = host.replay_enabled ? 1 : 0;
     options.replay_privacy_level = host.replay_privacy.c_str();
     options.trace_enabled = host.trace_enabled ? 1 : 0;
-    options.trace_sample_rate = host.trace_sample_rate;
+    options.trace_sample_rate = static_cast<double>(host.trace_sampling_rate) / 100.0;
     options.trace_type = host.trace_type.c_str();
     options.trace_allowed_urls = host.trace_allowed_urls.c_str();
     options.debug = host.debug ? 1 : 0;

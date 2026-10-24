@@ -2,6 +2,74 @@
 
 All notable changes to the managed `Guance.Windows` NuGet package are recorded here.
 
+## [Unreleased]
+
+## [0.1.0-alpha.11]
+
+### Added
+
+- WebView2 Browser RUM events now report the Browser SDK version in the `sdk_pkg_info` JSON tag as `web`, while retaining the Windows host SDK identity.
+- `GuanceClient.GetUploadQueueDiagnosticsSnapshot()` exposes pending RUM, Log, and Replay work. The optional Diagnostics component now records event counts for SDK upload attempts.
+
+### Fixed
+
+- Browser RUM bridge registration no longer depends on enabling Session Replay or installing its optional component.
+- Escaped line breaks in string fields so multiline content cannot split protocol records.
+- SDK upload traffic no longer creates additional Resource records for its own intake requests.
+
+The optional Session Replay and Diagnostics packages are published at the same version.
+
+## [0.1.0-alpha.10]
+
+This version was tagged but not published because a Native CI test retained an outdated identity assertion. The corrected release is `0.1.0-alpha.11`.
+
+## [0.1.0-alpha.9]
+
+### Added
+
+- `GuanceClient.IsSessionReplayAvailable` to inspect the actual optional Replay component while existing configuration, recording, and privacy APIs remain in the core SDK.
+
+### Changed
+
+- Session Replay recording, encoding, persistence, and upload implementation now resides in the optional Replay package. Applications using Replay must add that package when upgrading; ordinary RUM, Log, and Trace do not require it.
+- When Replay is enabled but its component is missing, incompatible, or fails to load, the SDK reports a component diagnostic and continues other telemetry. WebView2 announces Replay only when the component is available.
+- NuGet release packaging validates matching core and Session Replay packages, with real package consumers covering Replay availability and missing-component behavior.
+
+The optional Replay package has separate [release notes](../Guance.Windows.SessionReplay/CHANGELOG.md)
+and requires the exact core version.
+
+## [0.1.0-alpha.8]
+
+### Added
+
+- Percentage sampling configuration for RUM Sessions, Error Sessions, Logs, Traces, and Session Replay through `float` values from `0` through `100`, including decimals. Existing `SampleRate` properties retain their deprecated `0`-through-`1` compatibility behavior.
+- Automatic application version detection from entry application metadata when no version is configured, including executable version detection in the bundled Native runtime.
+- Android-compatible `sdk_data_id` values for managed and bundled Native RUM and Log records.
+
+### Changed
+
+- Managed network state is cached to reduce repeated network discovery during event collection.
+- Persistent caches are now isolated by application, intake URL, and credential. Existing unscoped queues are retained without automatic migration or upload.
+- The bundled Native runtime now persists RUM and Log writes through a bounded in-memory queue and a dedicated worker, reducing caller-side disk I/O and upload churn. Explicit flush and shutdown provide a persistence barrier.
+
+### Fixed
+
+- Managed and bundled Native active Views now persist initial, periodic, and terminal updates while retaining their identity and sampling state.
+- WinForms automatic View tracking now establishes and retains form ownership consistently.
+- Automatic desktop Action names no longer include input control values.
+- Managed and bundled Native cache leases now use recoverable instance ownership to prevent concurrent consumers from reclaiming live batches and to recover abandoned batches.
+- The bundled Native runtime now preserves event context during concurrent identity updates and batch boundaries when telemetry contains line breaks.
+
+## [0.1.0-alpha.7]
+
+### Changed
+
+- Intake request compression is now enabled by default; applications can still disable it through `CompressIntakeRequests`.
+
+### Fixed
+
+- Managed and bundled Native RUM and Log uploads now emit zlib-wrapped Deflate bodies compatible with `Content-Encoding: deflate` receivers.
+
 ## [0.1.0-alpha.6]
 
 ### Added

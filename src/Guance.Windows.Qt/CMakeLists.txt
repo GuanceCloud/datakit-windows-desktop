@@ -156,10 +156,32 @@ if(BUILD_TESTING)
     set_target_properties(qt_core_smoke PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
     target_compile_features(qt_core_smoke PRIVATE cxx_std_17)
+    target_compile_definitions(qt_core_smoke PRIVATE
+        GUANCE_WINDOWS_QT_TEST_REPLAY=$<BOOL:${GUANCE_WINDOWS_NATIVE_BUILD_REPLAY}>)
     target_link_libraries(qt_core_smoke PRIVATE guance_windows_qt)
+    if(GUANCE_WINDOWS_NATIVE_BUILD_REPLAY)
+        add_dependencies(qt_core_smoke guance_windows_replay)
+    endif()
     guance_enable_assertions(qt_core_smoke)
     add_test(NAME qt_core_smoke COMMAND qt_core_smoke)
     list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS qt_core_smoke)
+    if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+        add_executable(qt_webengine_replay_smoke tests/qt_webengine_replay_smoke.cpp)
+        set_target_properties(qt_webengine_replay_smoke PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+        target_compile_features(qt_webengine_replay_smoke PRIVATE cxx_std_17)
+        target_compile_definitions(qt_webengine_replay_smoke PRIVATE
+            GUANCE_WINDOWS_QT_TEST_REPLAY=$<BOOL:${GUANCE_WINDOWS_NATIVE_BUILD_REPLAY}>)
+        target_link_libraries(qt_webengine_replay_smoke PRIVATE Guance::WindowsQtWebEngine)
+        guance_enable_assertions(qt_webengine_replay_smoke)
+        if(GUANCE_WINDOWS_NATIVE_BUILD_REPLAY)
+            add_dependencies(qt_webengine_replay_smoke guance_windows_replay)
+        endif()
+        add_test(NAME qt_webengine_replay_smoke COMMAND qt_webengine_replay_smoke)
+        set_tests_properties(qt_webengine_replay_smoke PROPERTIES TIMEOUT 45
+            ENVIRONMENT "QT_QPA_PLATFORM=windows;QT_OPENGL=software;QTWEBENGINE_DISABLE_SANDBOX=1;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS qt_webengine_replay_smoke)
+    endif()
     if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
         add_executable(qt_modules_smoke tests/qt_modules_smoke.cpp)
         set_target_properties(qt_modules_smoke PROPERTIES

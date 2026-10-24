@@ -19,8 +19,9 @@ internal sealed class SamplingController
     {
         lock (gate)
         {
-            SessionSampled = Hit(config.SampleRate);
-            SessionErrorSampled = !SessionSampled && Hit(config.SessionErrorSampleRate);
+            SessionSampled = Hit(config.ResolvedSessionSamplingRate);
+            SessionErrorSampled =
+                !SessionSampled && Hit(config.ResolvedSessionOnErrorSamplingRate);
         }
     }
 

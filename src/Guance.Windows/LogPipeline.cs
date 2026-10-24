@@ -76,8 +76,9 @@ internal sealed class LogPipeline : IAsyncDisposable
             return;
         }
 
-        if (config.Logging.SampleRate <= 0 ||
-            (config.Logging.SampleRate < 1 && Random.Shared.NextDouble() >= config.Logging.SampleRate))
+        var samplingRate = config.Logging.ResolvedSamplingRate;
+        if (samplingRate <= 0 ||
+            (samplingRate < 1 && Random.Shared.NextDouble() >= samplingRate))
         {
             Interlocked.Increment(ref logsDroppedBySampling);
             Report(RumDiagnosticLevel.Debug, "log_sampling", $"Dropped {normalizedStatus} log by sampling.");
@@ -160,7 +161,11 @@ internal sealed class LogPipeline : IAsyncDisposable
                     ? UploadSizeEstimator.EstimateDeflateUpperBound(batch.PayloadBytes)
                     : batch.PayloadBytes,
                 cancellationToken).ConfigureAwait(false);
-            var result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            SendResult result;
+            using (SdkTrafficBridge.BeginRetryScope(retryBackoff))
+            {
+                result = await transport.SendAsync(batch.Items, cancellationToken).ConfigureAwait(false);
+            }
             RecordUploadResult(result);
 
             if (result.DeleteFromQueue)
@@ -220,6 +225,11 @@ internal sealed class LogPipeline : IAsyncDisposable
                 notifyUploadReady();
             }
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
+    internal int PendingQueueWriteCount
+    {
+        get { lock (queueWriteGate) return pendingQueueWrites.Count; }
     }
 
     private async Task WaitForPendingQueueWritesAsync(CancellationToken cancellationToken)

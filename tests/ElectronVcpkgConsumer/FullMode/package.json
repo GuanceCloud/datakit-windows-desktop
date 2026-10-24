@@ -2,11 +2,11 @@
   "name": "guance-windows-electron-full-consumer-test",
   "version": "0.0.0",
   "private": true,
-  "description": "Electron vcpkg consumer acceptance test with the Bridge EXE owning the Windows SDK",
+  "description": "Real npm tarball Full Mode acceptance without vcpkg or a native compiler",
   "main": "main.cjs",
   "scripts": {
     "electron:install": "install-electron",
-    "native:install": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-native.ps1",
+    "package:win": "node scripts/package-windows.mjs",
     "start": "npm run electron:install && electron .",
     "verify": "npm run verify:native && npm run verify:electron",
     "verify:native": "node scripts/verify-native.cjs",
@@ -15,9 +15,11 @@
     "check": "node --check main.cjs && node --check renderer.js && npm test"
   },
   "dependencies": {
-    "@cloudcare/browser-rum": "3.3.6"
+    "@cloudcare/browser-rum": "3.3.6",
+    "@cloudcare/electron-native-adapter": "file:../../../artifacts/npm/electron-native-adapter.tgz"
   },
   "devDependencies": {
+    "@electron/packager": "20.0.4",
     "electron": "43.4.0"
   },
   "engines": {

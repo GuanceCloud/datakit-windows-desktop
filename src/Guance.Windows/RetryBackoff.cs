@@ -8,6 +8,7 @@ internal sealed class RetryBackoff
     private long retryScheduledAt;
     private TimeSpan retryDelay;
     private int attempt;
+    private int retryOrdinal;
 
     public RetryBackoff(TimeSpan baseDelay)
     {
@@ -22,11 +23,16 @@ internal sealed class RetryBackoff
         }
     }
 
+    // The exponential delay exponent is capped at ten. Keep a separate ordinal
+    // so diagnostics does not mistake later executed retries for retry ten.
+    public int RetryOrdinal { get { lock (gate) return retryOrdinal; } }
+
     public void Reset()
     {
         lock (gate)
         {
             attempt = 0;
+            retryOrdinal = 0;
             retryScheduledAt = 0;
             retryDelay = TimeSpan.Zero;
         }
@@ -37,6 +43,7 @@ internal sealed class RetryBackoff
         lock (gate)
         {
             attempt = Math.Min(attempt + 1, 10);
+            if (retryOrdinal < int.MaxValue) retryOrdinal++;
             var delayMilliseconds = Math.Min(
                 MaxDelay.TotalMilliseconds,
                 baseDelay.TotalMilliseconds * Math.Pow(2, attempt - 1));

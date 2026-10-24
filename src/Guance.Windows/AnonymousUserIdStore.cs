@@ -48,7 +48,7 @@ internal static class AnonymousUserIdStore
     internal static string GetPath(GuanceConfig config)
     {
         var scope = ComputeScope(config.RumAppId);
-        return Path.Combine(CachePath.GetRoot(config), "identity", scope + ".id");
+        return Path.Combine(CachePath.GetBaseRoot(config), "identity", scope + ".id");
     }
 
     internal static bool IsValid(string? value)

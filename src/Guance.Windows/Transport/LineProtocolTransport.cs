@@ -16,15 +16,17 @@ internal sealed class LineProtocolTransport : IDisposable
     {
         this.config = config;
         this.intakePath = intakePath;
-        client = config.HttpMessageHandlerFactory is null
-            ? new HttpClient { Timeout = config.HttpTimeout }
-            : new HttpClient(config.HttpMessageHandlerFactory(), disposeHandler: true)
-            {
-                Timeout = config.HttpTimeout
-            };
+        client = new HttpClient(new SdkTrafficHttpHandler(
+            config.HttpMessageHandlerFactory is null ? new HttpClientHandler() : config.HttpMessageHandlerFactory()), disposeHandler: true)
+        {
+            Timeout = config.HttpTimeout
+        };
     }
 
-    public async Task<SendResult> SendAsync(string body, CancellationToken cancellationToken)
+    public async Task<SendResult> SendAsync(
+        string body,
+        string packageId,
+        CancellationToken cancellationToken, int? eventCount = null)
     {
         if (body.Length == 0)
         {
@@ -39,9 +41,13 @@ internal sealed class LineProtocolTransport : IDisposable
                 "X-Datakit-Device-Time",
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
             request.Headers.TryAddWithoutValidation("X-Datakit-Trace", Guid.NewGuid().ToString("N"));
+            request.Headers.TryAddWithoutValidation(
+                RumConstants.PackageIdHeader,
+                RumConstants.PackageIdHeaderPrefix + packageId);
             request.Content = await CreateContentAsync(body, cancellationToken).ConfigureAwait(false);
 
-            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await SdkTrafficBridge.SendAsync(client, request,
+                intakePath == RumConstants.LogWritePath ? "log" : "rum", cancellationToken, eventCount).ConfigureAwait(false);
             var statusCode = (int)response.StatusCode;
             if (statusCode >= 200 && statusCode < 300)
             {
@@ -109,7 +115,7 @@ internal sealed class LineProtocolTransport : IDisposable
         }
 
         await using var output = new MemoryStream();
-        await using (var deflate = new DeflateStream(output, CompressionLevel.Fastest, leaveOpen: true))
+        await using (var deflate = new ZLibStream(output, CompressionLevel.Fastest, leaveOpen: true))
         {
             var bytes = Encoding.UTF8.GetBytes(body);
             await deflate.WriteAsync(bytes.AsMemory(0, bytes.Length), cancellationToken).ConfigureAwait(false);

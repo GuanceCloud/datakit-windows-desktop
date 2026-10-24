@@ -1,0 +1,53 @@
+// SDK-side artifact production only. Configure node labels and checkout in Jenkins.
+pipeline {
+    agent { label 'windows' }
+    options { disableConcurrentBuilds(); timestamps() }
+    parameters {
+        string(name: 'SDK_RELEASE_TAG', defaultValue: '', description: 'Exact checked-out vcpkg_ native SDK tag')
+    }
+    stages {
+        stage('Validate release input') {
+            steps {
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    $version = & .\build\resolve-release-tag.ps1 -Tag $env:SDK_RELEASE_TAG -ExpectedKind vcpkg -CheckChangelog
+                    $tagCommit = & git rev-parse --verify "refs/tags/$env:SDK_RELEASE_TAG^{commit}"
+                    if ($LASTEXITCODE -ne 0) { throw 'Missing release tag' }
+                    $headCommit = & git rev-parse HEAD
+                    if ($LASTEXITCODE -ne 0 -or $headCommit -ne $tagCommit) { throw 'Configure SCM to check out SDK_RELEASE_TAG' }
+                '''
+            }
+        }
+        stage('Build and test native x64') {
+            steps {
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    $version = & .\build\resolve-release-tag.ps1 -Tag $env:SDK_RELEASE_TAG -ExpectedKind vcpkg -CheckChangelog
+                    & .\build\native-windows-cmake.ps1 -TargetArch x64 -Configuration Release -SdkVersion $version -BuildReplay -BuildJobs 1
+                    & .\build\test-electron-runtime-pack.ps1
+                '''
+            }
+        }
+        stage('Pack runtime') {
+            steps {
+                powershell '''
+                    $ErrorActionPreference = 'Stop'
+                    foreach ($arch in @('x64', 'x86', 'arm64')) {
+                        & .\build\pack-electron-runtime.ps1 -ReleaseTag $env:SDK_RELEASE_TAG -TargetArch $arch -OutputDirectory "artifacts/electron-runtime-$env:BUILD_NUMBER/$arch/base"
+                        & .\build\pack-electron-runtime.ps1 -ReleaseTag $env:SDK_RELEASE_TAG -TargetArch $arch -ReplaySupplement -OutputDirectory "artifacts/electron-runtime-$env:BUILD_NUMBER/$arch/replay"
+                    }
+                    $releaseDir = "artifacts/electron-runtime-$env:BUILD_NUMBER/publish"
+                    New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+                    foreach ($arch in @('x64', 'x86', 'arm64')) {
+                        foreach ($kind in @('base', 'replay')) {
+                            Get-ChildItem "artifacts/electron-runtime-$env:BUILD_NUMBER/$arch/$kind" -File |
+                                Where-Object { $_.Name -match '\.tar\.gz(?:\.sha256)?$' } |
+                                ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $releaseDir $_.Name) }
+                        }
+                    }
+                '''
+                archiveArtifacts artifacts: 'artifacts/electron-runtime-*/publish/*.tar.gz*', fingerprint: true, onlyIfSuccessful: true
+            }
+        }
+    }
+}

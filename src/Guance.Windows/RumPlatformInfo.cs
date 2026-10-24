@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO;
-using System.Net.NetworkInformation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -37,38 +36,6 @@ internal sealed record RumPlatformInfo(
             GetScreenSize(),
             string.IsNullOrWhiteSpace(locale) ? "unknown" : locale,
             (Assembly.GetEntryAssembly() ?? typeof(RumPlatformInfo).Assembly).ManifestModule.ModuleVersionId.ToString("N"));
-    }
-
-    public static string GetNetworkType()
-    {
-        try
-        {
-            var interfaces = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(item => item.OperationalStatus == OperationalStatus.Up && item.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .Select(item => item.NetworkInterfaceType)
-                .ToArray();
-
-            if (interfaces.Contains(NetworkInterfaceType.Wireless80211))
-            {
-                return "wifi";
-            }
-
-            if (interfaces.Any(item => item is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetFx or NetworkInterfaceType.FastEthernetT))
-            {
-                return "ethernet";
-            }
-
-            if (interfaces.Contains(NetworkInterfaceType.Ppp))
-            {
-                return "mobile";
-            }
-
-            return NetworkInterface.GetIsNetworkAvailable() ? "unknown" : "none";
-        }
-        catch (Exception exception) when (exception is NetworkInformationException or PlatformNotSupportedException)
-        {
-            return "unknown";
-        }
     }
 
     private static string GetOsName()

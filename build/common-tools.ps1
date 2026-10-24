@@ -2,7 +2,7 @@ Set-StrictMode -Version Latest
 
 function Repair-ProcessPath {
     $processPath = [Environment]::GetEnvironmentVariable("Path", "Process")
-    [Environment]::SetEnvironmentVariable("PATH", $null, "Process")
+    Remove-Item Env:PATH -ErrorAction SilentlyContinue
     [Environment]::SetEnvironmentVariable("Path", $processPath, "Process")
 }
 

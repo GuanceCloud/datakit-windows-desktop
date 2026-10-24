@@ -87,6 +87,6 @@ internal static class LineProtocolFormatter
 
     private static string EscapeFieldString(string value)
     {
-        return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        return value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n");
     }
 }

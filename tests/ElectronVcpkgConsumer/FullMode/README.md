@@ -1,74 +1,46 @@
-# Electron Full Mode Consumer Acceptance
+# Electron npm Full Mode acceptance
 
-This project independently verifies:
+This fixture installs one real npm tarball containing the adapter and win32-x64 runtime. Its historical
+directory name is retained for existing links; it does not use vcpkg or compile C++.
+The Bridge EXE owns SDK initialization and shutdown. Mixed Mode remains in the
+sibling directory and uses vcpkg.
 
-```text
-Renderer -> standalone preload -> Main Process -> Bridge EXE -> Native SDK
-```
+Requirements: Windows x64, Node 22.12+ for development, and Microsoft Visual C++
+v14 x64 Redistributable plus Windows Universal CRT. No certificate is needed for
+local verification. Target OS coverage is separate from Electron version coverage.
 
-The installed Bridge EXE initializes and shuts down the SDK. The installed
-Main Process adapter starts that EXE, waits for its ready handshake, validates
-trusted Renderer IPC, converts Browser RUM JSON, and stops the EXE cleanly.
-
-## Install and start
-
-Requirements: Windows x64, Node.js 22.12 or later, vcpkg, and the Visual Studio
-C++ tools.
+From the Windows SDK root:
 
 ```powershell
-npm install
-npm run native:install
-
-$env:GUANCE_RUM_APP_ID = "<rum-application-id>"
-npm start
-```
-
-The fixture uses the installed self-contained
-`electron/preload/standalone.cjs` with `contextIsolation: true`,
-`nodeIntegration: false`, and `sandbox: true`.
-
-## Native settings
-
-`main.cjs` passes these application-owned settings to `startFullMode()`:
-
-| Input | Required | Fixture default |
-| --- | --- | --- |
-| `GUANCE_RUM_APP_ID` | Yes | None |
-| `GUANCE_RUM_DATAKIT_URL` | No | `http://127.0.0.1:9529` |
-| `GUANCE_RUM_SERVICE` | No | `electron-full-preview` |
-| `GUANCE_RUM_ENV` | No | `local` |
-| `GUANCE_RUM_SESSION_REPLAY_ENABLED` | No | Disabled |
-| `GUANCE_RUM_REPLAY_PRIVACY_LEVEL` | No | `mask` |
-
-The fixture also uses `app.getVersion()`, `userData/rum-cache`, full RUM
-sampling, disabled Browser Log, and debug output. Browser Session Replay is an
-experimental, opt-in feature: `main.cjs` passes the Replay setting to the
-Bridge EXE, and the installed adapter advertises `records` to the Renderer only
-when the Bridge EXE confirms Replay in its capability handshake. The Renderer
-then starts Browser Replay; otherwise Replay remains stopped and
-`session_replay` input is rejected. A production application must replace the
-fixture policies with its own settings.
-
-Renderer configuration stays minimal:
-
-```js
-rum.init({
-  datakitOrigin: "http://127.0.0.1",
-});
-```
-
-Do not add `applicationId` in Renderer code. Full Mode uses the identity passed
-to the native Bridge EXE.
-
-## Verification
-
-```powershell
+./build/test-electron-npm.ps1 -AdapterDirectory ../electron-npm-adapter -NpmVersion 0.0.0-local.2 -SdkVersion 0.1.0 -OutputDirectory artifacts/npm-run -AllowDirty
+./build/install-electron-npm-tarballs.ps1 -MainTarball artifacts/npm-run/packages/cloudcare-electron-native-adapter-0.0.0-local.2.tgz
+cd tests/ElectronVcpkgConsumer/FullMode
+npm install --ignore-scripts
 npm run check
-npm run verify
+npm run verify:native
+npm run verify:electron
+npm run package:win
+$env:ELECTRON_PACKAGED_EXECUTABLE = "$PWD/release/ElectronNpmFullMode-win32-x64/ElectronNpmFullMode.exe"
+node scripts/verify-electron.cjs
+Remove-Item Env:ELECTRON_PACKAGED_EXECUTABLE
 ```
 
-`verify:native` exercises the installed public Main Process adapter and Bridge
-EXE. `verify:electron` adds the standalone preload and a sandboxed Renderer.
-Both verification paths opt into Replay to cover the conditional `records`
-capability and forwarding path. This project never starts a named-pipe server
-owned by the application.
+The build producer needs Visual Studio/CMake. The tarball consumer does not.
+The orchestrator's independent verifier installs only this tarball offline in two
+fresh consumers with empty npm caches: normal installation and --omit=optional.
+Both must start the bundled runtime without a registry request or build tool.
+This is local tarball acceptance; it must not be described as public-registry acceptance.
+
+Both bootstrap(managed) and startFullMode() work without a directory.
+The fixture uses startFullMode(); the isolated verifier covers both.
+Package resources/native is outside app.asar and contains EXE, DLL and manifest.
+Move/copy the complete packaged application elsewhere to verify independence
+from source checkout and vcpkg paths. Set ELECTRON_COMPAT_EXECUTABLE to an
+Electron 22.3.27 executable to repeat unpackaged renderer acceptance.
+
+For interactive runs set GUANCE_RUM_APP_ID and GUANCE_RUM_DATAKIT_URL (default
+http://127.0.0.1:9529), then npm start. Optional GUANCE_RUM_SERVICE,
+GUANCE_RUM_ENV, GUANCE_RUM_SESSION_REPLAY_ENABLED and
+GUANCE_RUM_REPLAY_PRIVACY_LEVEL configure the native owner.
+Smoke tests use local-only test settings and assert renderer events reach the
+native SDK queue. They do not verify a remote ingestion service.

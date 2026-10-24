@@ -3,10 +3,7 @@
   "version-string": "0",
   "dependencies": [
     {
-      "name": "guance-windows-native",
-      "features": [
-        "electron-adapter"
-      ]
+      "name": "guance-windows-native"
     }
   ]
 }

@@ -3,8 +3,18 @@
 #include <algorithm>
 #include <cassert>
 #include <iostream>
+#include <regex>
 
 int main() {
+    assert(guance::rum::sdk_package_info("", "").empty());
+    assert(guance::rum::sdk_package_info("", " \t\r\n").empty());
+    assert(guance::rum::sdk_package_info("0.1.0-alpha.5", "") ==
+        "{\"electron\":\"0.1.0-alpha.5\"}");
+    assert(guance::rum::sdk_package_info("", "3.3.5") == "{\"web\":\"3.3.5\"}");
+    assert(guance::rum::sdk_package_info("0.1.0-alpha.5", "3.3.5") ==
+        "{\"electron\":\"0.1.0-alpha.5\",\"web\":\"3.3.5\"}");
+    assert(guance::rum::sdk_package_info("", "a\"b\\c\n") ==
+        "{\"web\":\"a\\\"b\\\\c\\u000a\"}");
     const auto monotonic_started = guance::rum::monotonic_time_nanoseconds();
     const auto monotonic_finished = guance::rum::monotonic_time_nanoseconds();
     assert(monotonic_started >= 0);
@@ -23,6 +33,32 @@ int main() {
     event.fields["message"] = std::string{"a \"quoted\" value"};
     event.fields["multiline"] = std::string{"first\r\nsecond"};
     event.timestamp_ns = 42;
+    event.tags["sdk_data_id"] = "caller-value";
+    guance::rum::assign_sdk_data_id(event);
+    assert(std::regex_match(
+        event.tags["sdk_data_id"],
+        std::regex("[0-9a-f]{16}")));
+
+    guance::rum::RumEvent view_event;
+    view_event.measurement = "view";
+    view_event.tags["view_id"] = "0123456789ABCDEFfedcba9876543210";
+    guance::rum::assign_sdk_data_id(view_event);
+    assert(view_event.tags["sdk_data_id"] == "0123456789ABCDEF");
+
+    guance::rum::RumEvent browser_view_event;
+    browser_view_event.measurement = "view";
+    browser_view_event.tags["view_id"] = "browser-view-id-001";
+    guance::rum::assign_sdk_data_id(browser_view_event);
+    assert(browser_view_event.tags["sdk_data_id"] == "browser-view-id-");
+
+    const auto package_id = guance::rum::make_sdk_package_id(0, 1234, 2);
+    assert(std::regex_match(
+        package_id,
+        std::regex("0\\.[0-9A-Za-z]+\\.2\\.[0-9A-Za-z]{12}")));
+    assert(guance::rum::add_sdk_package_id(
+        "view,sdk_data_id=0123456789abcdef value=1i 1\n",
+        package_id) ==
+        "view,sdk_data_id=" + package_id + ".0123456789abcdef value=1i 1\n");
 
     const auto line = guance::rum::format_line_protocol(event);
     assert(line.find("app_id=app\\ id") != std::string::npos);

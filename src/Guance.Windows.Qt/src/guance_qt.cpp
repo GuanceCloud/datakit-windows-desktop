@@ -479,6 +479,7 @@ QVariantMap Sdk::diagnostics() const {
         {QStringLiteral("cacheAllocatedBytes"), value.cache_allocated_bytes},
         {QStringLiteral("cacheFileCount"), value.cache_file_count},
         {QStringLiteral("sessionSampled"), value.session_sampled != 0},
+        {QStringLiteral("sessionReplayAvailable"), guance_rum_is_session_replay_available(nativeHandle()) != 0},
         {QStringLiteral("sessionReplaySampled"), value.session_replay_sampled != 0}
     };
 }

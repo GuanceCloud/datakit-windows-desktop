@@ -7,20 +7,14 @@
   "license": "Apache-2.0",
   "supports": "windows & x64 & !uwp",
   "features": {
-    "electron-adapter": {
-      "description": "Install the SDK-owned Electron JavaScript adapter"
+    "diagnostics": {
+      "description": "Optional local-only SDK self-traffic diagnostics collector with a matching core bridge"
+    },
+    "replay": {
+      "description": "Optional same-version Session Replay DLL loaded by the core only when enabled"
     },
     "electron-bridge": {
-      "description": "Install the Electron adapter and native Bridge EXE for Full Mode",
-      "dependencies": [
-        {
-          "name": "guance-windows-native",
-          "default-features": false,
-          "features": [
-            "electron-adapter"
-          ]
-        }
-      ]
+      "description": "Deprecated: legacy Electron Full Mode EXE; new consumers should use the npm Windows runtime package"
     },
     "qt-core": {
       "description": "Build the Qt Core adapter and manual Qt-style RUM APIs",

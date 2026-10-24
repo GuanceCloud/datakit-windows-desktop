@@ -65,6 +65,79 @@ public sealed class DataModifierTests
         Assert.Contains("token\\=hidden&keep\\=1", line, StringComparison.Ordinal);
         Assert.Contains("Authorization: hidden", line, StringComparison.Ordinal);
         Assert.DoesNotContain("bearer-secret", line, StringComparison.Ordinal);
+        Assert.Matches("(?:^|,)sdk_data_id=[0-9a-f]{16}(?:,| )", line);
+    }
+
+    [Fact]
+    public void ModifierPipeline_AssignsSdkDataIdAfterDataModifierAndBeforeLineModifier()
+    {
+        var config = new GuanceConfig
+        {
+            DataModifier = (key, _) => key == RumConstants.SdkDataId ? "data-modified" : null,
+            LineDataModifier = (_, data) =>
+            {
+                Assert.Matches("^[0-9a-f]{16}$", Assert.IsType<string>(data[RumConstants.SdkDataId]));
+                return new Dictionary<string, object?>
+                {
+                    [RumConstants.SdkDataId] = "line-modified"
+                };
+            }
+        };
+        var rumEvent = new RumEvent(RumConstants.MeasurementAction, 1)
+            .WithTag(RumConstants.SdkDataId, "caller-value")
+            .WithField("required", true);
+
+        TelemetryModifierPipeline.Apply(rumEvent, config);
+        Assert.Equal("line-modified", rumEvent.Tags[RumConstants.SdkDataId]);
+    }
+
+    [Fact]
+    public void SdkDataId_AssignUsesViewIdPrefixWithoutNormalizingIt()
+    {
+        var rumEvent = new RumEvent(RumConstants.MeasurementView, 1)
+            .WithTag(RumConstants.ViewId, "0123456789ABCDEFfedcba9876543210")
+            .WithField("required", true);
+
+        SdkDataId.Assign(rumEvent);
+
+        Assert.Equal("0123456789ABCDEF", rumEvent.Tags[RumConstants.SdkDataId]);
+    }
+
+    [Fact]
+    public void SdkDataId_AssignUsesNonHexViewIdPrefixLikeAndroid()
+    {
+        var rumEvent = new RumEvent(RumConstants.MeasurementView, 1)
+            .WithTag(RumConstants.ViewId, "browser-view-id-001")
+            .WithField("required", true);
+
+        SdkDataId.Assign(rumEvent);
+
+        Assert.Equal("browser-view-id-", rumEvent.Tags[RumConstants.SdkDataId]);
+    }
+
+    [Fact]
+    public void SdkDataId_AddPackageIdPrefixesOnlyTheSdkDataIdTag()
+    {
+        const string line = "view,sdk_data_id=0123456789abcdef,view_id=0123456789abcdef value=1i 1\n";
+
+        var result = SdkDataId.AddPackageId(line, "0.1Z.2.AbCdEf123456");
+
+        Assert.Equal(
+            "view,sdk_data_id=0.1Z.2.AbCdEf123456.0123456789abcdef,view_id=0123456789abcdef value=1i 1\n",
+            result);
+    }
+
+    [Fact]
+    public void SdkDataIdPackageGenerator_UsesBase36SequenceAndAdvancesAfterSuccess()
+    {
+        var generator = new SdkDataIdPackageGenerator();
+
+        var first = generator.Create(3);
+        generator.Advance();
+        var second = generator.Create(3);
+
+        Assert.Matches("^0\\.[0-9A-Za-z]+\\.3\\.[0-9A-Za-z]{12}$", first);
+        Assert.Matches("^1\\.[0-9A-Za-z]+\\.3\\.[0-9A-Za-z]{12}$", second);
     }
 
     [Fact]

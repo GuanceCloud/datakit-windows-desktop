@@ -454,7 +454,8 @@ public:
         source = bridgeScript(
             objectName,
             token,
-            options.sessionReplayEnabled,
+            options.sessionReplayEnabled &&
+                guance_rum_is_session_replay_available(Sdk::instance().nativeHandle()) != 0,
             true,
             queueName,
             cleanupName,

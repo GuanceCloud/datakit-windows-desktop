@@ -1,15 +1,27 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 namespace guance::rum {
+
+class CacheOwnerLock;
+
+struct CacheQuotaCallbacks {
+    void* context = nullptr;
+    int (*reserve)(void*, const char*, int64_t, int32_t, int) = nullptr;
+    void (*move)(void*, const char*, const char*) = nullptr;
+    void (*release)(void*, const char*) = nullptr;
+};
 
 enum class QueueStreamKind : int32_t {
     rum = 1,
@@ -27,9 +39,20 @@ struct QueuedBatch {
     }
 };
 
+struct EnqueueOutcome {
+    bool accepted = false;
+    bool batch_became_ready = false;
+    bool persistence_failed = false;
+
+    explicit operator bool() const noexcept {
+        return accepted;
+    }
+};
+
 class CacheQuota {
 public:
-    CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files);
+    CacheQuota(std::filesystem::path cache_root, int64_t max_bytes, int max_files,
+        CacheQuotaCallbacks callbacks = {});
 
     bool reserve(
         const std::filesystem::path& path,
@@ -41,8 +64,10 @@ public:
     void trim();
     int64_t allocated_bytes() const;
     int file_count() const;
+    int64_t allocation_for_length(int64_t length) const;
 
 private:
+    CacheQuotaCallbacks callbacks_;
     int64_t estimate_allocation(int64_t length) const;
     void reconcile_locked();
     void evict_locked(int64_t required_bytes, bool requires_file, QueueStreamKind requesting_stream);
@@ -58,6 +83,8 @@ private:
 
 class QueueStore {
 public:
+    using DurabilityFlush = std::function<bool(const std::filesystem::path&)>;
+
     QueueStore(
         std::filesystem::path cache_root,
         std::string stream_name,
@@ -67,10 +94,13 @@ public:
         int64_t max_batch_bytes,
         int64_t max_cache_age_seconds,
         bool discard_new = false,
-        bool single_item_batch = false);
+        bool single_item_batch = false,
+        DurabilityFlush durability_flush = {},
+        std::string scope = {});
     ~QueueStore();
 
-    bool enqueue(const std::string& line);
+    EnqueueOutcome enqueue(const std::string& line);
+    bool flush_if_older(int64_t maximum_age_ms);
     bool seal();
     bool seal_if_older(int64_t maximum_age_ms);
     QueuedBatch acquire();
@@ -81,17 +111,21 @@ public:
 private:
     bool create_active_locked(const std::string& first_line);
     bool append_active_locked(const std::string& line);
+    bool flush_active_locked();
     bool seal_locked();
     bool write_single_batch_locked(const std::string& payload);
     void recover_locked();
-    void recover_sending_locked();
-    void recover_active_locked();
+    void recover_owners_locked();
+    void recover_sending_locked(const std::filesystem::path& directory);
+    void recover_active_locked(const std::filesystem::path& directory);
+    void recover_ready_locked();
     bool recover_line_batch_locked(const std::filesystem::path& path);
     QueuedBatch read_batch_locked(const std::filesystem::path& path) const;
     void delete_locked(const std::filesystem::path& path);
     std::filesystem::path unique_path(const std::filesystem::path& directory, const char* extension) const;
-    bool valid_lease_path(const std::filesystem::path& path) const;
     void reset_active_locked();
+    bool has_ownership(const std::filesystem::path& path) const;
+    void quarantine_locked(const std::filesystem::path& path);
 
     QueueStreamKind stream_kind_ = QueueStreamKind::rum;
     std::shared_ptr<CacheQuota> quota_;
@@ -100,6 +134,14 @@ private:
     int64_t max_cache_age_seconds_ = 7LL * 24 * 60 * 60;
     bool discard_new_ = false;
     bool single_item_batch_ = false;
+    DurabilityFlush durability_flush_;
+    std::string scope_;
+    std::filesystem::path quarantine_directory_;
+    std::filesystem::path owners_directory_;
+    std::filesystem::path owner_directory_;
+    std::string owner_id_;
+    std::unique_ptr<CacheOwnerLock> owner_lock_;
+    std::set<std::string> leases_;
     std::filesystem::path active_directory_;
     std::filesystem::path ready_directory_;
     std::filesystem::path sending_directory_;
@@ -108,7 +150,10 @@ private:
     int active_record_count_ = 0;
     int64_t active_payload_bytes_ = 0;
     int64_t active_created_ms_ = 0;
+    int64_t active_reserved_bytes_ = 0;
     uint32_t active_checksum_ = 0;
+    std::chrono::steady_clock::time_point active_unflushed_since_{};
+    std::set<std::filesystem::path> ready_paths_;
     std::mutex mutex_;
 };
 
