@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 
-const [capturePath, frontendRoot] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const singleWindow = args.includes('--single-window');
+const [capturePath, frontendRoot] = args.filter(arg => arg !== '--single-window');
 assert(capturePath, 'A decoded HTTP capture is required');
 const segments = JSON.parse(fs.readFileSync(capturePath, 'utf8')).filter(item => item.segment);
 assert(segments.length > 0, 'No replay segments captured');
@@ -41,5 +43,10 @@ for (const records of views.values()) {
   nativeViews++;
   assert(records.some(record => record.type === 4 && record.data.width > 0 && record.data.height > 0),
          'Qt view is missing viewport Meta data');
+  if (singleWindow) {
+    const sources = new Set(records.filter(record => record.type === 4 &&
+      ['qt_widgets', 'qt_qml', 'qt_window'].includes(record.data?.href)).map(record => record.data.href));
+    assert(sources.size === 1, `Different Qt windows overwrite one View: ${[...sources].join(', ')}`);
+  }
 }
-console.log(JSON.stringify({segments: segments.length, nativeViews, textCount, frontendRendererChecked: !!generateTextStyle}));
+console.log(JSON.stringify({segments: segments.length, nativeViews, textCount, frontendRendererChecked: !!generateTextStyle, singleWindowChecked: singleWindow}));

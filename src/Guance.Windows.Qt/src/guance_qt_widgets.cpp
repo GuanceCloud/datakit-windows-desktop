@@ -122,7 +122,7 @@ void registerReplayWindow(QWindow* window) {
 }
 
 void captureRawWindowSnapshot(QWindow* window) {
-    if (window == nullptr || !window->isVisible()) return;
+    if (window == nullptr || !window->isVisible() || !detail::isAutomaticViewWindow(window)) return;
     const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), 1);
@@ -136,7 +136,7 @@ void captureRawWindowSnapshot(QWindow* window) {
         privacy.hidden ? QStringLiteral("Hidden") : viewName(window).left(256));
     const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
     detail::submitReplaySnapshot(
-        QStringLiteral("qt_window"), QJsonArray{frame}, timestamp);
+        QStringLiteral("qt_window"), QJsonArray{frame}, timestamp, {}, window);
 }
 
 bool isInputWidget(const QWidget* widget) {
@@ -338,7 +338,8 @@ public:
     }
 
     void capture(QWidget* window) {
-        if (!installed || window == nullptr || !window->isVisible()) return;
+        if (!installed || window == nullptr || !window->isVisible() ||
+            !detail::isAutomaticViewWindow(window)) return;
         QElapsedTimer elapsed;
         elapsed.start();
         QJsonArray wireframes;
@@ -350,7 +351,7 @@ public:
             detail::submitReplaySnapshot(
                 QStringLiteral("qt_widgets"),
                 wireframes,
-                timestamp);
+                timestamp, {}, window);
         }
         if (elapsed.elapsed() > 50 || nodes >= options.replay.maxNodeCount) {
             emit Sdk::instance().diagnosticMessage(

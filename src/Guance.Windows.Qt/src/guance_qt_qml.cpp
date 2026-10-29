@@ -295,7 +295,8 @@ public:
     }
 
     void capture(QQuickWindow* window) {
-        if (!installed || window == nullptr || !window->isVisible()) return;
+        if (!installed || window == nullptr || !window->isVisible() ||
+            !detail::isAutomaticViewWindow(window)) return;
         QElapsedTimer elapsed;
         elapsed.start();
         QJsonArray frames;
@@ -311,7 +312,7 @@ public:
             detail::submitReplaySnapshot(
                 QStringLiteral("qt_qml"),
                 frames,
-                timestamp);
+                timestamp, {}, window);
         }
         if (elapsed.elapsed() > 50 || nodes >= options.replay.maxNodeCount) {
             emit Sdk::instance().diagnosticMessage(

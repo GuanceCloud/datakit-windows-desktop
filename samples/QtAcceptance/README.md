@@ -78,12 +78,15 @@ These counts are historical, not a claim that a later candidate passed the curre
 For captured replay protocol checks, use a Node version supporting `stripTypeScriptTypes`:
 
 ```powershell
-node src/Guance.Windows.Qt/tests/check_replay_capture.mjs <decoded-capture.json> [webclient-root]
+node src/Guance.Windows.Qt/tests/check_replay_capture.mjs <decoded-capture.json> [webclient-root] --single-window
 ```
 
 The checker consumes decoded actual HTTP captures, checks text styles and viewport
 metadata, rejects the synthetic private input marker, and optionally runs the
 webclient's text-style renderer against every captured text node.
+`--single-window` also rejects Widgets and QML full snapshots overwriting the
+same View. Snapshots follow the window associated with the automatic View;
+activate the intended window before requesting its snapshot.
 
 `qt_modules_smoke` loads the documented QML Replay enum syntax, so both Qt versions protect `Replay.MaskAllInputs`, `Replay.HideTouches`, and `Replay.AllowImages` against registration regressions.
 

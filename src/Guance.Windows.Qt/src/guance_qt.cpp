@@ -32,6 +32,8 @@
 namespace guance::qt {
 namespace {
 
+std::atomic<uint64_t> replayViewGeneration{0};
+
 QString variantToString(const QVariant& value) {
     if (!value.isValid() || value.isNull()) {
         return {};
@@ -751,6 +753,7 @@ void Sdk::addRumContext(const QString& key, const QVariant& value) {
     guance_rum_add_rum_context(nativeHandle(), nativeKey.constData(), nativeValue.constData());
 }
 void Sdk::startView(const QString& name) {
+    ++replayViewGeneration;
     const auto value = name.toUtf8();
     guance_rum_start_view(nativeHandle(), value.constData());
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
@@ -760,7 +763,10 @@ void Sdk::startView(const QString& name) {
     detail::captureQmlReplaySnapshot();
 #endif
 }
-void Sdk::stopView() { guance_rum_stop_view(nativeHandle()); }
+void Sdk::stopView() {
+    ++replayViewGeneration;
+    guance_rum_stop_view(nativeHandle());
+}
 void Sdk::addAction(const QString& name, const QString& type, qint64 durationMilliseconds) {
     const auto nameValue = name.toUtf8();
     const auto typeValue = type.toUtf8();
@@ -959,6 +965,10 @@ void deactivateAutomaticView(QObject* window) {
     Sdk::instance().stopView();
 }
 
+bool isAutomaticViewWindow(const QObject* window) {
+    return window != nullptr && activeAutomaticWindow == window;
+}
+
 void syncNativeReplayPrivacy(QObject* object) {
 #if defined(_WIN32) && (defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML))
     if (object == nullptr) return;
@@ -1048,11 +1058,14 @@ void submitReplaySnapshot(
     const QString& source,
     const QJsonArray& wireframes,
     qint64 timestampMs,
-    const QString& viewId) {
+    const QString& viewId,
+    QObject* window) {
     QPointer<QCoreApplication> application = QCoreApplication::instance();
     if (application == nullptr) return;
+    const QPointer<QObject> snapshotWindow(window);
+    const auto generation = replayViewGeneration.load();
     QThreadPool::globalInstance()->start(new FunctionRunnable(
-        [application, source, wireframes, timestampMs, viewId]() {
+        [application, source, wireframes, timestampMs, viewId, snapshotWindow, generation]() {
             const QByteArray record = replaySnapshotRecord(wireframes, timestampMs);
             // The player sizes its viewport from Meta records, not wireframe bounds.
             int width = 1;
@@ -1074,8 +1087,11 @@ void submitReplaySnapshot(
             if (application == nullptr) return;
             QMetaObject::invokeMethod(
                 application.data(),
-                [application, source, record, metadata, timestampMs, viewId]() {
+                [application, source, record, metadata, timestampMs, viewId, snapshotWindow, generation]() {
                     if (application == nullptr) return;
+                    // A queued snapshot must not be assigned to a later View.
+                    if (generation != replayViewGeneration.load() ||
+                        (!snapshotWindow.isNull() && !isAutomaticViewWindow(snapshotWindow.data()))) return;
                     Sdk::instance().writeFrameworkReplayRecord(
                         source, metadata, timestampMs, false, {}, viewId);
                     Sdk::instance().writeFrameworkReplayRecord(

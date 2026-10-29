@@ -14,7 +14,8 @@ void submitReplaySnapshot(
     const QString& source,
     const QJsonArray& wireframes,
     qint64 timestampMs,
-    const QString& viewId = {});
+    const QString& viewId = {},
+    QObject* window = nullptr);
 QByteArray replayIncrementalRecord(
     const QString& eventType,
     const QString& target,
@@ -24,6 +25,7 @@ QByteArray replayIncrementalRecord(
 QString maskedText(const QString& text);
 void activateAutomaticView(QObject* window, const QString& name);
 void deactivateAutomaticView(QObject* window);
+bool isAutomaticViewWindow(const QObject* window);
 void syncNativeReplayPrivacy(QObject* object);
 
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
