@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guance Qt WebEngine Acceptance</title>
+  <style>
+    body { margin: 0; font: 16px/1.45 "Segoe UI", sans-serif; background: #f8fafc; color: #172033; }
+    main { max-width: 760px; margin: 28px auto; padding: 24px; background: white; border-radius: 16px; box-shadow: 0 10px 35px #0f172a1a; }
+    h1 { margin-top: 0; font-size: 25px; }
+    code { color: #5b21b6; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button { border: 0; border-radius: 9px; padding: 10px 14px; color: white; background: #2563eb; cursor: pointer; }
+    button.secondary { background: #6d28d9; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    #status { min-height: 48px; padding: 10px; border-radius: 8px; background: #eef2ff; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Qt WebEngine Browser RUM / Log / Replay</h1>
+  <p>Run ID: <code id="run-id">__RUN_ID__</code></p>
+  <input id="private-input" value="synthetic-web-secret-__RUN_ID__" aria-label="Synthetic Web Replay marker">
+  <div class="row">
+    <button id="fallback-action">Browser click Action</button>
+    <button id="browser-log" class="secondary">Send Browser Log</button>
+    <button id="browser-replay" class="secondary">Send Browser Replay</button>
+    <button id="browser-error">Generate JS Error</button>
+  </div>
+  <div id="status">Waiting for the injected FTWebViewJavascriptBridge…</div>
+</main>
+<script>
+(() => {
+  const runId = '__RUN_ID__';
+  const status = document.getElementById('status');
+  const bridge = () => window.FTWebViewJavascriptBridge;
+  const send = event => {
+    if (!bridge() || typeof bridge().sendEvent !== 'function') {
+      status.textContent = 'Bridge not ready. Wait for attachment, then try again.';
+      return false;
+    }
+    bridge().sendEvent(event);
+    return true;
+  };
+  document.getElementById('fallback-action').addEventListener('click', () => {
+    status.textContent = 'Click emitted; adapter fallback should create a Browser Action.';
+  });
+  document.getElementById('browser-log').addEventListener('click', () => {
+    if (send({name: 'log', data: {message: 'WebEngine acceptance log ' + runId, status: 'info', acceptance_run_id: runId}})) {
+      status.textContent = 'Browser Log sent.';
+    }
+  });
+  document.getElementById('browser-replay').addEventListener('click', () => {
+    const timestamp = Date.now();
+    const viewId = ('web' + runId).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 96);
+    const record = {
+      type: 2,
+      timestamp,
+      data: {
+        node: {
+          type: 0,
+          childNodes: [{type: 2, tagName: 'html', attributes: {}, childNodes: []}]
+        },
+        initialOffset: {top: 0, left: 0}
+      }
+    };
+    if (send({name: 'session_replay', view: {id: viewId}, data: record})) {
+      status.textContent = 'Browser Replay full snapshot sent for view ' + viewId + '.';
+    }
+  });
+  document.getElementById('browser-error').addEventListener('click', () => {
+    setTimeout(() => { throw new Error('Synthetic WebEngine acceptance error ' + runId); }, 0);
+    status.textContent = 'Synthetic JavaScript error generated.';
+  });
+  setInterval(() => {
+    if (bridge() && typeof bridge().sendEvent === 'function') {
+      status.textContent = 'Bridge ready. Capabilities: ' + bridge().getCapabilities();
+    }
+  }, 1000);
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <cassert>
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -17,17 +18,43 @@ std::filesystem::path executable_path() {
     return buffer;
 }
 
-bool exercise(bool expected, const std::filesystem::path& cache_root) {
+struct ReplayFlagCheck {
+    bool expected;
+    std::atomic<int> observed{0};
+    std::atomic<int> invalid{0};
+};
+
+void inspect_replay_flag(const char* measurement, guance_data_item* items,
+                         uint32_t count, void* user_data) {
+    if (std::string(measurement) != "view" && std::string(measurement) != "action") return;
+    auto& check = *static_cast<ReplayFlagCheck*>(user_data);
+    ++check.observed;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (std::string(items[i].key) != "session_has_replay") continue;
+        if (items[i].value.type != GUANCE_DATA_VALUE_BOOL ||
+            (items[i].value.value.bool_value != 0) != check.expected) ++check.invalid;
+        return;
+    }
+    ++check.invalid;
+}
+
+bool exercise(bool expected, const std::filesystem::path& cache_root, bool enabled = true) {
     const auto cache_text = cache_root.string();
     guance_sdk_config config{};
     guance_sdk_config_init(&config);
     config.datakit_url = "http://127.0.0.1:1";
     config.rum_app_id = "native-optional-replay-smoke";
     config.cache_path = cache_text.c_str();
-    config.session_replay_enabled = 1;
+    config.session_replay_enabled = enabled ? 1 : 0;
     config.enable_app_launch_tracking = 0;
     const auto sdk = guance_sdk_init(&config);
     if (sdk == nullptr) return false;
+    ReplayFlagCheck flags{expected};
+    guance_data_modifier_config modifiers{};
+    guance_data_modifier_config_init(&modifiers);
+    modifiers.line_data_modifier = inspect_replay_flag;
+    modifiers.user_data = &flags;
+    assert(guance_configure_data_modifiers(sdk, &modifiers) != 0);
     const bool available = guance_rum_is_session_replay_available(sdk) != 0;
     guance_rum_start_session_replay(sdk);
     guance_sdk_diagnostics diagnostics{};
@@ -44,8 +71,12 @@ bool exercise(bool expected, const std::filesystem::path& cache_root) {
     const bool framework_ok = (guance_rum_capture_framework_replay_record(sdk, &record) != 0) == expected;
     guance_rum_add_action(sdk, "base-rum-remains-active", "custom", 0);
     const bool rum_ok = guance_sdk_get_diagnostics(sdk, &diagnostics) != 0 && diagnostics.rum_events_enqueued > 0;
+    guance_rum_stop_view(sdk);
     guance_sdk_shutdown(sdk);
-    return diagnostics_ok && framework_ok && rum_ok && available == expected &&
+    const bool flags_ok = flags.observed >= 3 && flags.invalid == 0;
+    if (!flags_ok) std::cerr << "Native View/Action session_has_replay missing or incorrect: "
+                            << flags.invalid << "/" << flags.observed << "\n";
+    return diagnostics_ok && framework_ok && rum_ok && flags_ok && available == expected &&
         (expected || diagnostics.session_replay_sampled == 0);
 }
 }
@@ -61,6 +92,7 @@ int main(int argc, char** argv) {
     const bool own_pass = exercise(!child, root / "cache");
     if (!own_pass) return 1;
     if (child) return 0;
+    if (!exercise(false, root / "disabled-cache", false)) return 4;
 
     const auto source_exe = executable_path();
     const auto copied_exe = root / source_exe.filename();

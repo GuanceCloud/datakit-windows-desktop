@@ -1054,11 +1054,30 @@ void submitReplaySnapshot(
     QThreadPool::globalInstance()->start(new FunctionRunnable(
         [application, source, wireframes, timestampMs, viewId]() {
             const QByteArray record = replaySnapshotRecord(wireframes, timestampMs);
+            // The player sizes its viewport from Meta records, not wireframe bounds.
+            int width = 1;
+            int height = 1;
+            for (const auto& value : wireframes) {
+                const auto frame = value.toObject();
+                width = std::max(width, frame.value(QStringLiteral("x")).toInt() +
+                                       frame.value(QStringLiteral("width")).toInt());
+                height = std::max(height, frame.value(QStringLiteral("y")).toInt() +
+                                         frame.value(QStringLiteral("height")).toInt());
+            }
+            const QByteArray metadata = QJsonDocument(QJsonObject{
+                {QStringLiteral("type"), 4},
+                {QStringLiteral("timestamp"), static_cast<double>(timestampMs)},
+                {QStringLiteral("data"), QJsonObject{
+                    {QStringLiteral("href"), source},
+                    {QStringLiteral("width"), width},
+                    {QStringLiteral("height"), height}}}}).toJson(QJsonDocument::Compact);
             if (application == nullptr) return;
             QMetaObject::invokeMethod(
                 application.data(),
-                [application, source, record, timestampMs, viewId]() {
+                [application, source, record, metadata, timestampMs, viewId]() {
                     if (application == nullptr) return;
+                    Sdk::instance().writeFrameworkReplayRecord(
+                        source, metadata, timestampMs, false, {}, viewId);
                     Sdk::instance().writeFrameworkReplayRecord(
                         source, record, timestampMs, true, {}, viewId);
                 },

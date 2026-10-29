@@ -4,9 +4,11 @@
 
 #include <QCoreApplication>
 #include <QBuffer>
+#include <QColor>
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QEvent>
+#include <QFontInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJSEngine>
@@ -63,8 +65,20 @@ ReplayImagePrivacy toImagePrivacy(ReplayAttached::ImagePrivacy value) {
 bool isInputType(const QString& type) {
     return type.contains(QStringLiteral("TextInput"), Qt::CaseInsensitive) ||
            type.contains(QStringLiteral("TextEdit"), Qt::CaseInsensitive) ||
+           type.contains(QStringLiteral("TextField"), Qt::CaseInsensitive) ||
+           type.contains(QStringLiteral("TextArea"), Qt::CaseInsensitive) ||
            type.contains(QStringLiteral("SpinBox"), Qt::CaseInsensitive) ||
            type.contains(QStringLiteral("ComboBox"), Qt::CaseInsensitive);
+}
+
+bool isInputItem(const QQuickItem* item) {
+    // Controls can render their value through a child item or a QML-derived class.
+    for (auto* current = item; current != nullptr; current = current->parentItem()) {
+        for (auto* meta = current->metaObject(); meta != nullptr; meta = meta->superClass()) {
+            if (isInputType(QString::fromLatin1(meta->className()))) return true;
+        }
+    }
+    return false;
 }
 
 QString itemName(const QQuickItem* item) {
@@ -75,7 +89,7 @@ QString itemName(const QQuickItem* item) {
     if (!accessible.isEmpty()) return accessible;
     if (!item->objectName().trimmed().isEmpty()) return item->objectName().trimmed();
     const QString type = QString::fromLatin1(item->metaObject()->className());
-    if (!isInputType(type)) {
+    if (!isInputItem(item)) {
         for (const char* property : {"text", "title", "label"}) {
             const QString value = item->property(property).toString().trimmed();
             if (!value.isEmpty()) return value.left(256);
@@ -91,11 +105,6 @@ QString windowName(const QQuickWindow* window) {
     if (!window->title().trimmed().isEmpty()) return window->title().trimmed();
     if (!window->objectName().trimmed().isEmpty()) return window->objectName().trimmed();
     return QString::fromLatin1(window->metaObject()->className());
-}
-
-bool isInputItem(const QQuickItem* item) {
-    if (item == nullptr) return false;
-    return isInputType(QString::fromLatin1(item->metaObject()->className()));
 }
 
 QQuickItem* hitTest(QQuickItem* root, const QPointF& scenePoint) {
@@ -207,6 +216,12 @@ bool appendItem(
     } else if (!text.isEmpty()) {
         frame.insert(QStringLiteral("type"), QStringLiteral("text"));
         frame.insert(QStringLiteral("text"), text);
+        const QFontInfo font(qvariant_cast<QFont>(item->property("font")));
+        const QColor color = qvariant_cast<QColor>(item->property("color"));
+        frame.insert(QStringLiteral("textStyle"), QJsonObject{
+            {QStringLiteral("family"), font.family()},
+            {QStringLiteral("size"), std::max(1, font.pixelSize())},
+            {QStringLiteral("color"), color.isValid() ? color.name() : QStringLiteral("#000000")}});
     } else {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }

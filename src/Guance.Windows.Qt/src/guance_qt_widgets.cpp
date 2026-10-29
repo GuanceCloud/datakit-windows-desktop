@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QEvent>
+#include <QFontInfo>
 #include <QGroupBox>
 #include <QGuiApplication>
 #include <QImage>
@@ -254,6 +255,11 @@ bool appendWidget(
     if (!emittedImage && !text.isEmpty()) {
         frame.insert(QStringLiteral("type"), QStringLiteral("text"));
         frame.insert(QStringLiteral("text"), text);
+        const QFontInfo font(widget->font());
+        frame.insert(QStringLiteral("textStyle"), QJsonObject{
+            {QStringLiteral("family"), font.family()},
+            {QStringLiteral("size"), std::max(1, font.pixelSize())},
+            {QStringLiteral("color"), widget->palette().color(widget->foregroundRole()).name()}});
     } else if (!emittedImage) {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }

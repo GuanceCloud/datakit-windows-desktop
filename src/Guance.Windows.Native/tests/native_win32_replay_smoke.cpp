@@ -364,6 +364,17 @@ int main() {
     assert(requests.size() == 4);
     assert(rum_requests.size() == 2);
     assert(contains(guance::test::inflate_http_request_body(rum_requests[0]), "is_active=true"));
+    for (const auto& request : rum_requests) {
+        const auto body = guance::test::inflate_http_request_body(request);
+        std::size_t start = 0;
+        while (start < body.size()) {
+            const auto end = body.find('\n', start);
+            const auto line = body.substr(start, end == std::string::npos ? end : end - start);
+            if (!line.empty()) assert(contains(line, "session_has_replay=true"));
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+    }
     requests.push_back(rum_requests[1]);
     for (const auto& replay_request : requests) {
         if (contains(replay_request, "POST /v1/write/rum/replay")) {

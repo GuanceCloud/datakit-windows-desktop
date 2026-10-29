@@ -1653,6 +1653,7 @@ RumEvent RumCore::base_event_locked(const std::string& measurement, int64_t time
     event.tags["session_id"] = session_id_;
     event.fields["session_sample_rate"] = config_.sample_rate;
     event.fields["session_on_error_sample_rate"] = config_.session_error_sample_rate;
+    event.fields["session_has_replay"] = replay_ && replay_->state().sampled != 0;
     for (const auto& [key, value] : global_context_) {
         event.tags[key] = value;
     }
