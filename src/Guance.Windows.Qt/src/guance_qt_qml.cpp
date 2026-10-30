@@ -346,27 +346,27 @@ public:
             case QEvent::Close:
                 detail::deactivateAutomaticView(window);
                 break;
+            case QEvent::MouseButtonPress:
             case QEvent::MouseButtonRelease: {
                 const auto* mouse = static_cast<QMouseEvent*>(event);
+                const bool released = event->type() == QEvent::MouseButtonRelease;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
                 const QPointF scene = mouse->position();
-                QPointF global = mouse->globalPosition();
 #else
                 const QPointF scene = mouse->localPos();
-                QPointF global = mouse->screenPos();
 #endif
                 QQuickItem* target = hitTest(window->contentItem(), scene);
                 QString name = itemName(target);
                 ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(target);
-                if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
-                    name = QStringLiteral("hidden");
-                    global = {};
-                }
-                (void)Sdk::instance().startAction(name, QStringLiteral("click"));
+                const bool hideTouch = privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide;
+                if (released) (void)Sdk::instance().startAction(
+                    hideTouch ? QStringLiteral("hidden") : name, QStringLiteral("click"));
+                if (mouse->button() != Qt::LeftButton || hideTouch) break;
                 const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
                 Sdk::instance().writeFrameworkReplayRecord(
                     QStringLiteral("qt_qml"),
-                    detail::replayIncrementalRecord(QStringLiteral("click"), name, global, timestamp),
+                    detail::replayIncrementalRecord(released ? QStringLiteral("pointer_up") : QStringLiteral("pointer_down"),
+                                                    name, scene, timestamp),
                     timestamp,
                     false);
                 break;

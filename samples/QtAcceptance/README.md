@@ -87,6 +87,10 @@ webclient's text-style renderer against every captured text node.
 `--single-window` also rejects Widgets and QML full snapshots overwriting the
 same View. Snapshots follow the window associated with the automatic View;
 activate the intended window before requesting its snapshot.
+Add `--mouse` for a complete real-click capture. It requires mouse down/up pairs,
+checks positions against the replay viewport, and optionally calls the frontend's
+pointer converter. An autorun that invokes button handlers without real mouse
+input does not satisfy this check.
 
 `qt_modules_smoke` loads the documented QML Replay enum syntax, so both Qt versions protect `Replay.MaskAllInputs`, `Replay.HideTouches`, and `Replay.AllowImages` against registration regressions.
 

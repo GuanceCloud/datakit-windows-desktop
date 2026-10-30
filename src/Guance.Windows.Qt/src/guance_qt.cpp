@@ -1108,7 +1108,15 @@ QByteArray replayIncrementalRecord(
     qint64 timestampMs,
     const QSizeF& size) {
     QJsonObject data;
-    if (eventType == QStringLiteral("click")) {
+    if (eventType == QStringLiteral("pointer_down") || eventType == QStringLiteral("pointer_up")) {
+        data.insert(QStringLiteral("source"), 9);
+        data.insert(QStringLiteral("pointerType"), QStringLiteral("mouse"));
+        data.insert(QStringLiteral("pointerId"), 0);
+        data.insert(QStringLiteral("pointerEventType"),
+                    eventType == QStringLiteral("pointer_down") ? QStringLiteral("down") : QStringLiteral("up"));
+        data.insert(QStringLiteral("x"), qRound(position.x()));
+        data.insert(QStringLiteral("y"), qRound(position.y()));
+    } else if (eventType == QStringLiteral("click")) {
         data.insert(QStringLiteral("source"), 2);
         data.insert(QStringLiteral("target"), target);
         QJsonObject point;

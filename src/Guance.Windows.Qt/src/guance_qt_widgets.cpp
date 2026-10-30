@@ -384,8 +384,10 @@ public:
             case QEvent::Close:
                 detail::deactivateAutomaticView(window);
                 break;
+            case QEvent::MouseButtonPress:
             case QEvent::MouseButtonRelease: {
                 const auto* mouse = static_cast<QMouseEvent*>(event);
+                const bool released = event->type() == QEvent::MouseButtonRelease;
                 QString name = viewName(window);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
                 QPointF position = mouse->globalPosition();
@@ -393,15 +395,15 @@ public:
                 QPointF position = mouse->screenPos();
 #endif
                 const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
-                if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
-                    name = QStringLiteral("hidden");
-                    position = {};
-                }
-                (void)Sdk::instance().startAction(name, QStringLiteral("click"));
+                const bool hideTouch = privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide;
+                if (released) (void)Sdk::instance().startAction(
+                    hideTouch ? QStringLiteral("hidden") : name, QStringLiteral("click"));
+                if (mouse->button() != Qt::LeftButton || hideTouch) break;
                 const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
                 Sdk::instance().writeFrameworkReplayRecord(
                     QStringLiteral("qt_window"),
-                    detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                    detail::replayIncrementalRecord(released ? QStringLiteral("pointer_up") : QStringLiteral("pointer_down"),
+                                                    name, position, timestamp),
                     timestamp,
                     false);
                 break;
@@ -471,29 +473,30 @@ public:
         case QEvent::Close:
             if (widget->isWindow()) detail::deactivateAutomaticView(widget);
             break;
+        case QEvent::MouseButtonPress:
         case QEvent::MouseButtonRelease: {
             const auto* mouse = static_cast<QMouseEvent*>(event);
+            const bool released = event->type() == QEvent::MouseButtonRelease;
             QString name = widgetName(widget);
             QString type = actionType(widget);
             if (auto* menu = qobject_cast<QMenu*>(widget)) {
                 if (QAction* action = menu->actionAt(mouse->pos())) name = action->text().remove(QLatin1Char('&'));
                 type = QStringLiteral("menu");
             }
-            (void)Sdk::instance().startAction(name, type);
+            if (released) (void)Sdk::instance().startAction(name, type);
             ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
             QPointF position = mouse->globalPosition();
 #else
             QPointF position = mouse->globalPos();
 #endif
-            if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
-                name = QStringLiteral("hidden");
-                position = {};
-            }
+            if (mouse->button() != Qt::LeftButton || privacy.hidden ||
+                privacy.touch == ReplayTouchPrivacy::hide) break;
             const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
             Sdk::instance().writeFrameworkReplayRecord(
                 QStringLiteral("qt_widgets"),
-                detail::replayIncrementalRecord(QStringLiteral("click"), name, position, timestamp),
+                detail::replayIncrementalRecord(released ? QStringLiteral("pointer_up") : QStringLiteral("pointer_down"),
+                                                name, position, timestamp),
                 timestamp,
                 false);
             break;
