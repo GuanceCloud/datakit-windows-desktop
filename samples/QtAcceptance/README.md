@@ -61,6 +61,38 @@ $env:GUANCE_QT_ACCEPTANCE_DEBUG = '1'
 ```
 
 For a bounded automated run, set `GUANCE_QT_ACCEPTANCE_EXIT_AFTER_MS=20000`.
+
+### Real WebEngine DOM recording
+
+The WebEngine adapter bridges an existing Browser RUM recorder; it does not inject
+the recorder itself. Provide the official `@cloudcare/browser-rum` bundle before
+running the WebEngine tab. This fixture was verified with version 3.3.6:
+
+```powershell
+npm install --prefix samples/QtAcceptance/web --no-save --package-lock=false @cloudcare/browser-rum@3.3.6
+$env:GUANCE_QT_ACCEPTANCE_BROWSER_RUM_SCRIPT = (Resolve-Path 'samples/QtAcceptance/web/node_modules/@cloudcare/browser-rum/bundle/dataflux-rum.js').Path
+$env:GUANCE_QT_ACCEPTANCE_WEB_PROBE = '1'
+$env:GUANCE_QT_ACCEPTANCE_EXIT_AFTER_MS = '30000'
+```
+
+Alternatively, copy `dataflux-rum.js` beside the executable. The loopback server
+serves that one configured file; the page uses the native bridge for telemetry
+and needs no Browser-side token. A missing bundle is reported as unavailable,
+rather than sending a synthetic empty DOM snapshot.
+
+The scenario records real DOM insertion/removal, text/style changes, element
+scrolling and a masked input update. Public fixture text uses `mask-user-input`;
+both the initial and edited synthetic secret must be `***` in replay. Check the
+decoded HTTP capture with:
+
+```powershell
+node src/Guance.Windows.Qt/tests/check_web_replay_capture.mjs <decoded-capture.json>
+```
+
+This also checks the shared Native Session, Browser View and WebView slot IDs.
+Append `--mouse` only after clicking **Browser click Action** with a real mouse;
+the automated scenario's JavaScript `.click()` does not satisfy that check.
+
 The harness closes its independent Qt Quick window with the main window so the
 application event loop can finish normally. Debug output includes status probes,
 `FINAL_DIAGNOSTICS`, and shutdown checkpoints. The WebEngine autorun selects its

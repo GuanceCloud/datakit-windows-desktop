@@ -1,4 +1,5 @@
 #include "guance_qt_webengine.hpp"
+#include "../src/guance_qt_internal.hpp"
 
 #include <QApplication>
 #include <QEventLoop>
@@ -7,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWebEnginePage>
+#include <QWebEngineView>
 
 #include <cassert>
 
@@ -38,7 +40,9 @@ int main(int argc, char** argv) {
     web.allowedHosts = QStringList{QStringLiteral("app.example.com")};
     guance::qt::WebEngineInstrumentation::configure(web);
 
+    QWebEngineView view;
     QWebEnginePage page;
+    view.setPage(&page);
     QEventLoop loading;
     QTimer timeout;
     timeout.setSingleShot(true);
@@ -70,6 +74,8 @@ int main(int argc, char** argv) {
         assert(values.isArray());
         const bool expected = replayEnabled && GUANCE_WINDOWS_QT_TEST_REPLAY;
         assert(values.array().contains(QStringLiteral("records")) == expected);
+        const int slot = view.property(guance::qt::detail::replayWebViewSlotProperty).toInt();
+        assert((slot > 0) == expected);
 
         const auto before = sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong();
         evaluate(page, QStringLiteral("document.getElementById('probe').click()"));
@@ -77,6 +83,11 @@ int main(int argc, char** argv) {
         QTimer::singleShot(350, &collecting, &QEventLoop::quit);
         collecting.exec();
         assert(sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong() > before);
+        guance::qt::WebEngineInstrumentation::detach(&page);
+        assert(!view.property(guance::qt::detail::replayWebViewSlotProperty).isValid());
+        evaluate(page, QStringLiteral("true"));
+        assert(guance::qt::WebEngineInstrumentation::attach(&page));
+        assert(view.property(guance::qt::detail::replayWebViewSlotProperty).toInt() == slot);
         guance::qt::WebEngineInstrumentation::detach(&page);
         evaluate(page, QStringLiteral("true"));
         sdk.shutdown();

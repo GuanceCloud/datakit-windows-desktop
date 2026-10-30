@@ -11,72 +11,87 @@
     code { color: #5b21b6; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
     button { border: 0; border-radius: 9px; padding: 10px 14px; color: white; background: #2563eb; cursor: pointer; }
-    button.secondary { background: #6d28d9; }
     input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
-    #status { min-height: 48px; padding: 10px; border-radius: 8px; background: #eef2ff; }
+    #status, #mutation-target { padding: 10px; border-radius: 8px; background: #eef2ff; }
+    #scroll-panel { height: 140px; overflow: auto; margin-top: 18px; border: 2px solid #2563eb; }
+    .scroll-row { height: 45px; padding: 8px; box-sizing: border-box; }
   </style>
 </head>
 <body>
 <main>
-  <h1>Qt WebEngine Browser RUM / Log / Replay</h1>
+  <h1>Qt WebEngine real DOM replay</h1>
   <p>Run ID: <code id="run-id">__RUN_ID__</code></p>
+  <label for="private-input">Synthetic private input (must be masked)</label>
   <input id="private-input" value="synthetic-web-secret-__RUN_ID__" aria-label="Synthetic Web Replay marker">
   <div class="row">
     <button id="fallback-action">Browser click Action</button>
-    <button id="browser-log" class="secondary">Send Browser Log</button>
-    <button id="browser-replay" class="secondary">Send Browser Replay</button>
+    <button id="browser-log">Send Browser Log</button>
+    <button id="browser-replay">Run DOM replay scenario</button>
     <button id="browser-error">Generate JS Error</button>
   </div>
-  <div id="status">Waiting for the injected FTWebViewJavascriptBridge…</div>
+  <p id="mutation-target">DOM state: initial</p>
+  <div id="scroll-panel" aria-label="Replay scroll fixture">
+    <div class="scroll-row">Scroll row 1</div><div class="scroll-row">Scroll row 2</div>
+    <div class="scroll-row">Scroll row 3</div><div class="scroll-row">Scroll row 4</div>
+    <div class="scroll-row">Scroll row 5</div><div class="scroll-row">Scroll row 6</div>
+    <div class="scroll-row">Scroll row 7</div><div class="scroll-row">Scroll row 8</div>
+  </div>
+  <p id="status">Waiting for Browser RUM and the native bridge…</p>
 </main>
+<script src="/dataflux-rum.js"></script>
 <script>
 (() => {
   const runId = '__RUN_ID__';
   const status = document.getElementById('status');
-  const bridge = () => window.FTWebViewJavascriptBridge;
-  const send = event => {
-    if (!bridge() || typeof bridge().sendEvent !== 'function') {
-      status.textContent = 'Bridge not ready. Wait for attachment, then try again.';
-      return false;
-    }
-    bridge().sendEvent(event);
-    return true;
-  };
+  const rum = window.DATAFLUX_RUM;
+  const bridge = window.FTWebViewJavascriptBridge;
+  const fixture = window.qtWebAcceptance = {ready: false};
+  if (!rum || !bridge || !JSON.parse(bridge.getCapabilities()).includes('records')) {
+    status.textContent = 'Real recording unavailable: provide dataflux-rum.js and enable native Replay.';
+    return;
+  }
+  rum.init({datakitOrigin: location.origin, defaultPrivacyLevel: 'mask-user-input'});
+  rum.setGlobalContextProperty('acceptance_run_id', runId);
+  rum.startSessionReplayRecording();
+  fixture.ready = true;
+  status.textContent = 'Official Browser RUM recording through the native bridge.';
   document.getElementById('fallback-action').addEventListener('click', () => {
-    status.textContent = 'Click emitted; adapter fallback should create a Browser Action.';
+    rum.addAction('qt_web_real_click', {acceptance_run_id: runId});
+    document.getElementById('mutation-target').textContent = 'DOM state: clicked';
   });
   document.getElementById('browser-log').addEventListener('click', () => {
-    if (send({name: 'log', data: {message: 'WebEngine acceptance log ' + runId, status: 'info', acceptance_run_id: runId}})) {
-      status.textContent = 'Browser Log sent.';
-    }
-  });
-  document.getElementById('browser-replay').addEventListener('click', () => {
-    const timestamp = Date.now();
-    const viewId = ('web' + runId).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 96);
-    const record = {
-      type: 2,
-      timestamp,
-      data: {
-        node: {
-          type: 0,
-          childNodes: [{type: 2, tagName: 'html', attributes: {}, childNodes: []}]
-        },
-        initialOffset: {top: 0, left: 0}
-      }
-    };
-    if (send({name: 'session_replay', view: {id: viewId}, data: record})) {
-      status.textContent = 'Browser Replay full snapshot sent for view ' + viewId + '.';
-    }
+    bridge.sendEvent({name: 'log', data: {message: 'WebEngine acceptance log ' + runId, status: 'info'}});
   });
   document.getElementById('browser-error').addEventListener('click', () => {
     setTimeout(() => { throw new Error('Synthetic WebEngine acceptance error ' + runId); }, 0);
-    status.textContent = 'Synthetic JavaScript error generated.';
   });
-  setInterval(() => {
-    if (bridge() && typeof bridge().sendEvent === 'function') {
-      status.textContent = 'Bridge ready. Capabilities: ' + bridge().getCapabilities();
-    }
-  }, 1000);
+  fixture.run = () => {
+    if (fixture.running) return;
+    fixture.running = true;
+    document.getElementById('fallback-action').click();
+    setTimeout(() => {
+      const target = document.getElementById('mutation-target');
+      target.textContent = 'DOM state: updated';
+      target.style.backgroundColor = '#dcfce7';
+      const added = document.createElement('strong');
+      added.id = 'added-node';
+      added.textContent = ' Dynamic node added';
+      target.appendChild(added);
+    }, 1200);
+    setTimeout(() => { document.getElementById('scroll-panel').scrollTop = 180; }, 2400);
+    setTimeout(() => {
+      const input = document.getElementById('private-input');
+      input.value = 'synthetic-web-secret-edited-' + runId;
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    }, 3600);
+    setTimeout(() => {
+      document.getElementById('added-node').remove();
+      document.getElementById('browser-log').click();
+      document.getElementById('browser-error').click();
+      status.textContent = 'DOM scenario complete: mutation, scroll, masked input, add/remove.';
+    }, 4800);
+  };
+  document.getElementById('browser-replay').addEventListener('click', fixture.run);
 })();
 </script>
 </body>

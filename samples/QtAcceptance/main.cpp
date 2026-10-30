@@ -182,6 +182,18 @@ private:
                 body = "Unable to load embedded acceptance page.";
                 contentType = "text/plain; charset=utf-8";
             }
+        } else if (parsed.path() == QStringLiteral("/dataflux-rum.js")) {
+            const QString bundlePath = qEnvironmentVariable("GUANCE_QT_ACCEPTANCE_BROWSER_RUM_SCRIPT",
+                QApplication::applicationDirPath() + QStringLiteral("/dataflux-rum.js"));
+            QFile bundle(bundlePath);
+            contentType = "application/javascript; charset=utf-8";
+            if (bundle.open(QIODevice::ReadOnly)) {
+                body = bundle.readAll();
+            } else {
+                statusCode = 404;
+                reason = "Not Found";
+                body = "// Browser RUM bundle missing. See samples/QtAcceptance/README.md.\n";
+            }
         } else if (parsed.path() == QStringLiteral("/favicon.ico")) {
             statusCode = 204;
             reason = "No Content";
@@ -567,12 +579,18 @@ public:
         });
     }
 
+    void runWebScenario() {
+        tabs_->setCurrentWidget(webView_->parentWidget());
+        raise();
+        activateWindow();
+        runAutomatedWebProbe(40);
+    }
+
     void runAutomatedWebProbe(int attemptsLeft) {
         QPointer<AcceptanceWindow> guard(this);
         webView_->page()->runJavaScript(QStringLiteral(
             "Boolean(document.getElementById('fallback-action') && "
-            "window.FTWebViewJavascriptBridge && "
-            "typeof window.FTWebViewJavascriptBridge.sendEvent === 'function')"),
+            "window.qtWebAcceptance && window.qtWebAcceptance.ready)"),
             [guard, attemptsLeft](const QVariant& ready) {
                 if (!guard) return;
                 if (!ready.toBool()) {
@@ -586,11 +604,8 @@ public:
                     return;
                 }
                 guard->webView_->page()->runJavaScript(QStringLiteral(
-                    "document.getElementById('fallback-action').click();"
-                    "document.getElementById('browser-log').click();"
-                    "document.getElementById('browser-replay').click();"
-                    "document.getElementById('browser-error').click();"));
-                guard->appendStatus(QStringLiteral("Autorun WebEngine readiness: PASS; probes requested."));
+                    "window.qtWebAcceptance.run();"));
+                guard->appendStatus(QStringLiteral("Autorun WebEngine readiness: PASS; real Browser RUM recording probes requested."));
             });
     }
 
@@ -973,7 +988,9 @@ int main(int argc, char** argv) {
                 window.close();
             });
         }
-        if (environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false)) {
+        if (environmentFlag("GUANCE_QT_ACCEPTANCE_WEB_PROBE", false)) {
+            QTimer::singleShot(500, &window, [&window]() { window.runWebScenario(); });
+        } else if (environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false)) {
             QTimer::singleShot(500, &window, [&window]() { window.runVisualProbe(); });
         } else if (environmentFlag("GUANCE_QT_ACCEPTANCE_AUTORUN", false) ||
             localRuntimeConfiguration().value(QStringLiteral("autorun")).toBool()) {

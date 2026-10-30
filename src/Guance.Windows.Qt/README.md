@@ -93,6 +93,14 @@ An empty host list with no callback denies attachment. When both are present, th
 
 `WebEngineInstrumentation::attach(page)` pins an explicit integration. Disabling automatic instrumentation removes automatically discovered pages but leaves pinned pages active until `detach(page)` is called.
 
+For DOM replay, the trusted page must also load the official Browser RUM SDK and
+start its Session Replay recorder. The adapter supplies the bridge, not the Web
+recorder bundle. With Widgets replay enabled, the containing `QWebEngineView`
+is represented as a WebView region with a stable slot ID; Browser replay records
+carry that same ID so the player embeds DOM inside the native window. Chromium
+internal widgets are excluded from that region. See
+`samples/QtAcceptance/README.md` for a real DOM recording fixture.
+
 ## Session Replay and privacy
 
 Widgets and Qt Quick use control-level mappers. Defaults mask all text and images while retaining touch locations. Per-object overrides inherit down the QObject tree; text, touch, and hidden-window policies are also synchronized to Native Replay for Qt windows collected by both paths. Full snapshots default to 2,000 nodes, depth 64, 256 text characters, 512 attribute characters, a 10-second interval, 512 KiB per allowed image, and 1,024 pixels per image dimension. The UI tree is read on the application thread, then serialized in the global thread pool. Resize and input updates use stable coalescing keys.

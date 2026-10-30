@@ -9,6 +9,9 @@
 
 namespace guance::qt::detail {
 
+// Shared through QObject properties so Widgets does not depend on WebEngine.
+inline constexpr const char* replayWebViewSlotProperty = "_guance_qt_replay_webview_slot";
+
 QByteArray replaySnapshotRecord(const QJsonArray& wireframes, qint64 timestampMs);
 void submitReplaySnapshot(
     const QString& source,

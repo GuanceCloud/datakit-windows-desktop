@@ -381,6 +381,41 @@ public:
         return page != nullptr && urlAllowed(source, options) && sameOrigin(source, page->url());
     }
 
+    void bindReplaySlot() {
+        QWidget* view = nullptr;
+        if (page != nullptr && options.sessionReplayEnabled &&
+            guance_rum_is_session_replay_available(Sdk::instance().nativeHandle()) != 0) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+            view = QWebEngineView::forPage(page);
+#else
+            view = page->view();
+#endif
+        }
+        if (replayView == view) return;
+        clearReplaySlot();
+        if (view == nullptr) return;
+        // Keep slot IDs outside the bounded Widgets traversal IDs. The player
+        // uses the wireframe ID to locate the nested WebView replay root.
+        static int nextSlotId = 1'000'000;
+        constexpr const char* stableSlotProperty = "_guance_qt_replay_webview_slot_id";
+        replaySlotId = page->property(stableSlotProperty).toInt();
+        if (replaySlotId <= 0) {
+            replaySlotId = ++nextSlotId;
+            page->setProperty(stableSlotProperty, replaySlotId);
+        }
+        replayView = view;
+        view->setProperty(detail::replayWebViewSlotProperty, replaySlotId);
+    }
+
+    void clearReplaySlot() {
+        if (replayView != nullptr &&
+            replayView->property(detail::replayWebViewSlotProperty).toInt() == replaySlotId) {
+            replayView->setProperty(detail::replayWebViewSlotProperty, QVariant{});
+        }
+        replayView = nullptr;
+        replaySlotId = 0;
+    }
+
     void receive(const QString& message) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (rateWindowStartMs == 0 || now - rateWindowStartMs >= 1'000) {
@@ -422,7 +457,9 @@ public:
                 event.toVariantMap());
         } else if (kind == QStringLiteral("session_replay") && options.sessionReplayEnabled && data.isObject()) {
             const QJsonObject event = data.toObject();
-            const QJsonObject record = event.value(QStringLiteral("data")).toObject();
+            QJsonObject record = event.value(QStringLiteral("data")).toObject();
+            bindReplaySlot();
+            if (replaySlotId > 0) record.insert(QStringLiteral("slotId"), QString::number(replaySlotId));
             const QString viewId = event.value(QStringLiteral("view")).toObject().value(QStringLiteral("id")).toString();
             const qint64 timestamp = static_cast<qint64>(record.value(QStringLiteral("timestamp")).toDouble());
             const QByteArray json = QJsonDocument(record).toJson(QJsonDocument::Compact);
@@ -442,6 +479,7 @@ public:
             remove();
             return;
         }
+        bindReplaySlot();
         if (installed) return;
         channel = page->webChannel();
         polling = true;
@@ -500,6 +538,7 @@ public:
     }
 
     void remove() {
+        clearReplaySlot();
         pollTimer.stop();
         pollInFlight = false;
         if (page != nullptr && installed) {
@@ -517,6 +556,8 @@ public:
     }
 
     QPointer<QWebEnginePage> page;
+    QPointer<QWidget> replayView;
+    int replaySlotId = 0;
     WebEngineOptions options;
     QString token;
     QString objectName;

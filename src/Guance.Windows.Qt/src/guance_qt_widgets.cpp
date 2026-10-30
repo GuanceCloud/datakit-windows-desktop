@@ -211,6 +211,17 @@ bool appendWidget(
         return true;
     }
 
+    const int webViewSlot = widget->property(detail::replayWebViewSlotProperty).toInt();
+    if (webViewSlot > 0) {
+        frame.insert(QStringLiteral("id"), webViewSlot);
+        frame.insert(QStringLiteral("type"), QStringLiteral("webview"));
+        frame.insert(QStringLiteral("slotId"), QString::number(webViewSlot));
+        frame.insert(QStringLiteral("isVisible"), true);
+        wireframes.append(frame);
+        // Chromium's internal widgets must not cover the embedded DOM player.
+        return true;
+    }
+
     QString text = applyTextPrivacy(widget, visibleText(widget), privacy).left(options.maxTextLength);
     const auto* imageLabel = qobject_cast<const QLabel*>(widget);
     bool emittedImage = false;
