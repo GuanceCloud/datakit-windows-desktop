@@ -24,6 +24,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPainter>
+#include <QPalette>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -433,6 +434,13 @@ public:
         : runtime_(runtime), server_(server), secretMarker_(QStringLiteral("synthetic-qt-secret-%1").arg(runtime.runId())) {
         setWindowTitle(QStringLiteral("Guance Qt acceptance - %1").arg(modeName(runtime.mode())));
         resize(1120, 820);
+        if (environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false)) {
+            auto colors = palette();
+            colors.setColor(QPalette::Window, QColor(0x12, 0x34, 0x56));
+            colors.setColor(QPalette::WindowText, QColor(0xf0, 0xe0, 0xd0));
+            setPalette(colors);
+            setAutoFillBackground(true);
+        }
 
         auto* central = new QWidget(this);
         auto* layout = new QVBoxLayout(central);
@@ -469,6 +477,45 @@ public:
         server_.setObserver({});
         if (qmlWindow_ != nullptr) delete qmlWindow_.data();
         acceptanceCheckpoint("acceptance window destructor body finished");
+    }
+
+    void runVisualProbe() {
+        tabs_->setCurrentIndex(1);
+        move(80, 80);
+        resize(1120, 820);
+        raise();
+        activateWindow();
+        appendStatus(QStringLiteral("Visual probe: Widgets 1120x820 at 80,80."));
+        QTimer::singleShot(2'000, this, [this]() {
+            move(240, 160);
+            resize(960, 700);
+            guance::qt::WidgetsInstrumentation::captureSnapshot(this);
+            appendStatus(QStringLiteral("Visual probe: Widgets 960x700 at 240,160."));
+        });
+        QTimer::singleShot(4'000, this, [this]() {
+            openQmlWindow();
+            if (qmlWindow_ != nullptr) {
+                qmlWindow_->setPosition(360, 200);
+                qmlWindow_->resize(620, 520);
+                qmlWindow_->raise();
+                qmlWindow_->requestActivate();
+            }
+            appendStatus(QStringLiteral("Visual probe: QML 620x520 at 360,200."));
+        });
+        QTimer::singleShot(6'000, this, [this]() {
+            if (qmlWindow_ != nullptr) {
+                qmlWindow_->resize(760, 600);
+                guance::qt::QmlInstrumentation::captureSnapshot(qmlWindow_.data());
+            }
+            appendStatus(QStringLiteral("Visual probe: QML 760x600."));
+        });
+        QTimer::singleShot(8'000, this, [this]() {
+            raise();
+            activateWindow();
+            guance::qt::WidgetsInstrumentation::captureSnapshot(this);
+            appendStatus(QStringLiteral("Visual probe: switched back to Widgets."));
+        });
+        QTimer::singleShot(10'000, this, []() { guance::qt::Sdk::instance().flush(); });
     }
 
     void runAutomatedScenario() {
@@ -713,6 +760,8 @@ private:
         view->setResizeMode(QQuickView::SizeRootObjectToView);
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceRunId"), runtime_.runId());
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceSecretMarker"), secretMarker_);
+        view->rootContext()->setContextProperty(QStringLiteral("acceptanceVisualProbe"),
+            environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false));
         connect(view, &QQuickView::statusChanged, this, [this, view](QQuickView::Status status) {
             if (status == QQuickView::Ready) {
                 appendStatus(QStringLiteral("Qt Quick acceptance window loaded."));
@@ -924,7 +973,9 @@ int main(int argc, char** argv) {
                 window.close();
             });
         }
-        if (environmentFlag("GUANCE_QT_ACCEPTANCE_AUTORUN", false) ||
+        if (environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false)) {
+            QTimer::singleShot(500, &window, [&window]() { window.runVisualProbe(); });
+        } else if (environmentFlag("GUANCE_QT_ACCEPTANCE_AUTORUN", false) ||
             localRuntimeConfiguration().value(QStringLiteral("autorun")).toBool()) {
             QTimer::singleShot(0, &window, [&window]() { window.runAutomatedScenario(); });
         }

@@ -100,4 +100,25 @@ Rectangle {
 
         Item { Layout.fillHeight: true }
     }
+
+    Item {
+        visible: acceptanceVisualProbe
+        x: 400
+        y: 170
+        width: 96
+        height: 48
+        scale: 1.25
+        transformOrigin: Item.TopLeft
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(18 / 255, 52 / 255, 86 / 255, 128 / 255)
+        }
+        Text {
+            x: 4
+            y: 4
+            text: "Scale probe"
+            font.pixelSize: 12
+            color: Qt.rgba(161 / 255, 178 / 255, 195 / 255, 128 / 255)
+        }
+    }
 }

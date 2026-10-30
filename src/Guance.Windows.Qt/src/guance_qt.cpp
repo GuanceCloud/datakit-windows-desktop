@@ -756,12 +756,20 @@ void Sdk::startView(const QString& name) {
     ++replayViewGeneration;
     const auto value = name.toUtf8();
     guance_rum_start_view(nativeHandle(), value.constData());
+    // Show/Expose handlers still have to register the native window. Capture on
+    // the next GUI turn so its fallback snapshot cannot have a later timestamp.
+    auto* application = QCoreApplication::instance();
+    if (application == nullptr) return;
+    const auto generation = replayViewGeneration.load();
+    QTimer::singleShot(0, application, [generation]() {
+        if (generation != replayViewGeneration.load()) return;
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
-    detail::captureWidgetsReplaySnapshot();
+        detail::captureWidgetsReplaySnapshot();
 #endif
 #if defined(GUANCE_WINDOWS_QT_HAS_QML)
-    detail::captureQmlReplaySnapshot();
+        detail::captureQmlReplaySnapshot();
 #endif
+    });
 }
 void Sdk::stopView() {
     ++replayViewGeneration;
@@ -1064,8 +1072,15 @@ void submitReplaySnapshot(
     if (application == nullptr) return;
     const QPointer<QObject> snapshotWindow(window);
     const auto generation = replayViewGeneration.load();
+    QSize viewport;
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
+    if (auto* widget = qobject_cast<QWidget*>(window)) viewport = widget->size();
+#endif
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
+    if (auto* nativeWindow = qobject_cast<QWindow*>(window)) viewport = nativeWindow->size();
+#endif
     QThreadPool::globalInstance()->start(new FunctionRunnable(
-        [application, source, wireframes, timestampMs, viewId, snapshotWindow, generation]() {
+        [application, source, wireframes, timestampMs, viewId, snapshotWindow, generation, viewport]() {
             const QByteArray record = replaySnapshotRecord(wireframes, timestampMs);
             // The player sizes its viewport from Meta records, not wireframe bounds.
             int width = 1;
@@ -1076,6 +1091,10 @@ void submitReplaySnapshot(
                                        frame.value(QStringLiteral("width")).toInt());
                 height = std::max(height, frame.value(QStringLiteral("y")).toInt() +
                                          frame.value(QStringLiteral("height")).toInt());
+            }
+            if (viewport.isValid()) {
+                width = std::max(1, viewport.width());
+                height = std::max(1, viewport.height());
             }
             const QByteArray metadata = QJsonDocument(QJsonObject{
                 {QStringLiteral("type"), 4},

@@ -1,4 +1,4 @@
-// Usage: node check_replay_capture.mjs <decoded-capture.json> [webclient-root]
+// Usage: node check_replay_capture.mjs <decoded-capture.json> [webclient-root] [--single-window] [--mouse] [--visual]
 // Consumes actual HTTP captures: [{segment: {view: {id}, records: [...]}}].
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,8 @@ import { stripTypeScriptTypes } from 'node:module';
 const args = process.argv.slice(2);
 const singleWindow = args.includes('--single-window');
 const mouse = args.includes('--mouse');
-const [capturePath, frontendRoot] = args.filter(arg => !['--single-window', '--mouse'].includes(arg));
+const visual = args.includes('--visual');
+const [capturePath, frontendRoot] = args.filter(arg => !['--single-window', '--mouse', '--visual'].includes(arg));
 assert(capturePath, 'A decoded HTTP capture is required');
 const segments = JSON.parse(fs.readFileSync(capturePath, 'utf8')).filter(item => item.segment);
 assert(segments.length > 0, 'No replay segments captured');
@@ -77,6 +78,8 @@ if (mouse) {
   assert.equal(mouseDown, mouseUp, 'Mouse down/up count mismatch in complete capture');
 }
 let nativeViews = 0;
+const visualSizes = new Map();
+let visualScaleFrames = 0;
 for (const records of views.values()) {
   if (!records.some(record => record.data?.wireframes?.some(frame => frame.type === 'text'))) continue;
   nativeViews++;
@@ -95,6 +98,57 @@ for (const records of views.values()) {
       ['qt_widgets', 'qt_qml', 'qt_window'].includes(record.data?.href)).map(record => record.data.href));
     assert(sources.size === 1, `Different Qt windows overwrite one View: ${[...sources].join(', ')}`);
   }
+  if (visual) {
+    let frameworkSnapshotSeen = false;
+    for (const record of [...records].sort((a, b) => a.timestamp - b.timestamp)) {
+      if (record.type !== 10) continue;
+      const frames = record.data?.wireframes || [];
+      if (frames.some(frame => frame.type === 'text')) frameworkSnapshotSeen = true;
+      if (frameworkSnapshotSeen) assert(!frames.some(frame => frame.type === 'placeholder' && frame.label === 'Window'),
+        'Native Window placeholder overwrites a Qt snapshot');
+    }
+    for (const meta of records.filter(record => record.type === 4 && ['qt_widgets', 'qt_qml'].includes(record.data?.href))) {
+      const snapshot = records.find(record => record.type === 10 && record.timestamp === meta.timestamp &&
+        record.data?.wireframes?.[0]?.type === 'shape');
+      assert(snapshot?.data.wireframes.length, 'Viewport Meta has no matching snapshot');
+      const frames = snapshot.data.wireframes;
+      const root = frames[0];
+      assert.equal(root.x, 0, 'Snapshot root moves with screen coordinates');
+      assert.equal(root.y, 0, 'Snapshot root moves with screen coordinates');
+      assert.equal(root.width, meta.data.width, 'Viewport width does not match window');
+      assert.equal(root.height, meta.data.height, 'Viewport height does not match window');
+      const sizes = visualSizes.get(meta.data.href) || new Set();
+      sizes.add(`${root.width}x${root.height}`);
+      visualSizes.set(meta.data.href, sizes);
+      if (meta.data.href === 'qt_widgets') {
+        assert.equal(root.shapeStyle.backgroundColor, '#123456', 'Widget color is not CSS RGB');
+      } else {
+        const background = frames.find(frame => frame.shapeStyle?.backgroundColor === '#f5f7fb');
+        assert.equal(background?.width, root.width, 'QML background width lags the viewport resize');
+        assert.equal(background?.height, root.height, 'QML background height lags the viewport resize');
+        for (const frame of frames.filter(frame => frame.type === 'text')) {
+          assert.equal(frame.shapeStyle.backgroundColor, 'transparent', 'Text foreground painted as background');
+        }
+        assert(frames.some(frame => frame.shapeStyle?.backgroundColor === '#f5f7fb'), 'QML root fill lost');
+        const colorProbe = frames.find(frame => frame.shapeStyle?.backgroundColor === '#12345680');
+        assert(colorProbe, 'RGBA color fixture missing or alpha channel is misplaced');
+        assert.equal(colorProbe.x, 400);
+        assert.equal(colorProbe.y, 170);
+        assert.equal(colorProbe.width, 120, 'QML scale is missing from width');
+        assert.equal(colorProbe.height, 60, 'QML scale is missing from height');
+        const textProbe = frames.find(frame => frame.textStyle?.color === '#a1b2c380');
+        assert(textProbe, 'Text alpha fixture missing');
+        assert.equal(textProbe.textStyle.size, 15, 'QML scale is missing from font size');
+        visualScaleFrames++;
+      }
+    }
+  }
+}
+if (visual) {
+  for (const [source, sizes] of [['qt_widgets', ['1120x820', '960x700']], ['qt_qml', ['620x520', '760x600']]]) {
+    for (const size of sizes) assert(visualSizes.get(source)?.has(size), `Missing ${source} resize checkpoint ${size}`);
+  }
+  assert(visualScaleFrames > 0, 'No scaled QML snapshots checked');
 }
 console.log(JSON.stringify({segments: segments.length, nativeViews, textCount, mouseDown, mouseUp,
-  frontendRendererChecked: !!generateTextStyle, singleWindowChecked: singleWindow}));
+  frontendRendererChecked: !!generateTextStyle, singleWindowChecked: singleWindow, visualScaleFrames}));

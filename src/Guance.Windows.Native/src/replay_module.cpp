@@ -205,7 +205,9 @@ public:
     void register_window(uintptr_t hwnd) {
         if (hwnd == 0) return;
         std::lock_guard lock(mutex_);
-        if (std::find(windows_.begin(), windows_.end(), hwnd) == windows_.end()) windows_.push_back(hwnd);
+        // Repeated framework Expose events must not replace its wireframes.
+        if (std::find(windows_.begin(), windows_.end(), hwnd) != windows_.end()) return;
+        windows_.push_back(hwnd);
         snapshot();
     }
     void capture_click(uintptr_t hwnd, const char* target, double x, double y) {

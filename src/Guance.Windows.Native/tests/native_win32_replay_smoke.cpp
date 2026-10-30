@@ -340,6 +340,9 @@ int main() {
     assert(guance_rum_capture_framework_replay_record(handle, &framework) == 1);
     framework.version = 99;
     assert(guance_rum_capture_framework_replay_record(handle, &framework) == 0);
+    // Qt can receive repeated Expose events for the same HWND while resizing.
+    // Registering it again must not replace a framework snapshot with placeholders.
+    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
     guance_sdk_flush(handle);
 
     const char* action_id = guance_rum_start_action_ext(handle, "Native Action", "click", 1);
@@ -425,6 +428,7 @@ int main() {
     assert(contains(requests[3], "POST /v1/write/rum/replay"));
     const auto framework_segment = inflate_stored_zlib(multipart_segment(requests[3]));
     assert(contains(framework_segment, "Qt framework replay"));
+    assert(!contains(framework_segment, "\"label\":\"Window\""));
     assert(!contains(requests[3], "browser-native-view"));
     assert(contains(requests[4], "POST /v1/write/rum"));
     assert(contains(requests[4], "Content-Encoding: deflate"));

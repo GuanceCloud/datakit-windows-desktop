@@ -92,6 +92,17 @@ checks positions against the replay viewport, and optionally calls the frontend'
 pointer converter. An autorun that invokes button handlers without real mouse
 input does not satisfy this check.
 
+For the visual fixture, set `GUANCE_QT_ACCEPTANCE_VISUAL_PROBE=1` before launch.
+It runs without mouse input: moves/resizes Widgets from 1120x820 to 960x700,
+opens QML at 620x520, resizes it to 760x600, and switches back to Widgets.
+The fixture uses a Widgets palette of `#123456`, the QML background `#f5f7fb`,
+and a 1.25x scaled QML rectangle/text pair with half-transparent colors.
+Add `--visual --single-window` to the capture checker to verify CSS color order,
+transparent text backgrounds, scaled geometry/font size, matching window/Meta
+dimensions, and that repeated native window registration does not overwrite Qt
+wireframes with Window placeholders. This fixture is independent of `--mouse`;
+use real clicks separately when checking pointer alignment.
+
 `qt_modules_smoke` loads the documented QML Replay enum syntax, so both Qt versions protect `Replay.MaskAllInputs`, `Replay.HideTouches`, and `Replay.AllowImages` against registration regressions.
 
 ## Qt 6 build

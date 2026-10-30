@@ -1,6 +1,7 @@
 #include "guance_qt_qml.hpp"
 
 #include "guance_qt_internal.hpp"
+#include "guance_qt_replay_style.hpp"
 
 #include <QCoreApplication>
 #include <QBuffer>
@@ -24,8 +25,10 @@
 #include <QThread>
 #include <QTimer>
 #include <QTouchEvent>
+#include <QTransform>
 
 #include <algorithm>
+#include <cmath>
 #include <type_traits>
 
 namespace guance::qt {
@@ -152,13 +155,13 @@ bool appendItem(
     }
     ++nodes;
     const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(item);
-    const QPointF scene = item->mapToScene(QPointF(0, 0));
+    const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), nextId++);
     frame.insert(QStringLiteral("x"), qRound(scene.x()));
     frame.insert(QStringLiteral("y"), qRound(scene.y()));
-    frame.insert(QStringLiteral("width"), qRound(item->width()));
-    frame.insert(QStringLiteral("height"), qRound(item->height()));
+    frame.insert(QStringLiteral("width"), qRound(scene.width()));
+    frame.insert(QStringLiteral("height"), qRound(scene.height()));
     if (privacy.hidden) {
         frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
         frame.insert(QStringLiteral("label"), QStringLiteral("Hidden"));
@@ -183,8 +186,8 @@ bool appendItem(
                 const QRect pixels(
                     qRound(scene.x() * ratio),
                     qRound(scene.y() * ratio),
-                    std::max(1, qRound(item->width() * ratio)),
-                    std::max(1, qRound(item->height() * ratio)));
+                    std::max(1, qRound(scene.width() * ratio)),
+                    std::max(1, qRound(scene.height() * ratio)));
                 QImage image = windowCapture.copy(pixels.intersected(windowCapture.rect()));
                 if (!image.isNull()) {
                     if (image.width() > options.maxImageDimension ||
@@ -218,18 +221,25 @@ bool appendItem(
         frame.insert(QStringLiteral("text"), text);
         const QFontInfo font(qvariant_cast<QFont>(item->property("font")));
         const QColor color = qvariant_cast<QColor>(item->property("color"));
+        bool validTransform = false;
+        const auto transform = item->itemTransform(window->contentItem(), &validTransform);
+        const qreal fontScale = validTransform ? std::sqrt(std::abs(transform.determinant())) : 1;
         frame.insert(QStringLiteral("textStyle"), QJsonObject{
             {QStringLiteral("family"), font.family()},
-            {QStringLiteral("size"), std::max(1, font.pixelSize())},
-            {QStringLiteral("color"), color.isValid() ? color.name() : QStringLiteral("#000000")}});
+            {QStringLiteral("size"), std::max(1, qRound(font.pixelSize() * fontScale))},
+            {QStringLiteral("color"), color.isValid() ? detail::replayColor(color) : QStringLiteral("#000000")}});
     } else {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }
     QJsonObject style;
     style.insert(
         QStringLiteral("backgroundColor"),
-        item->property("color").toString().left(options.maxAttributeValueLength));
-    style.insert(QStringLiteral("opacity"), item->opacity());
+        frame.value(QStringLiteral("type")).toString() == QStringLiteral("text")
+            ? QStringLiteral("transparent")
+            : detail::replayColor(qvariant_cast<QColor>(item->property("color"))));
+    qreal opacity = 1;
+    for (auto* current = item; current != nullptr; current = current->parentItem()) opacity *= current->opacity();
+    style.insert(QStringLiteral("opacity"), opacity);
     style.insert(QStringLiteral("cornerRadius"), qRound(item->property("radius").toDouble()));
     frame.insert(QStringLiteral("shapeStyle"), style);
     frames.append(frame);
@@ -297,6 +307,15 @@ public:
     void capture(QQuickWindow* window) {
         if (!installed || window == nullptr || !window->isVisible() ||
             !detail::isAutomaticViewWindow(window)) return;
+        // A synchronous capture immediately after resize can precede the
+        // content item's resize/anchor updates. Wait for the GUI event to finish.
+        if (window->contentItem()->size() != QSizeF(window->size())) {
+            const QPointer<QQuickWindow> pendingWindow(window);
+            QTimer::singleShot(0, this, [this, pendingWindow]() {
+                if (pendingWindow != nullptr) capture(pendingWindow);
+            });
+            return;
+        }
         QElapsedTimer elapsed;
         elapsed.start();
         QJsonArray frames;
@@ -336,8 +355,8 @@ public:
             case QEvent::Show:
             case QEvent::Expose:
                 if (window->isVisible()) {
-                    registerWindow(window);
                     detail::activateAutomaticView(window, windowName(window));
+                    registerWindow(window);
                 }
                 break;
             case QEvent::WindowActivate:
@@ -385,16 +404,13 @@ public:
             case QEvent::TouchEnd: {
                 const auto* touch = static_cast<QTouchEvent*>(event);
                 QPointF scene;
-                QPointF global;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
                 if (!touch->points().isEmpty()) {
                     scene = touch->points().constFirst().position();
-                    global = touch->points().constFirst().globalPosition();
                 }
 #else
                 if (!touch->touchPoints().isEmpty()) {
                     scene = touch->touchPoints().constFirst().pos();
-                    global = touch->touchPoints().constFirst().screenPos();
                 }
 #endif
                 QQuickItem* target = hitTest(window->contentItem(), scene);
@@ -402,13 +418,13 @@ public:
                 const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(target);
                 if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
                     name = QStringLiteral("hidden");
-                    global = {};
+                    scene = {};
                 }
                 (void)Sdk::instance().startAction(name, QStringLiteral("touch"));
                 const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
                 Sdk::instance().writeFrameworkReplayRecord(
                     QStringLiteral("qt_qml"),
-                    detail::replayIncrementalRecord(QStringLiteral("click"), name, global, timestamp),
+                    detail::replayIncrementalRecord(QStringLiteral("click"), name, scene, timestamp),
                     timestamp,
                     false);
                 break;

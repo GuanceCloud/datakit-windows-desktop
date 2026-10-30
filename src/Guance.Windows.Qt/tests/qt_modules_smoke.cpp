@@ -1,4 +1,5 @@
 #include "guance_qt_widgets.hpp"
+#include "../src/guance_qt_replay_style.hpp"
 
 #if defined(GUANCE_WINDOWS_QT_TEST_NETWORK)
 #include "guance_qt_network.hpp"
@@ -18,6 +19,10 @@
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
+    assert(guance::qt::detail::replayColor(QColor(0x12, 0x34, 0x56)) == QStringLiteral("#123456"));
+    assert(guance::qt::detail::replayColor(QColor(0x12, 0x34, 0x56, 0x80)) == QStringLiteral("#12345680"));
+    assert(guance::qt::detail::replayColor(QColor(Qt::transparent)) == QStringLiteral("#00000000"));
+    assert(guance::qt::detail::replayColor(QColor()) == QStringLiteral("transparent"));
     guance::qt::AutomaticInstrumentationOptions options;
     assert(guance::qt::WidgetsInstrumentation::install(options));
 

@@ -1,6 +1,7 @@
 #include "guance_qt_widgets.hpp"
 
 #include "guance_qt_internal.hpp"
+#include "guance_qt_replay_style.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
@@ -127,8 +128,8 @@ void captureRawWindowSnapshot(QWindow* window) {
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), 1);
     frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
-    frame.insert(QStringLiteral("x"), window->x());
-    frame.insert(QStringLiteral("y"), window->y());
+    frame.insert(QStringLiteral("x"), 0);
+    frame.insert(QStringLiteral("y"), 0);
     frame.insert(QStringLiteral("width"), std::max(0, window->width()));
     frame.insert(QStringLiteral("height"), std::max(0, window->height()));
     frame.insert(
@@ -183,6 +184,7 @@ QString applyTextPrivacy(const QWidget* widget, QString text, const ReplayPrivac
 
 bool appendWidget(
     QWidget* widget,
+    const QPoint& origin,
     int depth,
     int& nextId,
     int& nodeCount,
@@ -198,8 +200,8 @@ bool appendWidget(
     const QPoint global = widget->mapToGlobal(QPoint(0, 0));
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), nextId++);
-    frame.insert(QStringLiteral("x"), global.x());
-    frame.insert(QStringLiteral("y"), global.y());
+    frame.insert(QStringLiteral("x"), global.x() - origin.x());
+    frame.insert(QStringLiteral("y"), global.y() - origin.y());
     frame.insert(QStringLiteral("width"), std::max(0, widget->width()));
     frame.insert(QStringLiteral("height"), std::max(0, widget->height()));
     if (privacy.hidden) {
@@ -259,12 +261,12 @@ bool appendWidget(
         frame.insert(QStringLiteral("textStyle"), QJsonObject{
             {QStringLiteral("family"), font.family()},
             {QStringLiteral("size"), std::max(1, font.pixelSize())},
-            {QStringLiteral("color"), widget->palette().color(widget->foregroundRole()).name()}});
+            {QStringLiteral("color"), detail::replayColor(widget->palette().color(widget->foregroundRole()))}});
     } else if (!emittedImage) {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }
     QJsonObject style;
-    style.insert(QStringLiteral("backgroundColor"), widget->palette().color(widget->backgroundRole()).name(QColor::HexArgb));
+    style.insert(QStringLiteral("backgroundColor"), detail::replayColor(widget->palette().color(widget->backgroundRole())));
     style.insert(QStringLiteral("opacity"), widget->windowOpacity());
     style.insert(QStringLiteral("cornerRadius"), 0);
     frame.insert(QStringLiteral("shapeStyle"), style);
@@ -272,7 +274,7 @@ bool appendWidget(
 
     const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget* child : children) {
-        if (!appendWidget(child, depth + 1, nextId, nodeCount, elapsed, options, wireframes) &&
+        if (!appendWidget(child, origin, depth + 1, nextId, nodeCount, elapsed, options, wireframes) &&
             (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
             break;
         }
@@ -345,7 +347,7 @@ public:
         QJsonArray wireframes;
         int nextId = 1;
         int nodes = 0;
-        appendWidget(window, 0, nextId, nodes, elapsed, options.replay, wireframes);
+        appendWidget(window, window->mapToGlobal(QPoint(0, 0)), 0, nextId, nodes, elapsed, options.replay, wireframes);
         const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
         if (!wireframes.isEmpty()) {
             detail::submitReplaySnapshot(
@@ -374,8 +376,8 @@ public:
             case QEvent::Show:
             case QEvent::Expose:
                 if (window->isVisible()) {
-                    registerReplayWindow(window);
                     detail::activateAutomaticView(window, viewName(window));
+                    registerReplayWindow(window);
                 }
                 break;
             case QEvent::WindowActivate:
@@ -390,9 +392,9 @@ public:
                 const bool released = event->type() == QEvent::MouseButtonRelease;
                 QString name = viewName(window);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-                QPointF position = mouse->globalPosition();
+                QPointF position = mouse->position();
 #else
-                QPointF position = mouse->screenPos();
+                QPointF position = mouse->localPos();
 #endif
                 const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
                 const bool hideTouch = privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide;
@@ -416,6 +418,7 @@ public:
 #else
                 if (!touch->touchPoints().isEmpty()) position = touch->touchPoints().constFirst().screenPos();
 #endif
+                position = window->mapFromGlobal(position.toPoint());
                 QString name = viewName(window);
                 const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(window);
                 if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
@@ -463,8 +466,8 @@ public:
         switch (event->type()) {
         case QEvent::Show:
             if (widget->isWindow()) {
-                registerWindow(widget);
                 detail::activateAutomaticView(widget, viewName(widget));
+                registerWindow(widget);
             }
             break;
         case QEvent::WindowActivate:
@@ -490,6 +493,7 @@ public:
 #else
             QPointF position = mouse->globalPos();
 #endif
+            position = widget->window()->mapFromGlobal(position.toPoint());
             if (mouse->button() != Qt::LeftButton || privacy.hidden ||
                 privacy.touch == ReplayTouchPrivacy::hide) break;
             const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
@@ -541,6 +545,7 @@ public:
 #else
             if (!touch->touchPoints().isEmpty()) position = touch->touchPoints().constFirst().screenPos();
 #endif
+            position = widget->window()->mapFromGlobal(position.toPoint());
             QString name = widgetName(widget);
             const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
             if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
