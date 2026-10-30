@@ -92,6 +92,9 @@ node src/Guance.Windows.Qt/tests/check_web_replay_capture.mjs <decoded-capture.j
 This also checks the shared Native Session, Browser View and WebView slot IDs.
 Append `--mouse` only after clicking **Browser click Action** with a real mouse;
 the automated scenario's JavaScript `.click()` does not satisfy that check.
+The checker requires matching down/up/click records in timestamp order, checks
+the position against the Web viewport, and rejects duplicate DOM/input records
+within a replay segment.
 
 The harness closes its independent Qt Quick window with the main window so the
 application event loop can finish normally. Debug output includes status probes,

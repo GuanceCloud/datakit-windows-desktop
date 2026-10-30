@@ -67,6 +67,7 @@ int main(int argc, char** argv) {
         config.enableAppLaunchTracking = false;
         config.sessionReplayEnabled = replayEnabled;
         assert(sdk.initialize(config));
+        assert(guance::qt::WebEngineInstrumentation::install({}));
         assert(guance::qt::WebEngineInstrumentation::attach(&page));
         const QString capabilities = evaluate(page, QStringLiteral(
             "window.FTWebViewJavascriptBridge.getCapabilities()")).toString();
@@ -77,12 +78,16 @@ int main(int argc, char** argv) {
         const int slot = view.property(guance::qt::detail::replayWebViewSlotProperty).toInt();
         assert((slot > 0) == expected);
 
+        // Drain the initial fallback View before counting exactly one click.
+        QEventLoop initialCollection;
+        QTimer::singleShot(350, &initialCollection, &QEventLoop::quit);
+        initialCollection.exec();
         const auto before = sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong();
         evaluate(page, QStringLiteral("document.getElementById('probe').click()"));
         QEventLoop collecting;
         QTimer::singleShot(350, &collecting, &QEventLoop::quit);
         collecting.exec();
-        assert(sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong() > before);
+        assert(sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong() == before + 1);
         guance::qt::WebEngineInstrumentation::detach(&page);
         assert(!view.property(guance::qt::detail::replayWebViewSlotProperty).isValid());
         evaluate(page, QStringLiteral("true"));
@@ -90,6 +95,7 @@ int main(int argc, char** argv) {
         assert(view.property(guance::qt::detail::replayWebViewSlotProperty).toInt() == slot);
         guance::qt::WebEngineInstrumentation::detach(&page);
         evaluate(page, QStringLiteral("true"));
+        guance::qt::WebEngineInstrumentation::uninstall();
         sdk.shutdown();
     }
     return 0;

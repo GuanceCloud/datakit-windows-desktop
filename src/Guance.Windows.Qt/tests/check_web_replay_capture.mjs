@@ -14,6 +14,17 @@ assert(!JSON.stringify(segments).includes('synthetic-web-secret-'), 'Private Web
 const webSegments = segments.filter(segment => segment.records.some(record => record.type === 2));
 assert(webSegments.length, 'No real Browser full DOM snapshot');
 const webViews = new Set(webSegments.map(segment => segment.view.id));
+for (const segment of segments.filter(segment => webViews.has(segment.view.id))) {
+  const uniqueRecords = new Set();
+  for (const record of segment.records) {
+    // Focus may be emitted by distinct browser lifecycle notifications in the
+    // same millisecond. Check recorder DOM/input payloads for bridge fan-out.
+    if (record.type !== 2 && record.type !== 3) continue;
+    const serialized = JSON.stringify(record);
+    assert(!uniqueRecords.has(serialized), 'Duplicate Browser record within one replay segment');
+    uniqueRecords.add(serialized);
+  }
+}
 const results = [];
 function walk(node, visit) {
   visit(node);
@@ -63,13 +74,24 @@ for (const view of webViews) {
   assert(incremental.some(data => data.source === 5 && data.id === input.id && data.text === '***'), 'Edited input is not masked');
   const clicks = incremental.filter(data => data.source === 2 && data.id === button.id && data.type === 2);
   assert(clicks.length, 'Missing click on the DOM button');
+  let mouseClick;
   if (flags.includes('--mouse')) {
-    const down = incremental.find(data => data.source === 2 && data.id === button.id && data.type === 1 && data.x > 0 && data.y > 0);
+    const down = records.find(record => record.type === 3 && record.data.source === 2 &&
+      record.data.id === button.id && record.data.type === 1 && record.data.x > 0 && record.data.y > 0);
     assert(down, 'Real mouse down is required; script .click() is insufficient');
-    assert(incremental.some(data => data.source === 2 && data.id === button.id && data.type === 0 &&
-      data.x === down.x && data.y === down.y), 'Missing corresponding real mouse up');
+    const matchesPosition = record => record.type === 3 && record.data.source === 2 &&
+      record.data.id === button.id && record.data.x === down.data.x && record.data.y === down.data.y;
+    const up = records.find(record => matchesPosition(record) && record.data.type === 0 && record.timestamp >= down.timestamp);
+    assert(up, 'Missing corresponding real mouse up');
+    const click = records.find(record => matchesPosition(record) && record.data.type === 2 && record.timestamp >= up.timestamp);
+    assert(click, 'Missing corresponding real mouse click');
+    const viewport = records.filter(record => record.timestamp <= down.timestamp &&
+      (record.type === 4 || (record.type === 3 && record.data.source === 4)))
+      .sort((a, b) => a.timestamp - b.timestamp).at(-1)?.data;
+    assert(viewport && down.data.x < viewport.width && down.data.y < viewport.height, 'Mouse position outside the Web viewport');
+    mouseClick = {x: down.data.x, y: down.data.y, down: down.timestamp, up: up.timestamp, click: click.timestamp};
   }
   results.push({view, session: [...sessionIds][0], slot, nativeRegions: slotFrames.length,
-    nodes: nodes.size, records: records.length, realMouse: flags.includes('--mouse')});
+    nodes: nodes.size, records: records.length, realMouse: flags.includes('--mouse'), mouseClick});
 }
 console.log(JSON.stringify({passed: true, results}, null, 2));

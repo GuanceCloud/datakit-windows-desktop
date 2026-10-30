@@ -372,7 +372,6 @@ public:
         options.maxMessagesPerSecond = std::clamp(options.maxMessagesPerSecond, 1, 10'000);
         QObject::connect(page, &QWebEnginePage::urlChanged, this, [this](const QUrl&) { refresh(); });
         QObject::connect(page, &QObject::destroyed, this, [this]() { page = nullptr; deleteLater(); });
-        refresh();
     }
 
     ~Attachment() override { remove(); }
@@ -619,6 +618,9 @@ public:
         if (Attachment* existing = attachments.value(page)) return existing->installed;
         auto* attachment = new Attachment(page, configured, this);
         attachments.insert(page, attachment);
+        // Publishing the attachment first prevents page/property/channel events
+        // raised during installation from recursively attaching the same page.
+        attachment->refresh();
         QObject::connect(page, &QObject::destroyed, this, [this, page]() {
             attachments.remove(page);
             explicitPages.remove(page);
@@ -632,7 +634,9 @@ public:
         for (QWebEnginePage* page : pages) {
             if (Attachment* attachment = attachments.take(page)) delete attachment;
             if (page != nullptr) {
-                attachments.insert(page, new Attachment(page, configured, this));
+                auto* attachment = new Attachment(page, configured, this);
+                attachments.insert(page, attachment);
+                attachment->refresh();
             }
         }
     }
