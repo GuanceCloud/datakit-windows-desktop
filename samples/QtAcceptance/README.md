@@ -140,6 +140,35 @@ use real clicks separately when checking pointer alignment.
 
 `qt_modules_smoke` loads the documented QML Replay enum syntax, so both Qt versions protect `Replay.MaskAllInputs`, `Replay.HideTouches`, and `Replay.AllowImages` against registration regressions.
 
+### Process DPI simulation
+
+Set `QT_SCALE_FACTOR` only in the acceptance process environment to exercise
+factors `1`, `1.25`, `1.5`, and `2`. The effective DPR multiplies the native
+display DPR, so compare with a factor-1 baseline. `FINAL_DIAGNOSTICS` records
+the requested factor, actual Widgets/QML DPR, screen geometry, and settled
+visual checkpoints. Web probes also record the Browser DPR, viewport, and
+button bounds without reading the private input value.
+
+With decoded captures and the corresponding diagnostics saved as JSON, use:
+
+```powershell
+node src/Guance.Windows.Qt/tests/check_replay_capture.mjs <capture.json> <webclient-root> --visual --single-window --metrics <run.metrics.json> --baseline-metrics <factor-1.metrics.json>
+```
+
+This compares each requested resize with the actual window size and a nearby
+replay Meta/snapshot. At high factors, Qt or the window manager can constrain
+QML windows to the available screen size. The actual size must still match
+replay; the requested size alone is not evidence of the displayed geometry.
+Process scaling does not by itself create a second screen or verify a Windows
+cross-monitor DPI transition.
+
+For a WebEngine capture, append `--metrics <run.metrics.json>` to
+`check_web_replay_capture.mjs`. It compares Browser and Qt effective DPR,
+the recorder's visual viewport, and the native WebView region. With `--mouse`,
+it additionally requires the actual click to lie inside the measured DOM
+button. Browser metrics are sampled after the selected tab finishes layout;
+the VisualViewport API retains fractional dimensions at non-integer factors.
+
 ## Qt 6 build
 
 Build and install the SDK first:

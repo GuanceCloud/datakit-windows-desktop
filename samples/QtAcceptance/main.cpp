@@ -32,6 +32,7 @@
 #include <QQmlError>
 #include <QQuickView>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QTabWidget>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -43,6 +44,7 @@
 #include <QWebEnginePage>
 #include <QWebEngineView>
 #include <QWidget>
+#include <QWindow>
 
 #include <cstdio>
 #include <functional>
@@ -498,11 +500,19 @@ public:
         raise();
         activateWindow();
         appendStatus(QStringLiteral("Visual probe: Widgets 1120x820 at 80,80."));
+        QTimer::singleShot(500, this, [this]() {
+            recordVisualCheckpoint(QStringLiteral("qt_widgets"), QSize(1120, 820), size(), devicePixelRatioF());
+            guance::qt::WidgetsInstrumentation::captureSnapshot(this);
+        });
         QTimer::singleShot(2'000, this, [this]() {
             move(240, 160);
             resize(960, 700);
             guance::qt::WidgetsInstrumentation::captureSnapshot(this);
             appendStatus(QStringLiteral("Visual probe: Widgets 960x700 at 240,160."));
+            QTimer::singleShot(500, this, [this]() {
+                recordVisualCheckpoint(QStringLiteral("qt_widgets"), QSize(960, 700), size(), devicePixelRatioF());
+                guance::qt::WidgetsInstrumentation::captureSnapshot(this);
+            });
         });
         QTimer::singleShot(4'000, this, [this]() {
             openQmlWindow();
@@ -513,6 +523,11 @@ public:
                 qmlWindow_->requestActivate();
             }
             appendStatus(QStringLiteral("Visual probe: QML 620x520 at 360,200."));
+            QTimer::singleShot(500, this, [this]() {
+                if (qmlWindow_ == nullptr) return;
+                recordVisualCheckpoint(QStringLiteral("qt_qml"), QSize(620, 520), qmlWindow_->size(), qmlWindow_->devicePixelRatio());
+                guance::qt::QmlInstrumentation::captureSnapshot(qmlWindow_.data());
+            });
         });
         QTimer::singleShot(6'000, this, [this]() {
             if (qmlWindow_ != nullptr) {
@@ -520,6 +535,11 @@ public:
                 guance::qt::QmlInstrumentation::captureSnapshot(qmlWindow_.data());
             }
             appendStatus(QStringLiteral("Visual probe: QML 760x600."));
+            QTimer::singleShot(500, this, [this]() {
+                if (qmlWindow_ == nullptr) return;
+                recordVisualCheckpoint(QStringLiteral("qt_qml"), QSize(760, 600), qmlWindow_->size(), qmlWindow_->devicePixelRatio());
+                guance::qt::QmlInstrumentation::captureSnapshot(qmlWindow_.data());
+            });
         });
         QTimer::singleShot(8'000, this, [this]() {
             raise();
@@ -605,6 +625,19 @@ public:
                 }
                 guard->webView_->page()->runJavaScript(QStringLiteral(
                     "window.qtWebAcceptance.run();"));
+                QTimer::singleShot(750, guard.data(), [guard]() {
+                    if (!guard) return;
+                    guard->webView_->page()->runJavaScript(QStringLiteral(
+                    "JSON.stringify((() => {const r=document.getElementById('fallback-action').getBoundingClientRect();"
+                    "const v=window.visualViewport;"
+                    "return {devicePixelRatio:devicePixelRatio,width:v?v.width*v.scale:innerWidth,"
+                    "height:v?v.height*v.scale:innerHeight,outerWidth:innerWidth,outerHeight:innerHeight,"
+                    "button:{x:r.x,y:r.y,width:r.width,height:r.height}};})())"),
+                    [guard](const QVariant& value) {
+                        if (!guard) return;
+                        guard->webDpiMetrics_ = QJsonDocument::fromJson(value.toString().toUtf8()).object().toVariantMap();
+                    });
+                });
                 guard->appendStatus(QStringLiteral("Autorun WebEngine readiness: PASS; real Browser RUM recording probes requested."));
             });
     }
@@ -625,6 +658,14 @@ protected:
     }
 
 private:
+    void recordVisualCheckpoint(const QString& source, const QSize& requested, const QSize& actual, qreal dpr) {
+        visualCheckpoints_.append(QVariantMap{
+            {QStringLiteral("source"), source}, {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
+            {QStringLiteral("requestedWidth"), requested.width()}, {QStringLiteral("requestedHeight"), requested.height()},
+            {QStringLiteral("width"), actual.width()}, {QStringLiteral("height"), actual.height()},
+            {QStringLiteral("devicePixelRatio"), dpr}});
+    }
+
     void appendStatus(const QString& message) {
         if (environmentFlag("GUANCE_QT_ACCEPTANCE_DEBUG", false)) {
             std::fprintf(stderr, "[QtAcceptance] STATUS=%s\n", qPrintable(message));
@@ -895,6 +936,31 @@ private:
 
     QVariantMap diagnosticValues() const {
         QVariantMap values;
+        values.insert(QStringLiteral("qtVersion"), QString::fromLatin1(qVersion()));
+        values.insert(QStringLiteral("requestedScaleFactor"), qEnvironmentVariable("QT_SCALE_FACTOR"));
+        values.insert(QStringLiteral("visualCheckpoints"), visualCheckpoints_);
+        values.insert(QStringLiteral("webDpi"), webDpiMetrics_);
+        values.insert(QStringLiteral("widgetsDpi"), QVariantMap{
+            {QStringLiteral("width"), width()}, {QStringLiteral("height"), height()},
+            {QStringLiteral("devicePixelRatio"), devicePixelRatioF()},
+            {QStringLiteral("screen"), screen() != nullptr ? screen()->name() : QString()}});
+        if (qmlWindow_ != nullptr) {
+            values.insert(QStringLiteral("qmlDpi"), QVariantMap{
+                {QStringLiteral("width"), qmlWindow_->width()}, {QStringLiteral("height"), qmlWindow_->height()},
+                {QStringLiteral("devicePixelRatio"), qmlWindow_->devicePixelRatio()},
+                {QStringLiteral("screen"), qmlWindow_->screen() != nullptr ? qmlWindow_->screen()->name() : QString()}});
+        }
+        QVariantList screenMetrics;
+        for (const auto* display : QApplication::screens()) {
+            const QRect geometry = display->geometry();
+            screenMetrics.append(QVariantMap{
+                {QStringLiteral("name"), display->name()},
+                {QStringLiteral("x"), geometry.x()}, {QStringLiteral("y"), geometry.y()},
+                {QStringLiteral("width"), geometry.width()}, {QStringLiteral("height"), geometry.height()},
+                {QStringLiteral("logicalDpi"), display->logicalDotsPerInch()},
+                {QStringLiteral("devicePixelRatio"), display->devicePixelRatio()}});
+        }
+        values.insert(QStringLiteral("screens"), screenMetrics);
         values.insert(QStringLiteral("sdkActive"), guance::qt::Sdk::instance().isActive());
         values.insert(QStringLiteral("ownsNativeHandle"), guance::qt::Sdk::instance().ownsNativeHandle());
         values.insert(QStringLiteral("automaticInstrumentation"), guance::qt::Sdk::instance().automaticInstrumentationEnabled());
@@ -914,6 +980,8 @@ private:
     QNetworkAccessManager* plainManager_ = nullptr;
     QWebEngineView* webView_ = nullptr;
     QPointer<QQuickView> qmlWindow_;
+    QVariantList visualCheckpoints_;
+    QVariantMap webDpiMetrics_;
     QTimer diagnosticTimer_;
 };
 

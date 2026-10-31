@@ -3,6 +3,8 @@ import fs from 'node:fs';
 
 const [capturePath, ...flags] = process.argv.slice(2);
 assert(capturePath, 'A decoded Qt WebEngine HTTP capture is required');
+const metricsIndex = flags.indexOf('--metrics');
+const metrics = metricsIndex >= 0 ? JSON.parse(fs.readFileSync(flags[metricsIndex + 1], 'utf8')) : undefined;
 const capture = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
 const normalize = value => value.replaceAll('-', '');
 const segments = capture.filter(item => item.segment).map(item => item.segment);
@@ -89,9 +91,25 @@ for (const view of webViews) {
       (record.type === 4 || (record.type === 3 && record.data.source === 4)))
       .sort((a, b) => a.timestamp - b.timestamp).at(-1)?.data;
     assert(viewport && down.data.x < viewport.width && down.data.y < viewport.height, 'Mouse position outside the Web viewport');
+    if (metrics) {
+      const bounds = metrics.webDpi.button;
+      assert(down.data.x >= bounds.x && down.data.x <= bounds.x + bounds.width &&
+        down.data.y >= bounds.y && down.data.y <= bounds.y + bounds.height, 'Mouse position misses the actual DOM button');
+    }
     mouseClick = {x: down.data.x, y: down.data.y, down: down.timestamp, up: up.timestamp, click: click.timestamp};
   }
+  if (metrics) {
+    const web = metrics.webDpi;
+    assert(web && web.width > 0 && web.height > 0, 'Missing actual Browser DPI/viewport metrics');
+    assert(Math.abs(web.devicePixelRatio - metrics.widgetsDpi.devicePixelRatio) < 0.001,
+      'Browser and containing Qt window use different effective DPR');
+    assert(records.some(record => (record.type === 4 || (record.type === 3 && record.data.source === 4)) &&
+      record.data.width === web.width && record.data.height === web.height), 'Browser replay viewport differs from the actual page');
+    assert(slotFrames.some(frame => Math.abs(frame.width - web.outerWidth) <= 1 && Math.abs(frame.height - web.outerHeight) <= 1),
+      'Native WebView region and Browser outer viewport use different coordinate units');
+  }
   results.push({view, session: [...sessionIds][0], slot, nativeRegions: slotFrames.length,
-    nodes: nodes.size, records: records.length, realMouse: flags.includes('--mouse'), mouseClick});
+    nodes: nodes.size, records: records.length, realMouse: flags.includes('--mouse'), mouseClick,
+    actualDpiChecked: !!metrics, devicePixelRatio: metrics?.webDpi?.devicePixelRatio});
 }
 console.log(JSON.stringify({passed: true, results}, null, 2));

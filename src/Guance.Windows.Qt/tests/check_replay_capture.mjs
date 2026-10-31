@@ -1,4 +1,4 @@
-// Usage: node check_replay_capture.mjs <decoded-capture.json> [webclient-root] [--single-window] [--mouse] [--visual]
+// Usage: node check_replay_capture.mjs <capture.json> [webclient-root] [--single-window] [--mouse] [--visual] [--metrics <file>] [--baseline-metrics <file>]
 // Consumes actual HTTP captures: [{segment: {view: {id}, records: [...]}}].
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,9 +9,21 @@ const args = process.argv.slice(2);
 const singleWindow = args.includes('--single-window');
 const mouse = args.includes('--mouse');
 const visual = args.includes('--visual');
-const [capturePath, frontendRoot] = args.filter(arg => !['--single-window', '--mouse', '--visual'].includes(arg));
+const options = new Map();
+const positional = [];
+for (let index = 0; index < args.length; index++) {
+  if (['--metrics', '--baseline-metrics'].includes(args[index])) {
+    const name = args[index];
+    assert(args[index + 1] && !args[index + 1].startsWith('--'), `${name} requires a file`);
+    options.set(name, args[++index]);
+  } else if (!['--single-window', '--mouse', '--visual'].includes(args[index])) positional.push(args[index]);
+}
+const [capturePath, frontendRoot] = positional;
+const metrics = options.has('--metrics') ? JSON.parse(fs.readFileSync(options.get('--metrics'), 'utf8')) : undefined;
 assert(capturePath, 'A decoded HTTP capture is required');
-const segments = JSON.parse(fs.readFileSync(capturePath, 'utf8')).filter(item => item.segment);
+const capture = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
+for (const item of capture) if (item.upstreamStatus !== undefined) assert.equal(item.upstreamStatus, 200);
+const segments = capture.filter(item => item.segment);
 assert(segments.length > 0, 'No replay segments captured');
 let generateTextStyle;
 let convertPointer;
@@ -145,10 +157,36 @@ for (const records of views.values()) {
   }
 }
 if (visual) {
-  for (const [source, sizes] of [['qt_widgets', ['1120x820', '960x700']], ['qt_qml', ['620x520', '760x600']]]) {
-    for (const size of sizes) assert(visualSizes.get(source)?.has(size), `Missing ${source} resize checkpoint ${size}`);
+  const expected = [['qt_widgets', ['1120x820', '960x700']], ['qt_qml', ['620x520', '760x600']]];
+  if (metrics) {
+    assert.equal(metrics.visualCheckpoints?.length, 4, 'Missing actual window geometry checkpoints');
+    const metas = segments.flatMap(item => item.segment.records).filter(record => record.type === 4);
+    for (const [source, sizes] of expected) {
+      for (const requested of sizes) {
+        const checkpoint = metrics.visualCheckpoints.find(item => item.source === source &&
+          `${item.requestedWidth}x${item.requestedHeight}` === requested);
+        assert(checkpoint, `Missing requested ${source} checkpoint ${requested}`);
+        assert(checkpoint.width > 0 && checkpoint.height > 0 && checkpoint.devicePixelRatio > 0);
+        assert(metas.some(meta => meta.data.href === source && meta.data.width === checkpoint.width &&
+          meta.data.height === checkpoint.height && Math.abs(meta.timestamp - checkpoint.timestamp) <= 1000),
+        `Replay does not match actual ${source} window geometry at ${requested}`);
+      }
+    }
+    if (options.has('--baseline-metrics')) {
+      const baseline = JSON.parse(fs.readFileSync(options.get('--baseline-metrics'), 'utf8'));
+      assert.equal(Number(baseline.requestedScaleFactor), 1, 'DPR baseline must use QT_SCALE_FACTOR=1');
+      for (const kind of ['widgetsDpi', 'qmlDpi']) {
+        const expectedDpr = baseline[kind].devicePixelRatio * Number(metrics.requestedScaleFactor);
+        assert(Math.abs(metrics[kind].devicePixelRatio - expectedDpr) < 0.001, `${kind} effective DPR is incorrect`);
+      }
+    }
+  } else {
+    for (const [source, sizes] of expected) {
+      for (const size of sizes) assert(visualSizes.get(source)?.has(size), `Missing ${source} resize checkpoint ${size}`);
+    }
   }
   assert(visualScaleFrames > 0, 'No scaled QML snapshots checked');
 }
 console.log(JSON.stringify({segments: segments.length, nativeViews, textCount, mouseDown, mouseUp,
-  frontendRendererChecked: !!generateTextStyle, singleWindowChecked: singleWindow, visualScaleFrames}));
+  frontendRendererChecked: !!generateTextStyle, singleWindowChecked: singleWindow, visualScaleFrames,
+  actualGeometryChecked: visual && !!metrics, devicePixelRatio: metrics?.widgetsDpi?.devicePixelRatio}));
