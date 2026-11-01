@@ -81,8 +81,11 @@ for (const view of webViews) {
     const down = records.find(record => record.type === 3 && record.data.source === 2 &&
       record.data.id === button.id && record.data.type === 1 && record.data.x > 0 && record.data.y > 0);
     assert(down, 'Real mouse down is required; script .click() is insufficient');
+    // Fractional DPR/input rounding can shift a stationary release by one CSS
+    // pixel. Still require the same DOM target and a tightly bounded position.
     const matchesPosition = record => record.type === 3 && record.data.source === 2 &&
-      record.data.id === button.id && record.data.x === down.data.x && record.data.y === down.data.y;
+      record.data.id === button.id && Math.abs(record.data.x - down.data.x) <= 1 &&
+      Math.abs(record.data.y - down.data.y) <= 1;
     const up = records.find(record => matchesPosition(record) && record.data.type === 0 && record.timestamp >= down.timestamp);
     assert(up, 'Missing corresponding real mouse up');
     const click = records.find(record => matchesPosition(record) && record.data.type === 2 && record.timestamp >= up.timestamp);
@@ -93,10 +96,13 @@ for (const view of webViews) {
     assert(viewport && down.data.x < viewport.width && down.data.y < viewport.height, 'Mouse position outside the Web viewport');
     if (metrics) {
       const bounds = metrics.webDpi.button;
-      assert(down.data.x >= bounds.x && down.data.x <= bounds.x + bounds.width &&
-        down.data.y >= bounds.y && down.data.y <= bounds.y + bounds.height, 'Mouse position misses the actual DOM button');
+      for (const event of [down, up, click]) {
+        assert(event.data.x >= bounds.x && event.data.x <= bounds.x + bounds.width &&
+          event.data.y >= bounds.y && event.data.y <= bounds.y + bounds.height, 'Mouse position misses the actual DOM button');
+      }
     }
-    mouseClick = {x: down.data.x, y: down.data.y, down: down.timestamp, up: up.timestamp, click: click.timestamp};
+    mouseClick = {x: down.data.x, y: down.data.y, down: down.timestamp, up: up.timestamp, click: click.timestamp,
+      upPosition: {x: up.data.x, y: up.data.y}, clickPosition: {x: click.data.x, y: click.data.y}};
   }
   if (metrics) {
     const web = metrics.webDpi;

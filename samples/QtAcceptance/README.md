@@ -165,8 +165,10 @@ cross-monitor DPI transition.
 For a WebEngine capture, append `--metrics <run.metrics.json>` to
 `check_web_replay_capture.mjs`. It compares Browser and Qt effective DPR,
 the recorder's visual viewport, and the native WebView region. With `--mouse`,
-it additionally requires the actual click to lie inside the measured DOM
-button. Browser metrics are sampled after the selected tab finishes layout;
+it additionally requires down/up/click to stay inside the measured DOM button.
+Matching events must target the same node in timestamp order, with at most one
+CSS pixel of rounding drift per axis between press and release/click.
+Browser metrics are sampled after the selected tab finishes layout;
 the VisualViewport API retains fractional dimensions at non-integer factors.
 
 ## Qt 6 build
