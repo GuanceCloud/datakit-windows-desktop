@@ -95,6 +95,11 @@ let visualScaleFrames = 0;
 for (const records of views.values()) {
   if (!records.some(record => record.data?.wireframes?.some(frame => frame.type === 'text'))) continue;
   nativeViews++;
+  const firstSnapshot = records.filter(record => record.type === 10)
+    .sort((a, b) => a.timestamp - b.timestamp)[0];
+  const initialRoot = firstSnapshot?.data?.wireframes?.[0];
+  assert(initialRoot?.width > 0 && initialRoot?.height > 0,
+    'Native View starts with an empty snapshot that cannot initialize the player viewport');
   assert(records.some(record => record.type === 4 && record.data.width > 0 && record.data.height > 0),
          'Qt view is missing viewport Meta data');
   if (mouse) {
@@ -103,6 +108,12 @@ for (const records of views.values()) {
     const height = Math.max(...metas.map(record => record.data.height));
     for (const {data} of records.filter(record => record.type === 11 && record.data?.source === 9)) {
       assert(data.x <= width && data.y <= height, 'Mouse position falls outside the replay viewport');
+    }
+    const focus = records.filter(record => record.type === 6 && typeof record.data?.has_focus === 'boolean')
+      .sort((a, b) => a.timestamp - b.timestamp);
+    for (const pointer of records.filter(record => record.type === 11 && record.data?.source === 9)) {
+      const active = focus.filter(record => record.timestamp <= pointer.timestamp).at(-1);
+      assert(active?.data.has_focus, 'Native pointer has no active View interval for overlapping Browser playback');
     }
   }
   if (singleWindow) {

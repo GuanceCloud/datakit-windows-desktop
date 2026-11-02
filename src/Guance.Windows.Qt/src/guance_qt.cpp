@@ -34,6 +34,16 @@ namespace {
 
 std::atomic<uint64_t> replayViewGeneration{0};
 
+void writeReplayViewFocus(bool focused) {
+    const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
+    const QByteArray record = QJsonDocument(QJsonObject{
+        {QStringLiteral("type"), 6},
+        {QStringLiteral("timestamp"), static_cast<double>(timestamp)},
+        {QStringLiteral("data"), QJsonObject{{QStringLiteral("has_focus"), focused}}}
+    }).toJson(QJsonDocument::Compact);
+    Sdk::instance().writeFrameworkReplayRecord(QStringLiteral("qt_window"), record, timestamp, false);
+}
+
 QString variantToString(const QVariant& value) {
     if (!value.isValid() || value.isNull()) {
         return {};
@@ -245,6 +255,7 @@ public:
     bool owned = false;
     bool automatic = false;
     bool nativeMonitoringEnabled = false;
+    std::atomic<bool> replayViewActive{false};
     AutomaticInstrumentationOptions autoOptions;
     ResourceCollectionOptions resourceOptions;
     TraceOptions traceOptions;
@@ -425,6 +436,7 @@ void Sdk::detach() {
     QMutexLocker lock(&d_->mutex);
     const bool changed = d_->handle != nullptr;
     d_->handle = nullptr;
+    d_->replayViewActive = false;
     d_->replayOverrides.clear();
     lock.unlock();
     if (changed) {
@@ -444,6 +456,7 @@ void Sdk::shutdown() {
     const auto handle = d_->handle;
     d_->handle = nullptr;
     d_->owned = false;
+    d_->replayViewActive = false;
     d_->replayOverrides.clear();
     lock.unlock();
     guance_sdk_shutdown(handle);
@@ -753,9 +766,16 @@ void Sdk::addRumContext(const QString& key, const QVariant& value) {
     guance_rum_add_rum_context(nativeHandle(), nativeKey.constData(), nativeValue.constData());
 }
 void Sdk::startView(const QString& name) {
+    const auto handle = nativeHandle();
+    if (handle == nullptr) return;
     ++replayViewGeneration;
+    if (d_->replayViewActive.exchange(true)) writeReplayViewFocus(false);
     const auto value = name.toUtf8();
-    guance_rum_start_view(nativeHandle(), value.constData());
+    guance_rum_start_view(handle, value.constData());
+    // A native View can remain active while an embedded Browser View starts.
+    // The player needs its explicit active interval rather than treating the
+    // next View's start as the end of this one.
+    writeReplayViewFocus(true);
     // Show/Expose handlers still have to register the native window. Capture on
     // the next GUI turn so its fallback snapshot cannot have a later timestamp.
     auto* application = QCoreApplication::instance();
@@ -773,6 +793,7 @@ void Sdk::startView(const QString& name) {
 }
 void Sdk::stopView() {
     ++replayViewGeneration;
+    if (d_->replayViewActive.exchange(false)) writeReplayViewFocus(false);
     guance_rum_stop_view(nativeHandle());
 }
 void Sdk::addAction(const QString& name, const QString& type, qint64 durationMilliseconds) {

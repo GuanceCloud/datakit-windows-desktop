@@ -123,8 +123,12 @@ webclient's text-style renderer against every captured text node.
 same View. Snapshots follow the window associated with the automatic View;
 activate the intended window before requesting its snapshot.
 Add `--mouse` for a complete real-click capture. It requires mouse down/up pairs,
-checks positions against the replay viewport, and optionally calls the frontend's
-pointer converter. An autorun that invokes button handlers without real mouse
+positive initial native snapshot dimensions and an active native View Focus
+interval at each pointer event, so an overlapping Browser View cannot silently
+replace the native click target during playback selection. It checks positions
+against the replay viewport and optionally calls the frontend's pointer converter.
+Older captures that start with an empty Desktop snapshot or omit View intervals
+fail these checks. An autorun that invokes button handlers without real mouse
 input does not satisfy this check.
 
 For the visual fixture, set `GUANCE_QT_ACCEPTANCE_VISUAL_PROBE=1` before launch.

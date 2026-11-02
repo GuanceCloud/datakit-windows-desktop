@@ -388,10 +388,10 @@ private:
         for (const auto value : windows) {
             const auto hwnd = reinterpret_cast<HWND>(value);
             if (!hwnd || !IsWindow(hwnd) || !IsWindowVisible(hwnd)) continue;
+            RECT rect{};
+            if (!GetWindowRect(hwnd, &rect) || rect.right <= rect.left || rect.bottom <= rect.top) continue;
             if (!first) wireframes << ",";
             first = false;
-            RECT rect{};
-            GetWindowRect(hwnd, &rect);
             wireframes << "{\"id\":" << id++ << ",\"type\":\"placeholder\",\"x\":"
                        << std::max<LONG>(0, rect.left) << ",\"y\":" << std::max<LONG>(0, rect.top)
                        << ",\"width\":" << std::max<LONG>(0, rect.right - rect.left)
@@ -399,7 +399,10 @@ private:
                        << ",\"label\":\"Window\"}";
         }
 #endif
-        if (first) wireframes << "{\"id\":1,\"type\":\"placeholder\",\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"label\":\"Desktop\"}";
+        // A View may start before its first window is shown. Publishing a 0x0
+        // full snapshot here makes the player initialize an unusable viewport.
+        // Wait for window registration or a framework snapshot with real content.
+        if (first) return {};
         std::ostringstream record;
         record << "{\"type\":10,\"timestamp\":" << timestamp
                << ",\"data\":{\"wireframes\":[" << wireframes.str() << "]}}";

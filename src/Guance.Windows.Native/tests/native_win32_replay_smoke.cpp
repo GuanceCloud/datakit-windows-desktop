@@ -272,7 +272,7 @@ int main() {
     const auto queue_path_text = (queue_directory / "cache").string();
     HWND edit = nullptr;
     HWND button = nullptr;
-    HWND window = create_smoke_window(edit, button);
+    HWND window = nullptr;
 
     SmokeServer server(6);
     const auto datakit_url = "http://127.0.0.1:" + std::to_string(server.port());
@@ -320,8 +320,12 @@ int main() {
                1722300000123,
                1) == 1);
 
-    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
+    // Frameworks can activate a View before their first native window exists.
+    // Its first playable snapshot must describe the later window, not an empty
+    // 0x0 Desktop that leaves the player's initial viewport unusable.
     guance_rum_start_view(handle, "NativeWin32Smoke");
+    window = create_smoke_window(edit, button);
+    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
     guance_sdk_flush(handle);
     guance_rum_capture_replay_click(handle, reinterpret_cast<uintptr_t>(button), "Smoke Button", 32, 120);
     guance_rum_capture_replay_input(handle, reinterpret_cast<uintptr_t>(edit), "Smoke Edit");
@@ -414,6 +418,7 @@ int main() {
     const auto initial_segment = inflate_stored_zlib(multipart_segment(request));
     assert(contains(initial_segment, "\"wireframes\":["));
     assert(contains(initial_segment, "\"label\":\"Window\""));
+    assert(!contains(initial_segment, "\"label\":\"Desktop\""));
     assert(!contains(initial_segment, "secret-value"));
     assert(contains(requests[2], "name=\"records_count\"\r\n\r\n3\r\n"));
     const auto interaction_segment = inflate_stored_zlib(multipart_segment(requests[2]));
