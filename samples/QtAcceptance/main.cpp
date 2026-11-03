@@ -38,6 +38,11 @@
 #include <QTcpSocket>
 #include <QThread>
 #include <QTimer>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QQuickItem>
+#include <QJSValue>
+#include <QPropertyAnimation>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QVariantMap>
@@ -177,6 +182,7 @@ private:
             if (html.open(QIODevice::ReadOnly)) {
                 body = html.readAll();
                 body.replace("__RUN_ID__", runId_.toUtf8());
+                body.replace("__SCROLL_PROBE__", environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false) ? "true" : "false");
                 contentType = "text/html; charset=utf-8";
             } else {
                 statusCode = 500;
@@ -471,8 +477,9 @@ public:
         addWidgetsTab();
         addQmlTab();
         addNetworkTab();
-        addWebEngineTab();
+        if (!environmentFlag("GUANCE_QT_ACCEPTANCE_NATIVE_ONLY", false)) addWebEngineTab();
         addDiagnosticsTab();
+        if (environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false)) addScrollTab();
 
         QPointer<AcceptanceWindow> guard(this);
         server_.setObserver([guard](const QString& path, const QStringList& traceHeaders) {
@@ -658,6 +665,57 @@ protected:
     }
 
 private:
+    void addScrollTab() {
+        auto* tab = new QWidget(tabs_);
+        auto* layout = new QVBoxLayout(tab);
+        layout->addWidget(new QLabel(QStringLiteral("Continuous scroll: down, pause, continue, then reverse. Replay must retain intermediate positions."), tab));
+        auto* area = new QScrollArea(tab);
+        area->setObjectName(QStringLiteral("continuousScrollArea"));
+        area->setWidgetResizable(true);
+        auto* content = new QWidget(area);
+        auto* rows = new QVBoxLayout(content);
+        for (int i = 0; i < 40; ++i) {
+            auto* row = new QLabel(QStringLiteral("Continuous scroll row %1").arg(i + 1), content);
+            row->setFixedHeight(80);
+            row->setAutoFillBackground(true);
+            auto colors = row->palette();
+            colors.setColor(QPalette::Window, i % 2 ? QColor("#dbeafe") : QColor("#dcfce7"));
+            colors.setColor(QPalette::WindowText, QColor("#172033"));
+            row->setPalette(colors);
+            rows->addWidget(row);
+        }
+        area->setWidget(content);
+        layout->addWidget(area, 1);
+        auto* animation = new QPropertyAnimation(area->verticalScrollBar(), "value", area);
+        animation->setDuration(std::clamp(qEnvironmentVariableIntValue("GUANCE_QT_ACCEPTANCE_SCROLL_DURATION_MS") > 0
+            ? qEnvironmentVariableIntValue("GUANCE_QT_ACCEPTANCE_SCROLL_DURATION_MS") : 1500, 300, 30000));
+        animation->setEasingCurve(QEasingCurve::InOutQuad);
+        auto* navigation = new QHBoxLayout();
+        for (const int direction : {1, -1}) {
+            navigation->addWidget(button(direction > 0 ? QStringLiteral("Smooth scroll down") : QStringLiteral("Smooth scroll up"),
+                [area, animation, direction]() {
+                    animation->stop();
+                    const auto* bar = area->verticalScrollBar();
+                    animation->setStartValue(bar->value());
+                    animation->setEndValue(std::clamp(bar->value() + direction * area->viewport()->height() * 2, bar->minimum(), bar->maximum()));
+                    animation->start();
+                }, tab));
+        }
+        navigation->addWidget(button(QStringLiteral("Pause scroll"), [animation]() { animation->pause(); }, tab));
+        navigation->addWidget(button(QStringLiteral("Continue scroll"), [animation]() { animation->resume(); }, tab));
+        layout->addLayout(navigation);
+        connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, [this, area](int y) {
+            if (scrollSamples_.size() >= 4000) return;
+            scrollSamples_.append(QVariantMap{
+                {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
+                {QStringLiteral("y"), y},
+                {QStringLiteral("viewportHeight"), area->viewport()->height()},
+                {QStringLiteral("contentHeight"), area->widget()->height()}});
+        });
+        const int index = tabs_->addTab(tab, QStringLiteral("Continuous scroll"));
+        tabs_->setCurrentIndex(index);
+    }
+
     void recordVisualCheckpoint(const QString& source, const QSize& requested, const QSize& actual, qreal dpr) {
         visualCheckpoints_.append(QVariantMap{
             {QStringLiteral("source"), source}, {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
@@ -818,6 +876,11 @@ private:
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceSecretMarker"), secretMarker_);
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceVisualProbe"),
             environmentFlag("GUANCE_QT_ACCEPTANCE_VISUAL_PROBE", false));
+        view->rootContext()->setContextProperty(QStringLiteral("acceptanceScrollProbe"),
+            environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false));
+        view->rootContext()->setContextProperty(QStringLiteral("acceptanceScrollDuration"),
+            std::clamp(qEnvironmentVariableIntValue("GUANCE_QT_ACCEPTANCE_SCROLL_DURATION_MS") > 0
+                ? qEnvironmentVariableIntValue("GUANCE_QT_ACCEPTANCE_SCROLL_DURATION_MS") : 1500, 300, 30000));
         connect(view, &QQuickView::statusChanged, this, [this, view](QQuickView::Status status) {
             if (status == QQuickView::Ready) {
                 appendStatus(QStringLiteral("Qt Quick acceptance window loaded."));
@@ -931,6 +994,13 @@ private:
 
     void refreshDiagnostics() {
         if (diagnostics_ == nullptr) return;
+        if (environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false) && webView_ != nullptr) {
+            QPointer<AcceptanceWindow> guard(this);
+            webView_->page()->runJavaScript(QStringLiteral("JSON.stringify(window.qtWebAcceptance && window.qtWebAcceptance.scrollSamples || [])"),
+                [guard](const QVariant& value) {
+                    if (guard) guard->webScrollSamples_ = QJsonDocument::fromJson(value.toString().toUtf8()).array().toVariantList();
+                });
+        }
         diagnostics_->setPlainText(QString::fromUtf8(jsonForDisplay(diagnosticValues())));
     }
 
@@ -940,6 +1010,11 @@ private:
         values.insert(QStringLiteral("requestedScaleFactor"), qEnvironmentVariable("QT_SCALE_FACTOR"));
         values.insert(QStringLiteral("visualCheckpoints"), visualCheckpoints_);
         values.insert(QStringLiteral("webDpi"), webDpiMetrics_);
+        values.insert(QStringLiteral("widgetsScroll"), scrollSamples_);
+        values.insert(QStringLiteral("webScroll"), webScrollSamples_);
+        if (qmlWindow_ != nullptr && qmlWindow_->rootObject() != nullptr) {
+            values.insert(QStringLiteral("qmlScroll"), qmlWindow_->rootObject()->property("scrollSamples").value<QJSValue>().toVariant());
+        }
         values.insert(QStringLiteral("widgetsDpi"), QVariantMap{
             {QStringLiteral("width"), width()}, {QStringLiteral("height"), height()},
             {QStringLiteral("devicePixelRatio"), devicePixelRatioF()},
@@ -982,6 +1057,8 @@ private:
     QPointer<QQuickView> qmlWindow_;
     QVariantList visualCheckpoints_;
     QVariantMap webDpiMetrics_;
+    QVariantList scrollSamples_;
+    QVariantList webScrollSamples_;
     QTimer diagnosticTimer_;
 };
 

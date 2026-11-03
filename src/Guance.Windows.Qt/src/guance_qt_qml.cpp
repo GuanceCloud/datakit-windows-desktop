@@ -2,6 +2,7 @@
 
 #include "guance_qt_internal.hpp"
 #include "guance_qt_replay_style.hpp"
+#include "guance_qt_replay_scene.hpp"
 
 #include <QCoreApplication>
 #include <QBuffer>
@@ -18,6 +19,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMouseEvent>
+#include <QPalette>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QResizeEvent>
@@ -138,18 +140,47 @@ QString itemText(QQuickItem* item, const ReplayPrivacy& privacy, int limit) {
     return text.left(limit);
 }
 
+bool hasTextDescendant(QQuickItem* item, const QString& text, int depth = 0) {
+    if (text.isEmpty() || depth >= 8) return false;
+    for (auto* child : item->childItems()) {
+        if (!child->isVisible() || child->opacity() <= 0) continue;
+        if (child->property("text").toString() == text || hasTextDescendant(child, text, depth + 1)) return true;
+    }
+    return false;
+}
+
+QColor nativeControlColor(QQuickItem* item, bool input) {
+    QObject* control = item->property("control").value<QObject*>();
+    if (control == nullptr) control = item->parentItem();
+    const auto palette = QGuiApplication::palette();
+    QColor result = palette.color(input ? QPalette::Base : QPalette::Button);
+    if (control != nullptr) {
+        const auto value = control->property("palette");
+        if (auto* colors = value.value<QObject*>()) {
+            const QColor color = qvariant_cast<QColor>(colors->property(input ? "base" : "button"));
+            if (color.isValid()) result = color;
+        }
+        if (!input && (control->property("down").toBool() || control->property("checked").toBool())) result = result.darker(110);
+    }
+    return result;
+}
+
 bool appendItem(
     QQuickItem* item,
     QQuickWindow* window,
     QImage& windowCapture,
     bool& captureAttempted,
     int depth,
-    int& nextId,
+    detail::ReplayNodeIds& ids,
     int& nodes,
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
+    const QRectF& viewport,
     QJsonArray& frames) {
-    if (item == nullptr || !item->isVisible() || item->opacity() <= 0 ||
+    if (item == nullptr) return false;
+    const QString typeName = QString::fromLatin1(item->metaObject()->className());
+    const bool nativeStyleItem = typeName.contains(QStringLiteral("StyleItem"));
+    if ((!item->isVisible() && !nativeStyleItem) ||
         depth > options.maxTreeDepth || nodes >= options.maxNodeCount || elapsed.elapsed() > 50) {
         return false;
     }
@@ -157,19 +188,38 @@ bool appendItem(
     const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(item);
     const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
     QJsonObject frame;
-    frame.insert(QStringLiteral("id"), nextId++);
+    frame.insert(QStringLiteral("id"), ids.get(item));
     frame.insert(QStringLiteral("x"), qRound(scene.x()));
     frame.insert(QStringLiteral("y"), qRound(scene.y()));
     frame.insert(QStringLiteral("width"), qRound(scene.width()));
     frame.insert(QStringLiteral("height"), qRound(scene.height()));
+    detail::setReplayClip(frame, scene, viewport);
     if (privacy.hidden) {
         frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
         frame.insert(QStringLiteral("label"), QStringLiteral("Hidden"));
+        qreal opacity = item->isVisible() ? 1 : 0;
+        for (auto* current = item; current != nullptr; current = current->parentItem()) opacity *= current->opacity();
+        frame.insert(QStringLiteral("shapeStyle"), QJsonObject{{"opacity", opacity}});
         frames.append(frame);
         return true;
     }
-    const QString typeName = QString::fromLatin1(item->metaObject()->className());
-    const QString text = itemText(item, privacy, options.maxTextLength);
+    auto children = item->childItems();
+    std::stable_sort(children.begin(), children.end(), [](QQuickItem* left, QQuickItem* right) {
+        return left->z() < right->z();
+    });
+    const QRectF childViewport = item->clip() ? viewport.intersected(scene) : viewport;
+    // Qt paints negative-z children behind their parent's own content.
+    for (auto* child : children) {
+        if (child->z() >= 0) break;
+        if (!appendItem(child, window, windowCapture, captureAttempted, depth + 1, ids,
+                nodes, elapsed, options, childViewport, frames) &&
+            (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
+    }
+    QString rawText = item->property("text").toString();
+    if (rawText.isEmpty()) rawText = item->property("title").toString();
+    // Controls and IconLabel expose the same text as their painted leaf item.
+    const bool delegatedText = hasTextDescendant(item, rawText);
+    const QString text = delegatedText ? QString() : itemText(item, privacy, options.maxTextLength);
     if (typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
         const bool large = item->width() * item->height() >
             options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
@@ -228,25 +278,42 @@ bool appendItem(
             {QStringLiteral("family"), font.family()},
             {QStringLiteral("size"), std::max(1, qRound(font.pixelSize() * fontScale))},
             {QStringLiteral("color"), color.isValid() ? detail::replayColor(color) : QStringLiteral("#000000")}});
+        const int horizontal = item->property("horizontalAlignment").toInt();
+        const int vertical = item->property("verticalAlignment").toInt();
+        frame.insert(QStringLiteral("textPosition"), QJsonObject{
+            {"alignment", QJsonObject{{"horizontal", horizontal & Qt::AlignHCenter ? "center" :
+                horizontal & Qt::AlignRight ? "right" : "left"},
+                {"vertical", vertical & Qt::AlignVCenter ? "center" : vertical & Qt::AlignBottom ? "bottom" : "top"}}},
+            {"padding", QJsonObject{{"left", item->property("leftPadding").toDouble()},
+                {"right", item->property("rightPadding").toDouble()},
+                {"top", item->property("topPadding").toDouble()}, {"bottom", item->property("bottomPadding").toDouble()}}}});
     } else {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }
     QJsonObject style;
+    const bool nativeStyle = typeName.contains(QStringLiteral("StyleItem"));
+    const bool nativeInput = nativeStyle && (typeName.contains(QStringLiteral("TextField")) ||
+        typeName.contains(QStringLiteral("Edit")) || typeName.contains(QStringLiteral("ComboBox")) ||
+        typeName.contains(QStringLiteral("SpinBox")));
+    const QColor background = nativeStyle ? nativeControlColor(item, nativeInput) : qvariant_cast<QColor>(item->property("color"));
     style.insert(
         QStringLiteral("backgroundColor"),
-        frame.value(QStringLiteral("type")).toString() == QStringLiteral("text")
+        delegatedText || frame.value(QStringLiteral("type")).toString() == QStringLiteral("text")
             ? QStringLiteral("transparent")
-            : detail::replayColor(qvariant_cast<QColor>(item->property("color"))));
-    qreal opacity = 1;
+            : detail::replayColor(background));
+    qreal opacity = item->isVisible() ? 1 : 0;
     for (auto* current = item; current != nullptr; current = current->parentItem()) opacity *= current->opacity();
     style.insert(QStringLiteral("opacity"), opacity);
-    style.insert(QStringLiteral("cornerRadius"), qRound(item->property("radius").toDouble()));
+    style.insert(QStringLiteral("cornerRadius"), nativeStyle ? 2 : qRound(item->property("radius").toDouble()));
+    if (nativeStyle) frame.insert(QStringLiteral("border"), QJsonObject{
+        {"width", 1}, {"color", detail::replayColor(QGuiApplication::palette().color(QPalette::Mid))}});
     frame.insert(QStringLiteral("shapeStyle"), style);
     frames.append(frame);
-    for (QQuickItem* child : item->childItems()) {
+    for (QQuickItem* child : children) {
+        if (child->z() < 0) continue;
         if (!appendItem(
                 child, window, windowCapture, captureAttempted,
-                depth + 1, nextId, nodes, elapsed, options, frames) &&
+                depth + 1, ids, nodes, elapsed, options, childViewport, frames) &&
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     return true;
@@ -275,9 +342,17 @@ public:
             app->installEventFilter(this);
             timer.setParent(this);
             QObject::connect(&timer, &QTimer::timeout, this, [this]() { captureAll(); });
+            changeTimer.setParent(this);
+            changeTimer.setInterval(100);
+            QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
+                if (!dirty) return;
+                dirty = false;
+                captureAll();
+            });
             installed = true;
         }
         timer.start(std::max(1, options.replay.snapshotIntervalMs));
+        changeTimer.start();
         for (QWindow* window : app->topLevelWindows()) {
             auto* quick = qobject_cast<QQuickWindow*>(window);
             if (quick == nullptr || !quick->isVisible()) continue;
@@ -301,6 +376,13 @@ public:
             app->removeEventFilter(this);
         }
         timer.stop();
+        changeTimer.stop();
+        for (const auto& connection : connections) QObject::disconnect(connection);
+        connections.clear();
+        windows.clear();
+        ids = {};
+        dirty = false;
+        detail::clearReplayScene(QStringLiteral("qt_qml"));
         installed = false;
     }
 
@@ -316,28 +398,25 @@ public:
             });
             return;
         }
-        QElapsedTimer elapsed;
-        elapsed.start();
-        QJsonArray frames;
-        QImage windowCapture;
-        bool captureAttempted = false;
-        int nextId = 1;
-        int nodes = 0;
-        appendItem(
-            window->contentItem(), window, windowCapture, captureAttempted,
-            0, nextId, nodes, elapsed, options.replay, frames);
+        bool truncated = false;
+        collecting = true;
+        const QJsonArray frames = detail::collectQmlReplayScene(window, options.replay, ids, &truncated);
+        if (identityEpoch != ids.epoch()) {
+            identityEpoch = ids.epoch();
+            detail::clearReplayScene(QStringLiteral("qt_qml"));
+        }
+        collecting = false;
         const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
         if (!frames.isEmpty()) {
-            detail::submitReplaySnapshot(
+            detail::submitReplayScene(
                 QStringLiteral("qt_qml"),
                 frames,
-                timestamp, {}, window);
+                timestamp, window);
         }
-        if (elapsed.elapsed() > 50 || nodes >= options.replay.maxNodeCount) {
+        if (truncated) {
             emit Sdk::instance().diagnosticMessage(
                 QStringLiteral("qt_replay"),
-                QStringLiteral("Qt Quick Replay snapshot was truncated at %1 nodes after %2 ms.")
-                    .arg(nodes).arg(elapsed.elapsed()));
+                QStringLiteral("Qt Quick Replay snapshot was truncated by its capture budget."));
         }
     }
 
@@ -464,6 +543,15 @@ public:
 
 private:
     void registerWindow(QQuickWindow* window) {
+        if (!windows.contains(window)) {
+            windows.insert(window);
+            connections.append(QObject::connect(window, &QQuickWindow::afterAnimating, this, [this, window]() {
+                if (!collecting && detail::isAutomaticViewWindow(window)) dirty = true;
+            }));
+            connections.append(QObject::connect(window, &QObject::destroyed, this, [this, window]() {
+                windows.remove(window);
+            }));
+        }
 #if defined(_WIN32)
         detail::syncNativeReplayPrivacy(window);
         guance_rum_register_replay_window(
@@ -484,6 +572,13 @@ private:
 
     AutomaticInstrumentationOptions options;
     QTimer timer;
+    QTimer changeTimer;
+    detail::ReplayNodeIds ids;
+    unsigned int identityEpoch = 0;
+    QSet<QQuickWindow*> windows;
+    QVector<QMetaObject::Connection> connections;
+    bool dirty = false;
+    bool collecting = false;
 };
 
 } // namespace
@@ -552,6 +647,22 @@ bool QmlInstrumentation::isInstalled() { return QmlMonitor::instance().installed
 void QmlInstrumentation::captureSnapshot(QQuickWindow* window) { QmlMonitor::instance().capture(window); }
 
 namespace detail {
+QJsonArray collectQmlReplayScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+    QJsonArray frames;
+    if (truncated != nullptr) *truncated = false;
+    if (window == nullptr) return frames;
+    ids.prune();
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QImage capture;
+    bool attempted = false;
+    int nodes = 0;
+    appendItem(window->contentItem(), window, capture, attempted, 0, ids, nodes, elapsed, options,
+        QRectF(QPointF(0, 0), window->size()), frames);
+    if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
+    return frames;
+}
+
 void setQmlInstrumentationEnabled(bool enabled, const AutomaticInstrumentationOptions& options) {
     if (enabled) QmlInstrumentation::install(options);
     else QmlInstrumentation::uninstall();

@@ -7,7 +7,16 @@
 #include <QPointF>
 #include <QSizeF>
 
+class QWidget;
+class QQuickWindow;
+
 namespace guance::qt::detail {
+class ReplayNodeIds;
+// Private capture seams used by the monitors and native integration tests.
+GUANCE_WINDOWS_QT_EXPORT QJsonArray collectWidgetsReplayScene(
+    QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated = nullptr);
+GUANCE_WINDOWS_QT_EXPORT QJsonArray collectQmlReplayScene(
+    QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated = nullptr);
 
 // Shared through QObject properties so Widgets does not depend on WebEngine.
 inline constexpr const char* replayWebViewSlotProperty = "_guance_qt_replay_webview_slot";
@@ -19,6 +28,8 @@ void submitReplaySnapshot(
     qint64 timestampMs,
     const QString& viewId = {},
     QObject* window = nullptr);
+void submitReplayScene(const QString& source, const QJsonArray& frames, qint64 timestamp, QObject* window);
+void clearReplayScene(const QString& source);
 QByteArray replayIncrementalRecord(
     const QString& eventType,
     const QString& target,

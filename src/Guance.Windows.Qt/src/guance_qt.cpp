@@ -1,5 +1,6 @@
 #include "guance_qt.hpp"
 #include "guance_qt_internal.hpp"
+#include "guance_qt_replay_scene.hpp"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -25,6 +26,7 @@
 #include <atomic>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -1139,6 +1141,109 @@ void submitReplaySnapshot(
                 },
                 Qt::QueuedConnection);
         }));
+}
+
+namespace {
+struct SceneSubmission {
+    QString source;
+    QPointer<QObject> window;
+    uint64_t generation = 0;
+    QJsonArray previous;
+    QJsonArray pending;
+    QSize previousViewport;
+    QSize pendingViewport;
+    qint64 timestamp = 0;
+    bool hasPending = false;
+    bool busy = false;
+};
+std::shared_ptr<SceneSubmission> activeSceneSubmission;
+bool sceneSerializationBusy = false;
+
+void dispatchReplayScene(const std::shared_ptr<SceneSubmission>& state) {
+    if (state != activeSceneSubmission || sceneSerializationBusy || state->busy || !state->hasPending) return;
+    auto* app = QCoreApplication::instance();
+    if (app == nullptr || state->window.isNull()) return;
+    state->busy = true;
+    sceneSerializationBusy = true;
+    state->hasPending = false;
+    const auto frames = state->pending;
+    const auto viewport = state->pendingViewport;
+    const auto previous = viewport == state->previousViewport ? state->previous : QJsonArray{};
+    const auto timestamp = state->timestamp;
+    state->pending = {};
+    const QPointer<QCoreApplication> application(app);
+    // Independent of application worker pools, with one task and one replaceable
+    // pending scene. Slow serialization cannot grow an unbounded task queue.
+    static QThreadPool pool;
+    pool.setMaxThreadCount(1);
+    pool.start(new FunctionRunnable([state, frames, previous, viewport, timestamp, application]() {
+        const auto bounded = boundReplayScene(frames);
+        bool full = false;
+        const auto record = replaySceneChange(previous, bounded, timestamp, full);
+        if (application.isNull()) return;
+        QMetaObject::invokeMethod(application.data(), [state, bounded, viewport, timestamp, record, full]() {
+            state->busy = false;
+            sceneSerializationBusy = false;
+            if (activeSceneSubmission != state || state->window.isNull() ||
+                state->generation != replayViewGeneration.load() ||
+                !isAutomaticViewWindow(state->window.data())) {
+                if (activeSceneSubmission) dispatchReplayScene(activeSceneSubmission);
+                return;
+            }
+            bool accepted = true;
+            if (full || viewport != state->previousViewport) {
+                const auto meta = QJsonDocument(QJsonObject{
+                    {QStringLiteral("type"), 4},
+                    {QStringLiteral("timestamp"), static_cast<double>(timestamp)},
+                    {QStringLiteral("data"), QJsonObject{
+                        {QStringLiteral("href"), state->source},
+                        {QStringLiteral("width"), std::max(1, viewport.width())},
+                        {QStringLiteral("height"), std::max(1, viewport.height())}}}
+                }).toJson(QJsonDocument::Compact);
+                accepted = Sdk::instance().writeFrameworkReplayRecord(state->source, meta, timestamp, false);
+            }
+            if (!record.isEmpty() && accepted) {
+                // Dependent deltas must never be transport-coalesced independently.
+                accepted = Sdk::instance().writeFrameworkReplayRecord(state->source, record, timestamp, full);
+            }
+            if (accepted) {
+                state->previous = bounded;
+                state->previousViewport = viewport;
+            } else {
+                // A rejected baseline/delta must not become the base for the next one.
+                state->previous = {};
+            }
+            dispatchReplayScene(state);
+        }, Qt::QueuedConnection);
+    }));
+}
+} // namespace
+
+void clearReplayScene(const QString& source) {
+    if (activeSceneSubmission && activeSceneSubmission->source == source) activeSceneSubmission.reset();
+}
+
+void submitReplayScene(const QString& source, const QJsonArray& frames, qint64 timestamp, QObject* window) {
+    if (window == nullptr || !isAutomaticViewWindow(window)) return;
+    const auto generation = replayViewGeneration.load();
+    if (!activeSceneSubmission || activeSceneSubmission->window != window ||
+        activeSceneSubmission->generation != generation || activeSceneSubmission->source != source) {
+        activeSceneSubmission = std::make_shared<SceneSubmission>();
+        activeSceneSubmission->source = source;
+        activeSceneSubmission->window = window;
+        activeSceneSubmission->generation = generation;
+    }
+    auto& state = activeSceneSubmission;
+    state->pending = frames;
+    state->timestamp = timestamp;
+    state->hasPending = true;
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
+    if (auto* widget = qobject_cast<QWidget*>(window)) state->pendingViewport = widget->size();
+#endif
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
+    if (auto* nativeWindow = qobject_cast<QWindow*>(window)) state->pendingViewport = nativeWindow->size();
+#endif
+    dispatchReplayScene(state);
 }
 
 QByteArray replayIncrementalRecord(

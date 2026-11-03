@@ -15,6 +15,11 @@
     #status, #mutation-target { padding: 10px; border-radius: 8px; background: #eef2ff; }
     #scroll-panel { height: 140px; overflow: auto; margin-top: 18px; border: 2px solid #2563eb; }
     .scroll-row { height: 45px; padding: 8px; box-sizing: border-box; }
+    #long-page { display: none; }
+    #long-page > div { height: 100px; padding: 20px; box-sizing: border-box; }
+    #long-page > div:nth-child(odd) { background: #dbeafe; }
+    #long-page > div:nth-child(even) { background: #dcfce7; }
+    #scroll-navigation { display: none; position: fixed; right: 24px; bottom: 16px; gap: 10px; z-index: 2; }
   </style>
 </head>
 <body>
@@ -37,7 +42,9 @@
     <div class="scroll-row">Scroll row 7</div><div class="scroll-row">Scroll row 8</div>
   </div>
   <p id="status">Waiting for Browser RUM and the native bridge…</p>
+  <section id="long-page" aria-label="Continuous page scroll fixture"></section>
 </main>
+<nav id="scroll-navigation"><button id="smooth-down">Smooth scroll down</button><button id="smooth-up">Smooth scroll up</button></nav>
 <script src="/dataflux-rum.js"></script>
 <script>
 (() => {
@@ -46,6 +53,38 @@
   const rum = window.DATAFLUX_RUM;
   const bridge = window.FTWebViewJavascriptBridge;
   const fixture = window.qtWebAcceptance = {ready: false};
+  fixture.scrollSamples = [];
+  if (__SCROLL_PROBE__) {
+    document.getElementById('scroll-navigation').style.display = 'flex';
+    let animationFrame;
+    const smoothScroll = direction => {
+      cancelAnimationFrame(animationFrame);
+      const from = scrollY;
+      const to = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
+        from + direction * innerHeight * 2));
+      const start = performance.now();
+      const step = now => {
+        const progress = Math.min(1, (now - start) / 1500);
+        scrollTo(0, from + (to - from) * (1 - Math.cos(Math.PI * progress)) / 2);
+        if (progress < 1) animationFrame = requestAnimationFrame(step);
+      };
+      animationFrame = requestAnimationFrame(step);
+    };
+    document.getElementById('smooth-down').onclick = () => smoothScroll(1);
+    document.getElementById('smooth-up').onclick = () => smoothScroll(-1);
+    const page = document.getElementById('long-page');
+    page.style.display = 'block';
+    for (let i = 1; i <= 40; i++) {
+      const row = document.createElement('div');
+      row.textContent = 'Continuous scroll row ' + i;
+      page.appendChild(row);
+    }
+    window.addEventListener('scroll', () => {
+      if (fixture.scrollSamples.length < 4000) fixture.scrollSamples.push({
+        timestamp: Date.now(), y: scrollY, viewportHeight: innerHeight,
+        contentHeight: document.documentElement.scrollHeight});
+    }, {passive: true});
+  }
   if (!rum || !bridge || !JSON.parse(bridge.getCapabilities()).includes('records')) {
     status.textContent = 'Real recording unavailable: provide dataflux-rum.js and enable native Replay.';
     return;

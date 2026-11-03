@@ -2,9 +2,11 @@
 
 #include "guance_qt_internal.hpp"
 #include "guance_qt_replay_style.hpp"
+#include "guance_qt_replay_scene.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QBuffer>
 #include <QComboBox>
@@ -27,6 +29,8 @@
 #include <QPixmap>
 #include <QResizeEvent>
 #include <QShortcutEvent>
+#include <QScrollBar>
+#include <QTabBar>
 #include <QTextEdit>
 #include <QThread>
 #include <QTimer>
@@ -186,7 +190,7 @@ bool appendWidget(
     QWidget* widget,
     const QPoint& origin,
     int depth,
-    int& nextId,
+    detail::ReplayNodeIds& ids,
     int& nodeCount,
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
@@ -199,11 +203,19 @@ bool appendWidget(
     const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
     const QPoint global = widget->mapToGlobal(QPoint(0, 0));
     QJsonObject frame;
-    frame.insert(QStringLiteral("id"), nextId++);
+    frame.insert(QStringLiteral("id"), ids.get(widget));
     frame.insert(QStringLiteral("x"), global.x() - origin.x());
     frame.insert(QStringLiteral("y"), global.y() - origin.y());
     frame.insert(QStringLiteral("width"), std::max(0, widget->width()));
     frame.insert(QStringLiteral("height"), std::max(0, widget->height()));
+    const QRectF bounds(global.x() - origin.x(), global.y() - origin.y(), widget->width(), widget->height());
+    QRectF viewport(QPointF(0, 0), widget->window()->size());
+    for (auto* parent = widget->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+        const auto point = parent->mapToGlobal(QPoint(0, 0)) - origin;
+        viewport = viewport.intersected(QRectF(point, parent->size()));
+        if (parent->isWindow()) break;
+    }
+    detail::setReplayClip(frame, bounds, viewport);
     if (privacy.hidden) {
         frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
         frame.insert(QStringLiteral("label"), QStringLiteral("Hidden"));
@@ -222,7 +234,15 @@ bool appendWidget(
         return true;
     }
 
-    QString text = applyTextPrivacy(widget, visibleText(widget), privacy).left(options.maxTextLength);
+    // Scroll-area editors paint their content on the viewport, not on the
+    // outer frame. Emitting text on the parent lets the empty viewport cover it.
+    QWidget* textOwner = widget;
+    if (auto* area = qobject_cast<QAbstractScrollArea*>(widget->parentWidget());
+        area != nullptr && area->viewport() == widget &&
+        (qobject_cast<QTextEdit*>(area) || qobject_cast<QPlainTextEdit*>(area))) textOwner = area;
+    QString text = visibleText(textOwner);
+    if (qobject_cast<QTextEdit*>(widget) || qobject_cast<QPlainTextEdit*>(widget)) text.clear();
+    text = applyTextPrivacy(textOwner, text, privacy).left(options.maxTextLength);
     const auto* imageLabel = qobject_cast<const QLabel*>(widget);
     bool emittedImage = false;
     QPixmap sourcePixmap;
@@ -273,19 +293,56 @@ bool appendWidget(
             {QStringLiteral("family"), font.family()},
             {QStringLiteral("size"), std::max(1, font.pixelSize())},
             {QStringLiteral("color"), detail::replayColor(widget->palette().color(widget->foregroundRole()))}});
+        Qt::Alignment alignment = Qt::AlignLeft | Qt::AlignTop;
+        if (const auto* label = qobject_cast<QLabel*>(textOwner)) alignment = label->alignment();
+        else if (qobject_cast<QAbstractButton*>(textOwner)) alignment = Qt::AlignCenter;
+        else if (const auto* line = qobject_cast<QLineEdit*>(textOwner)) alignment = line->alignment() | Qt::AlignVCenter;
+        const int padding = textOwner != widget || isInputWidget(widget) ? 3 : 0;
+        frame.insert(QStringLiteral("textPosition"), QJsonObject{
+            {QStringLiteral("alignment"), QJsonObject{
+                {QStringLiteral("horizontal"), alignment.testFlag(Qt::AlignHCenter) ? "center" :
+                    alignment.testFlag(Qt::AlignRight) ? "right" : "left"},
+                {QStringLiteral("vertical"), alignment.testFlag(Qt::AlignVCenter) ? "center" :
+                    alignment.testFlag(Qt::AlignBottom) ? "bottom" : "top"}}},
+            {QStringLiteral("padding"), QJsonObject{{"top", padding}, {"left", padding},
+                {"right", padding}, {"bottom", padding}}}});
     } else if (!emittedImage) {
         frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
     }
     QJsonObject style;
-    style.insert(QStringLiteral("backgroundColor"), detail::replayColor(widget->palette().color(widget->backgroundRole())));
+    QColor background(Qt::transparent);
+    if (widget->isWindow() || widget->autoFillBackground()) background = widget->palette().color(widget->backgroundRole());
+    if (qobject_cast<QAbstractButton*>(widget)) background = widget->palette().color(QPalette::Button);
+    if (isInputWidget(widget) || textOwner != widget) background = widget->palette().color(QPalette::Base);
+    style.insert(QStringLiteral("backgroundColor"), detail::replayColor(background));
     style.insert(QStringLiteral("opacity"), widget->windowOpacity());
     style.insert(QStringLiteral("cornerRadius"), 0);
     frame.insert(QStringLiteral("shapeStyle"), style);
     wireframes.append(frame);
 
+    if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
+        for (int index = 0; index < tabs->count() && nodeCount < options.maxNodeCount && elapsed.elapsed() <= 50; ++index) {
+            if (!tabs->isTabVisible(index)) continue;
+            const QRectF tabBounds = QRectF(tabs->tabRect(index)).translated(bounds.topLeft());
+            const QString label = applyTextPrivacy(tabs, tabs->tabText(index).remove(QLatin1Char('&')), privacy).left(options.maxTextLength);
+            QJsonObject tab{
+                {"id", ids.get(tabs, index + 1)}, {"type", "text"}, {"text", label},
+                {"x", tabBounds.x()}, {"y", tabBounds.y()}, {"width", tabBounds.width()}, {"height", tabBounds.height()},
+                {"textStyle", QJsonObject{{"family", QFontInfo(tabs->font()).family()},
+                    {"size", std::max(1, QFontInfo(tabs->font()).pixelSize())},
+                    {"color", detail::replayColor(tabs->palette().color(QPalette::WindowText))}}},
+                {"textPosition", QJsonObject{{"alignment", QJsonObject{{"horizontal", "center"}, {"vertical", "center"}}}}},
+                {"shapeStyle", QJsonObject{{"backgroundColor", detail::replayColor(tabs->palette().color(
+                    index == tabs->currentIndex() ? QPalette::Base : QPalette::Button))}, {"opacity", 1}}}};
+            detail::setReplayClip(tab, tabBounds, viewport.intersected(bounds));
+            wireframes.append(tab);
+            ++nodeCount;
+        }
+    }
+
     const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget* child : children) {
-        if (!appendWidget(child, origin, depth + 1, nextId, nodeCount, elapsed, options, wireframes) &&
+        if (!appendWidget(child, origin, depth + 1, ids, nodeCount, elapsed, options, wireframes) &&
             (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
             break;
         }
@@ -315,9 +372,17 @@ public:
             app->installEventFilter(this);
             snapshotTimer.setParent(this);
             QObject::connect(&snapshotTimer, &QTimer::timeout, this, [this]() { captureAll(); });
+            changeTimer.setParent(this);
+            changeTimer.setInterval(100);
+            QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
+                if (!dirty) return;
+                dirty = false;
+                captureAll();
+            });
             installed = true;
         }
         snapshotTimer.start(std::max(1, options.replay.snapshotIntervalMs));
+        changeTimer.start();
         for (QWidget* widget : app->topLevelWidgets()) {
             if (!widget->isVisible()) continue;
             registerWindow(widget);
@@ -347,30 +412,33 @@ public:
             app->removeEventFilter(this);
         }
         snapshotTimer.stop();
+        changeTimer.stop();
+        dirty = false;
+        ids = {};
+        detail::clearReplayScene(QStringLiteral("qt_widgets"));
         installed = false;
     }
 
     void capture(QWidget* window) {
         if (!installed || window == nullptr || !window->isVisible() ||
             !detail::isAutomaticViewWindow(window)) return;
-        QElapsedTimer elapsed;
-        elapsed.start();
-        QJsonArray wireframes;
-        int nextId = 1;
-        int nodes = 0;
-        appendWidget(window, window->mapToGlobal(QPoint(0, 0)), 0, nextId, nodes, elapsed, options.replay, wireframes);
+        bool truncated = false;
+        const QJsonArray wireframes = detail::collectWidgetsReplayScene(window, options.replay, ids, &truncated);
+        if (identityEpoch != ids.epoch()) {
+            identityEpoch = ids.epoch();
+            detail::clearReplayScene(QStringLiteral("qt_widgets"));
+        }
         const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
         if (!wireframes.isEmpty()) {
-            detail::submitReplaySnapshot(
+            detail::submitReplayScene(
                 QStringLiteral("qt_widgets"),
                 wireframes,
-                timestamp, {}, window);
+                timestamp, window);
         }
-        if (elapsed.elapsed() > 50 || nodes >= options.replay.maxNodeCount) {
+        if (truncated) {
             emit Sdk::instance().diagnosticMessage(
                 QStringLiteral("qt_replay"),
-                QStringLiteral("Qt Widgets Replay snapshot was truncated at %1 nodes after %2 ms.")
-                    .arg(nodes).arg(elapsed.elapsed()));
+                QStringLiteral("Qt Widgets Replay snapshot was truncated by its capture budget."));
         }
     }
 
@@ -474,6 +542,7 @@ public:
         }
         auto* widget = qobject_cast<QWidget*>(watched);
         if (widget == nullptr) return false;
+        if (detail::isAutomaticViewWindow(widget->window())) dirty = true;
         switch (event->type()) {
         case QEvent::Show:
             if (widget->isWindow()) {
@@ -620,6 +689,10 @@ private:
 
     AutomaticInstrumentationOptions options;
     QTimer snapshotTimer;
+    QTimer changeTimer;
+    detail::ReplayNodeIds ids;
+    unsigned int identityEpoch = 0;
+    bool dirty = false;
 };
 
 } // namespace
@@ -634,6 +707,19 @@ bool WidgetsInstrumentation::isInstalled() { return WidgetsMonitor::instance().i
 void WidgetsInstrumentation::captureSnapshot(QWidget* window) { WidgetsMonitor::instance().capture(window); }
 
 namespace detail {
+QJsonArray collectWidgetsReplayScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+    QJsonArray frames;
+    if (truncated != nullptr) *truncated = false;
+    if (window == nullptr) return frames;
+    ids.prune();
+    QElapsedTimer elapsed;
+    elapsed.start();
+    int nodes = 0;
+    appendWidget(window, window->mapToGlobal(QPoint(0, 0)), 0, ids, nodes, elapsed, options, frames);
+    if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
+    return frames;
+}
+
 void setWidgetsInstrumentationEnabled(bool enabled, const AutomaticInstrumentationOptions& options) {
     if (enabled) WidgetsInstrumentation::install(options);
     else WidgetsInstrumentation::uninstall();

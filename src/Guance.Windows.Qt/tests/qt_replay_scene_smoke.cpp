@@ -1,0 +1,223 @@
+#include "guance_qt.hpp"
+#include "../src/guance_qt_internal.hpp"
+#include "../src/guance_qt_replay_scene.hpp"
+
+#include <QApplication>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTabWidget>
+#include <QTabBar>
+#include <QVBoxLayout>
+#include <cassert>
+
+#if defined(GUANCE_WINDOWS_QT_TEST_QML)
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#endif
+
+using namespace guance::qt;
+
+QJsonObject findFrame(const QJsonArray& frames, int id) {
+    for (const auto value : frames) if (value.toObject().value("id").toInt() == id) return value.toObject();
+    assert(false && "Missing frame");
+    return {};
+}
+
+void testDiff() {
+    const QJsonObject first{{"id", 1}, {"type", "shape"}, {"y", 0}, {"clip", QJsonObject{}}};
+    auto moved = first;
+    moved.insert("y", -20);
+    bool full = false;
+    auto record = QJsonDocument::fromJson(detail::replaySceneChange({}, {first}, 1, full)).object();
+    assert(full && record.value("type").toInt() == 10);
+    assert(detail::replaySceneChange({first}, {first}, 2, full).isEmpty());
+    record = QJsonDocument::fromJson(detail::replaySceneChange({first}, {moved}, 3, full)).object();
+    assert(!full && record.value("type").toInt() == 11);
+    assert(record.value("data").toObject().value("updates").toArray().size() == 1);
+    auto second = first; second.insert("id", 2);
+    record = QJsonDocument::fromJson(detail::replaySceneChange({first}, {first, second}, 4, full)).object();
+    assert(!full && record.value("data").toObject().value("adds").toArray().size() == 1);
+    record = QJsonDocument::fromJson(detail::replaySceneChange({first, second}, {second}, 5, full)).object();
+    assert(!full && record.value("data").toObject().value("removes").toArray().size() == 1);
+    detail::replaySceneChange({first, second}, {second, first}, 6, full);
+    assert(full); // Existing player z-index semantics require a new ordered baseline.
+    detail::replaySceneChange({first}, {second, first}, 7, full);
+    assert(full);
+    QJsonObject clipped;
+    detail::setReplayClip(clipped, QRectF(10, -20, 100, 80), QRectF(10, 0, 100, 40));
+    assert(clipped.value("clip").toObject().value("top").toInt() == 20);
+    assert(clipped.value("clip").toObject().value("bottom").toInt() == 20);
+    detail::setReplayClip(clipped, QRectF(10, 0, 100, 40), QRectF(10, 0, 100, 40));
+    assert(clipped.value("clip").toObject().value("top").toInt() == 0);
+    auto image = first;
+    image.insert("type", "image");
+    image.insert("base64", QString(1000000, QLatin1Char('a')));
+    const auto bounded = detail::boundReplayScene({image});
+    assert(bounded.at(0).toObject().value("type") == "placeholder");
+    assert(!bounded.at(0).toObject().contains("base64"));
+    detail::ReplayNodeIds identities;
+    auto* object = new QObject;
+    const int oldId = identities.get(object);
+    delete object;
+    identities.prune();
+    QObject replacement;
+    assert(identities.get(&replacement) != oldId);
+    detail::ReplayNodeIds nearWebViewRange(900000);
+    nearWebViewRange.prune();
+    assert(nearWebViewRange.epoch() == 1 && nearWebViewRange.get(&replacement) == 1);
+}
+
+void testWidgets(QApplication& app) {
+    QWidget window;
+    window.resize(500, 500);
+    auto* layout = new QVBoxLayout(&window);
+    auto* tabs = new QTabWidget(&window);
+    tabs->addTab(new QWidget, "first-tab");
+    tabs->addTab(new QWidget, "second-tab");
+    layout->addWidget(tabs);
+    auto* scroll = new QScrollArea(&window);
+    auto* content = new QWidget;
+    auto* rows = new QVBoxLayout(content);
+    for (int i = 0; i < 20; ++i) {
+        auto* row = new QLabel(QStringLiteral("row-%1").arg(i), content);
+        row->setFixedHeight(50);
+        rows->addWidget(row);
+    }
+    scroll->setWidget(content);
+    scroll->setWidgetResizable(true);
+    layout->addWidget(scroll, 1);
+    auto* editor = new QPlainTextEdit(&window);
+    editor->setPlainText("status-text");
+    editor->setMaximumHeight(60);
+    layout->addWidget(editor);
+    window.show();
+    app.processEvents();
+    Sdk::instance().setReplayTextPrivacy(&window, ReplayTextPrivacy::allow);
+    ReplayOptions options;
+    detail::ReplayNodeIds ids;
+    const auto before = detail::collectWidgetsReplayScene(&window, options, ids);
+    int tabLabels = 0;
+    for (const auto value : before) {
+        const auto text = value.toObject().value("text").toString();
+        if (text == "first-tab" || text == "second-tab") ++tabLabels;
+    }
+    assert(tabLabels == 2);
+    assert(findFrame(before, ids.get(editor)).value("type") == "shape");
+    assert(findFrame(before, ids.get(editor->viewport())).value("text") == "status-text");
+    const int contentId = ids.get(content);
+    const int initialY = findFrame(before, contentId).value("y").toInt();
+    QJsonArray previous = before;
+    for (const int position : {100, 200, 75, 0}) {
+        scroll->verticalScrollBar()->setValue(position);
+        app.processEvents();
+        const auto current = detail::collectWidgetsReplayScene(&window, options, ids);
+        const auto frame = findFrame(current, contentId);
+        assert(frame.value("y").toInt() == initialY - position);
+        assert(frame.value("clip").toObject().value("top").toInt() >= position);
+        bool full = false;
+        const auto delta = detail::replaySceneChange(previous, current, position + 1000, full);
+        assert(!full && !delta.isEmpty());
+        previous = current;
+    }
+    Sdk::instance().setReplayHidden(content, true);
+    auto hidden = detail::collectWidgetsReplayScene(&window, options, ids);
+    assert(findFrame(hidden, contentId).value("type") == "placeholder");
+    for (const auto value : hidden) assert(!value.toObject().value("text").toString().startsWith("row-"));
+    options.maxNodeCount = 3;
+    bool truncated = false;
+    const auto limited = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
+    assert(truncated && limited.size() <= 3);
+}
+
+#if defined(GUANCE_WINDOWS_QT_TEST_QML)
+void testQml(QApplication& app) {
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(R"(
+        import QtQuick 2.15
+        import QtQuick.Controls 2.15
+        Rectangle {
+            width: 400; height: 300; color: "white"
+            TextField { objectName: "field"; width: 250; text: "field-text" }
+            Button { objectName: "button"; y: 50; text: "button-text" }
+            Item {
+                x: 10; y: 120; width: 180; height: 100; clip: true
+                Column {
+                    objectName: "rows"; width: 180
+                    Repeater {
+                        model: 8
+                        Rectangle {
+                            width: 180; height: 40; color: "lightblue"
+                            Text { text: "row-" + index; anchors.centerIn: parent }
+                        }
+                    }
+                }
+            }
+        }
+    )", QUrl("qrc:/replay-scene-smoke.qml"));
+    assert(component.isReady());
+    auto* root = qobject_cast<QQuickItem*>(component.create());
+    assert(root != nullptr);
+    QQuickWindow window;
+    window.resize(400, 300);
+    root->setParentItem(window.contentItem());
+    Sdk::instance().setReplayTextPrivacy(root, ReplayTextPrivacy::allow);
+    window.show();
+    app.processEvents();
+    auto* field = root->findChild<QQuickItem*>("field");
+    auto* button = root->findChild<QQuickItem*>("button");
+    auto* rows = root->findChild<QQuickItem*>("rows");
+    assert(field && rows);
+    auto* background = field->property("background").value<QQuickItem*>();
+    assert(background && background->z() < 0);
+    ReplayOptions options;
+    detail::ReplayNodeIds ids;
+    auto before = detail::collectQmlReplayScene(&window, options, ids);
+    int backgroundIndex = -1, fieldIndex = -1, buttonTexts = 0;
+    for (int i = 0; i < before.size(); ++i) {
+        const auto frame = before.at(i).toObject();
+        if (frame.value("id").toInt() == ids.get(background)) {
+            backgroundIndex = i;
+            const auto color = frame.value("shapeStyle").toObject().value("backgroundColor").toString();
+            assert(!color.isEmpty() && color != "transparent" && color != "#00000000");
+        }
+        if (frame.value("id").toInt() == ids.get(field)) fieldIndex = i;
+        if (frame.value("text") == "button-text") ++buttonTexts;
+    }
+    assert(backgroundIndex >= 0 && fieldIndex > backgroundIndex);
+    assert(findFrame(before, ids.get(field)).value("text") == "field-text");
+    assert(buttonTexts == 1);
+    auto* labelContainer = button->property("contentItem").value<QQuickItem*>();
+    assert(labelContainer != nullptr);
+    assert(findFrame(before, ids.get(labelContainer)).value("shapeStyle").toObject().value("backgroundColor") == "transparent");
+    for (const int y : {-40, -100, -20, 0}) {
+        rows->setY(y);
+        app.processEvents();
+        const auto current = detail::collectQmlReplayScene(&window, options, ids);
+        const auto frame = findFrame(current, ids.get(rows));
+        assert(frame.value("y").toInt() == 120 + y);
+        assert(frame.value("clip").toObject().value("top").toInt() == -y);
+        bool full = false;
+        assert(!detail::replaySceneChange(before, current, 1000 - y, full).isEmpty() && !full);
+        before = current;
+    }
+    Sdk::instance().setReplayTextPrivacy(field, ReplayTextPrivacy::maskAllInputs);
+    const auto masked = detail::collectQmlReplayScene(&window, options, ids);
+    assert(findFrame(masked, ids.get(field)).value("text").toString().startsWith('*'));
+    delete root;
+}
+#endif
+
+int main(int argc, char** argv) {
+    QApplication app(argc, argv);
+    testDiff();
+    testWidgets(app);
+#if defined(GUANCE_WINDOWS_QT_TEST_QML)
+    testQml(app);
+#endif
+    return 0;
+}

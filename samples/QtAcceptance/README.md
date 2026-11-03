@@ -234,6 +234,52 @@ $appBuild = '.build\qt5-manual-acceptance'
 
 ## Manual evidence checklist
 
+### Continuous long-page scroll
+
+Set `GUANCE_QT_ACCEPTANCE_SCROLL_PROBE=1` to add the **Continuous scroll**
+Widgets tab, a QML Flickable page, and a long WebEngine document. Each has
+40 alternating rows and content exceeding three viewports. The opt-in fixture
+keeps the default click/DPI scenarios unchanged.
+
+Use the real wheel and scrollbar, then click **Smooth scroll down**, pause at
+the endpoint, and click **Smooth scroll up**. All three animate for 1.5 seconds;
+WebEngine uses `requestAnimationFrame` so the motion also runs when Chromium's
+optional smooth-scroll animation is disabled. These controls produce
+actual UI motion, not fabricated Replay records. Diagnostics store only synthetic
+scroll position/timestamp and content/viewport dimensions.
+
+Check actual decoded HTTP payloads against the corresponding diagnostics:
+
+```powershell
+node src/Guance.Windows.Qt/tests/check_replay_scroll_capture.mjs <capture.json> <run.metrics.json>
+node src/Guance.Windows.Qt/tests/check_replay_scroll_capture.mjs --self-test
+```
+
+The checker requires continuous motion in both directions, at least three replay
+positions per motion, no gap above 200 ms while the actual position moves by more
+than the existing 3-pixel endpoint tolerance, and endpoint error at
+most 3 logical pixels. Recorded positions must follow the measured trajectory
+within 8 pixels or 3% of viewport height, whichever is greater, allowing at most
+100 ms of timestamp sampling tolerance. Raw same-time path error is reported too.
+The raw largest gap is also retained: a slow integer scrollbar may
+hold one pixel for longer than 200 ms, which does not require duplicate records.
+These are fixture
+acceptance budgets, not a video frame-rate
+guarantee. An input-only Action, HTTP success, a final correct offset, or a sequence
+of two-second full snapshots is insufficient. The checker also requires a native
+pre-scroll baseline and rejects ambiguous Views. It reports protocol results only.
+Native positions are reconstructed from the full baseline and subsequent Mutation
+adds/updates/removes; checking only full snapshots would miss captured motion.
+At normal 1x playback, additionally verify intermediate rows, direction, pauses,
+clipping, privacy and lack of page-sized jumps. Record the online visual result
+separately; a protocol pass alone must not be called final acceptance.
+
+Widgets/QML also expose **Pause scroll** and **Continue scroll**. Set
+`GUANCE_QT_ACCEPTANCE_SCROLL_DURATION_MS` (300–30000, default 1500) to leave
+time for real manual pause/resume actions. `GUANCE_QT_ACCEPTANCE_NATIVE_ONLY=1`
+omits the WebEngine tab for native-only View selection checks; mixed Browser/View
+ownership must still be tested separately. These flags do not change SDK output.
+
 1. Start Standalone and confirm the Overview reports SDK active, owned Handle, and default empty WebEngine policy rejection `PASS`.
 2. In Widgets, edit the synthetic marker, click all controls, resize the main window, and request a Replay snapshot.
 3. Open the top-level Qt Quick window, exercise every QML control, edit the synthetic marker, resize, and request a snapshot.
@@ -242,5 +288,6 @@ $appBuild = '.build\qt5-manual-acceptance'
 6. Flush and confirm diagnostics show RUM, Replay, and Log upload successes with no terminal failures.
 7. Repeat in Mixed mode. Run the detach/direct-C++-Action/re-attach probe and confirm its Handle delta, attach, and automatic results are all `PASS`.
 8. In the Guance workspace, filter by `acceptance_run_id`, service, and the recorded time window. Verify Session/View correlation and confirm the synthetic Widgets, QML, and WebEngine privacy markers are absent from Replay.
+9. Enable the continuous long-page fixture above. Check real wheel/scrollbar input and smooth motion in both directions in Widgets, QML and WebEngine; compare captured positions and watch normal-speed online replay. Page-sized jumps, missing intermediate motion or content escaping its scroll viewport fail acceptance.
 
 Local queueing or HTTP success without matching backend evidence is not a pass.

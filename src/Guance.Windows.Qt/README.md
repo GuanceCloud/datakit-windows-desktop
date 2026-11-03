@@ -103,6 +103,10 @@ internal widgets are excluded from that region. See
 
 ## Session Replay and privacy
 
-Widgets and Qt Quick use control-level mappers. Defaults mask all text and images while retaining touch locations. Per-object overrides inherit down the QObject tree; text, touch, and hidden-window policies are also synchronized to Native Replay for Qt windows collected by both paths. Full snapshots default to 2,000 nodes, depth 64, 256 text characters, 512 attribute characters, a 10-second interval, 512 KiB per allowed image, and 1,024 pixels per image dimension. The UI tree is read on the application thread, then serialized in the global thread pool. Resize and input updates use stable coalescing keys.
+Widgets and Qt Quick use control-level mappers. Defaults mask all text and images while retaining touch locations. Per-object overrides inherit down the QObject tree; text, touch, and hidden-window policies are also synchronized to Native Replay for Qt windows collected by both paths. Captures default to 2,000 nodes, depth 64, 256 text characters, 512 attribute characters, a 10-second periodic reconciliation interval, 512 KiB per allowed image, and 1,024 pixels per image dimension.
+
+Visible Widgets changes and Qt Quick frames are reconciled at most once per 100 ms. The first scene in each View is a full snapshot; actual geometry, content and clipping changes use Mutation records with stable object IDs. Unchanged scenes produce no records. Viewport changes and painting-order changes establish a new full baseline. Scroll clipping is carried on each wireframe, including intersections of clipping ancestors. Serialization uses one worker with one replaceable pending scene; independent dependent deltas are never coalesced by the transport. Resize and input interaction records retain their existing coalescing keys.
+
+Tab labels and editor viewports are mapped explicitly. QML backgrounds follow negative-z painting order, and composite control text is emitted once from its painted leaf. Windows native QML theme items use palette-based shapes and borders; this is a semantic wireframe representation, not a pixel-exact reproduction of the operating-system theme or arbitrary custom painting.
 
 Qt Replay, WebEngine bridging, and their wire formats are experimental in this first release. The common Qt API and ownership contract are stable.
