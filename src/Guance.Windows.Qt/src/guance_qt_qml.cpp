@@ -19,12 +19,14 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMouseEvent>
+#include <QMetaProperty>
 #include <QPalette>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QResizeEvent>
 #include <QShortcutEvent>
 #include <QThread>
+#include <QTextDocument>
 #include <QTimer>
 #include <QTouchEvent>
 #include <QTransform>
@@ -132,7 +134,12 @@ QString itemText(QQuickItem* item, const ReplayPrivacy& privacy, int limit) {
     if (text.isEmpty()) text = item->property("title").toString();
     const bool input = isInputItem(item);
     const bool password = item->property("echoMode").toInt() != 0;
-    if (privacy.text == ReplayTextPrivacy::maskAll ||
+    if (item->property("textFormat").toInt() != 0 && Qt::mightBeRichText(text)) {
+        QTextDocument document;
+        document.setHtml(text);
+        text = document.toPlainText();
+    }
+    if (password || privacy.text == ReplayTextPrivacy::maskAll ||
         (privacy.text == ReplayTextPrivacy::maskAllInputs && input) ||
         (privacy.text == ReplayTextPrivacy::maskSensitiveInputs && (input || password))) {
         text = detail::maskedText(text);
@@ -149,10 +156,28 @@ bool hasTextDescendant(QQuickItem* item, const QString& text, int depth = 0) {
     return false;
 }
 
+QPalette quickControlPalette(QObject* control) {
+    QPalette palette = QGuiApplication::palette();
+    if (!control) return palette;
+    const auto value = control->property("palette");
+    if (value.canConvert<QPalette>()) return value.value<QPalette>();
+    if (auto* colors = value.value<QObject*>()) {
+        const std::pair<QPalette::ColorRole, const char*> roles[] = {
+            {QPalette::Base, "base"}, {QPalette::Button, "button"}, {QPalette::Highlight, "highlight"},
+            {QPalette::HighlightedText, "highlightedText"}, {QPalette::WindowText, "windowText"},
+            {QPalette::Text, "text"}, {QPalette::Mid, "mid"}, {QPalette::Midlight, "midlight"}};
+        for (const auto& role : roles) {
+            const QColor color = qvariant_cast<QColor>(colors->property(role.second));
+            if (color.isValid()) palette.setColor(role.first, color);
+        }
+    }
+    return palette;
+}
+
 QColor nativeControlColor(QQuickItem* item, bool input) {
     QObject* control = item->property("control").value<QObject*>();
     if (control == nullptr) control = item->parentItem();
-    const auto palette = QGuiApplication::palette();
+    const auto palette = quickControlPalette(control);
     QColor result = palette.color(input ? QPalette::Base : QPalette::Button);
     if (control != nullptr) {
         const auto value = control->property("palette");
@@ -163,6 +188,117 @@ QColor nativeControlColor(QQuickItem* item, bool input) {
         if (!input && (control->property("down").toBool() || control->property("checked").toBool())) result = result.darker(110);
     }
     return result;
+}
+
+bool appendQuickControl(QQuickItem* item, const QJsonObject& original, const QRectF& viewport,
+    detail::ReplayNodeIds& ids, int& nodes, const ReplayOptions& options, QJsonArray& frames) {
+    const QString type = QString::fromLatin1(item->metaObject()->className());
+    QObject* control = item->property("control").value<QObject*>();
+    if (!control) control = item->parentItem();
+    bool dialRoot = false;
+    for (auto* meta = item->metaObject(); meta; meta = meta->superClass())
+        if (QString::fromLatin1(meta->className()) == QStringLiteral("QQuickDial")) dialRoot = true;
+    if (dialRoot) control = item;
+    QString controlType;
+    if (control) for (auto* meta = control->metaObject(); meta; meta = meta->superClass()) controlType += QString::fromLatin1(meta->className()) + ' ';
+    const bool native = type.contains("StyleItem");
+    const bool indicator = control && control->property("indicator").value<QQuickItem*>() == item;
+    const bool radio = controlType.contains("RadioButton") || controlType.contains("RadioDelegate");
+    const bool check = controlType.contains("CheckBox") || controlType.contains("CheckDelegate");
+    const bool toggle = controlType.contains("Switch");
+    // Qt 5's Basic style paints progress inside one scene-graph item whose
+    // geometry never changes; its public progress property carries the value.
+    const bool progress = (native && type.contains("ProgressBar")) || type.contains("ProgressBarImpl") || type.contains("QQuickDefaultProgressBar");
+    const bool busyDots = item->inherits("QQuickDefaultBusyIndicator");
+    const bool slider = native && type.contains("Slider");
+    const bool scrollbar = native && type.contains("ScrollBar");
+    const bool dial = dialRoot || (native && type.contains("Dial")) || type.contains("QQuickDefaultDial");
+    const bool spin = native && type.contains("SpinBox");
+    const bool combo = native && type.contains("ComboBox");
+    if (!((indicator || native) && (radio || check || toggle)) && !progress && !busyDots && !slider && !scrollbar && !dial && !spin && !combo) return false;
+    const auto palette = quickControlPalette(control);
+    QString controlPart;
+    const int partProperty = item->metaObject()->indexOfProperty("subControl");
+    if (partProperty >= 0) {
+        // Native style enum values are not sequential across Qt releases.
+        // Resolve names instead of assuming Groove=0, Handle=1, Up=1, etc.
+        const auto values = item->metaObject()->property(partProperty).enumerator();
+        controlPart = QString::fromLatin1(values.valueToKey(item->property("subControl").toInt()));
+    }
+    const QColor accent = palette.color(QPalette::Highlight);
+    const QColor border = busyDots ? item->property("pen").value<QColor>() : palette.color(QPalette::Mid);
+    QRectF bounds(original.value("x").toDouble(), original.value("y").toDouble(), original.value("width").toDouble(), original.value("height").toDouble());
+    qreal opacity = item->isVisible() ? 1 : 0;
+    for (auto* parent = item; parent; parent = parent->parentItem()) opacity *= parent->opacity();
+    const auto shape = [&](int slot, const QRectF& rect, const QColor& background, int radius, int width) {
+        if (rect.isEmpty() || (slot && nodes >= options.maxNodeCount)) return;
+        QJsonObject frame{{"id", ids.get(item, slot)}, {"type", "shape"}, {"x", rect.x()}, {"y", rect.y()}, {"width", rect.width()}, {"height", rect.height()},
+            {"shapeStyle", QJsonObject{{"backgroundColor", detail::replayColor(background)}, {"opacity", opacity}, {"cornerRadius", radius}}}};
+        if (width) frame.insert("border", QJsonObject{{"width", width}, {"color", detail::replayColor(border)}});
+        detail::setReplayClip(frame, rect, viewport); frames.append(frame); if (slot) ++nodes;
+    };
+    const auto symbol = [&](int slot, const QRectF& rect, const QString& value, const QColor& color) {
+        if (nodes >= options.maxNodeCount) return;
+        QJsonObject frame{{"id", ids.get(item, slot)}, {"type", "text"}, {"text", value}, {"x", rect.x()}, {"y", rect.y()}, {"width", rect.width()}, {"height", rect.height()},
+            {"textStyle", QJsonObject{{"family", "Segoe UI Symbol"}, {"size", std::max(12, qRound(rect.height()))}, {"color", detail::replayColor(color)}}},
+            {"textPosition", QJsonObject{{"alignment", QJsonObject{{"horizontal", "center"}, {"vertical", "center"}}}}},
+            {"shapeStyle", QJsonObject{{"opacity", opacity}}}};
+        detail::setReplayClip(frame, rect, viewport); frames.append(frame); ++nodes;
+    };
+    if ((indicator || native) && (radio || check || toggle)) {
+        const bool checked = control->property("checked").toBool();
+        shape(0, bounds, checked ? accent : palette.color(QPalette::Base), radio || toggle ? qRound(bounds.height() / 2) : 2, 1);
+        if (toggle) {
+            const qreal side = std::max(qreal(0), bounds.height() - 4);
+            shape(1, QRectF(checked ? bounds.right() - side - 2 : bounds.left() + 2, bounds.top() + 2, side, side), palette.color(QPalette::WindowText), qRound(side / 2), 0);
+        } else if (radio && checked) shape(1, bounds.adjusted(4, 4, -4, -4), palette.color(QPalette::HighlightedText), qRound(bounds.height() / 2), 0);
+        else if (check && (checked || control->property("checkState").toInt() == Qt::PartiallyChecked))
+            symbol(1, bounds, control->property("checkState").toInt() == Qt::PartiallyChecked ? QString(QChar(0x2212)) : QString(QChar(0x2713)), palette.color(QPalette::HighlightedText));
+    } else if (busyDots) {
+        // The Qt 5 default style draws the dots as scene graph nodes, with no
+        // child QQuickItems. Represent a stable phase of the running indicator.
+        if (!item->property("running").toBool()) return true;
+        const qreal side = std::min(bounds.width(), bounds.height());
+        const qreal diameter = side / 6;
+        const qreal radius = (side - diameter) / 2;
+        const QColor fill = item->property("fill").value<QColor>();
+        constexpr int dots = 10;
+        for (int i = 0; i < dots; ++i) {
+            const qreal angle = i * (2 * 3.14159265358979323846 / dots);
+            const QPointF center = bounds.center() + QPointF(radius * std::sin(angle), -radius * std::cos(angle));
+            shape(i, QRectF(center.x() - diameter / 2, center.y() - diameter / 2, diameter, diameter),
+                i == 0 ? fill : QColor(Qt::transparent), qRound(diameter / 2), 1);
+        }
+    } else if (progress) {
+        shape(0, bounds, palette.color(QPalette::Base), 2, 1);
+        QRectF fill = bounds.adjusted(2, 2, -2, -2);
+        const qreal position = std::clamp(control->property("position").toDouble(), qreal(0), qreal(1));
+        fill.setWidth(fill.width() * position);
+        if (control->property("mirrored").toBool()) fill.moveRight(bounds.right() - 2);
+        const QColor declaredColor = qvariant_cast<QColor>(item->property("color"));
+        shape(1, fill, declaredColor.isValid() ? declaredColor : accent, 1, 0);
+    } else if (dial) {
+        const qreal side = std::min(bounds.width(), bounds.height());
+        const QRectF circle(bounds.center().x() - side / 2, bounds.center().y() - side / 2, side, side);
+        shape(0, circle, palette.color(QPalette::Button), qRound(side / 2), 1);
+        const qreal angle = (225 - std::clamp(control->property("position").toDouble(), qreal(0), qreal(1)) * 270) * 3.14159265358979323846 / 180;
+        shape(1, QRectF(circle.center().x() + std::cos(angle) * side * .32 - 3,
+            circle.center().y() - std::sin(angle) * side * .32 - 3, 6, 6), accent, 3, 0);
+    } else if (slider || scrollbar) {
+        const bool handle = controlPart == QStringLiteral("Handle");
+        if (!handle && !scrollbar) {
+            const bool horizontal = control->property("orientation").toInt() == Qt::Horizontal;
+            if (horizontal) { bounds.setY(bounds.center().y() - 2); bounds.setHeight(4); }
+            else { bounds.setX(bounds.center().x() - 2); bounds.setWidth(4); }
+        }
+        shape(0, bounds, handle ? accent : palette.color(QPalette::Midlight), 2, 1);
+    } else {
+        shape(0, bounds, palette.color(QPalette::Base), 2, 1);
+        if (spin && (controlPart == QStringLiteral("Up") || controlPart == QStringLiteral("Down")))
+            symbol(1, bounds, controlPart == QStringLiteral("Up") ? QString(QChar(0x25b4)) : QString(QChar(0x25be)), palette.color(QPalette::Text));
+        if (combo) symbol(1, QRectF(bounds.right() - 18, bounds.top(), 18, bounds.height()), QString(QChar(0x25be)), palette.color(QPalette::Text));
+    }
+    return true;
 }
 
 bool appendItem(
@@ -203,6 +339,7 @@ bool appendItem(
         frames.append(frame);
         return true;
     }
+    if (appendQuickControl(item, frame, viewport, ids, nodes, options, frames)) return true;
     auto children = item->childItems();
     std::stable_sort(children.begin(), children.end(), [](QQuickItem* left, QQuickItem* right) {
         return left->z() < right->z();
@@ -307,6 +444,16 @@ bool appendItem(
     style.insert(QStringLiteral("cornerRadius"), nativeStyle ? 2 : qRound(item->property("radius").toDouble()));
     if (nativeStyle) frame.insert(QStringLiteral("border"), QJsonObject{
         {"width", 1}, {"color", detail::replayColor(QGuiApplication::palette().color(QPalette::Mid))}});
+    else for (auto* object : item->children()) {
+        // Reading Rectangle.border creates a default, invalid QQuickPen. Its
+        // width is nevertheless 1, which would invent borders on every item.
+        // Inspect only an existing pen created by the application's QML.
+        if (QString::fromLatin1(object->metaObject()->className()) != QStringLiteral("QQuickPen")) continue;
+        const qreal width = object->property("width").toDouble();
+        if (width > 0) frame.insert(QStringLiteral("border"), QJsonObject{{"width", width},
+            {"color", detail::replayColor(qvariant_cast<QColor>(object->property("color")))}});
+        break;
+    }
     frame.insert(QStringLiteral("shapeStyle"), style);
     frames.append(frame);
     for (QQuickItem* child : children) {

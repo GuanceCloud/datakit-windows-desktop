@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QPersistentModelIndex>
 #include <QRectF>
 #include <QSet>
 #include <QVector>
@@ -26,11 +27,23 @@ public:
         if (entry.object.isNull()) {
             entry.object = object;
             entry.parts.clear();
+            entry.modelParts.clear();
         }
         auto found = entry.parts.find(slot);
         if (found != entry.parts.end()) return found.value();
         const int id = nextId++;
         entry.parts.insert(slot, id);
+        return id;
+    }
+    int getModelIndex(QObject* view, const QModelIndex& index, int part = 0) {
+        // Persistent indexes follow insertions, moves and layout changes. Row
+        // numbers alone can incorrectly associate an update with another cell.
+        get(view);
+        auto& parts = entries[view].modelParts[QPersistentModelIndex(index)];
+        auto found = parts.find(part);
+        if (found != parts.end()) return found.value();
+        const int id = nextId++;
+        parts.insert(part, id);
         return id;
     }
     void prune() {
@@ -42,12 +55,26 @@ public:
             ++currentEpoch;
         }
         for (auto it = entries.begin(); it != entries.end();) {
-            if (it.value().object.isNull()) it = entries.erase(it);
-            else ++it;
+            if (it.value().object.isNull()) { it = entries.erase(it); continue; }
+            auto& modelParts = it.value().modelParts;
+            // QModelIndex row/column hashes can change when the model moves
+            // records. Rehash valid persistent keys before the next lookup.
+            decltype(Entry::modelParts) liveParts;
+            for (auto cell = modelParts.cbegin(); cell != modelParts.cend(); ++cell)
+                if (cell.key().isValid()) liveParts.insert(cell.key(), cell.value());
+            modelParts.swap(liveParts);
+            // Bound identity storage even when a virtualized view scrolls
+            // through millions of records. A new epoch forces a full baseline.
+            if (modelParts.size() > 4096) { modelParts.clear(); ++currentEpoch; }
+            ++it;
         }
     }
 private:
-    struct Entry { QPointer<QObject> object; QHash<int, int> parts; };
+    struct Entry {
+        QPointer<QObject> object;
+        QHash<int, int> parts;
+        QHash<QPersistentModelIndex, QHash<int, int>> modelParts;
+    };
     QHash<QObject*, Entry> entries;
     int nextId = 1;
     unsigned int currentEpoch = 0;

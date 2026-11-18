@@ -3,6 +3,7 @@
 #include "guance_qt_internal.hpp"
 #include "guance_qt_replay_style.hpp"
 #include "guance_qt_replay_scene.hpp"
+#include "guance_qt_widgets_replay.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
@@ -163,7 +164,14 @@ QString actionType(const QWidget* widget) {
 }
 
 QString visibleText(const QWidget* widget) {
-    if (const auto* label = qobject_cast<const QLabel*>(widget)) return label->text();
+    if (const auto* label = qobject_cast<const QLabel*>(widget)) {
+        if (label->textFormat() == Qt::RichText || (label->textFormat() == Qt::AutoText && Qt::mightBeRichText(label->text()))) {
+            QTextDocument document;
+            document.setHtml(label->text());
+            return document.toPlainText();
+        }
+        return label->text();
+    }
     if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) return button->text().remove(QLatin1Char('&'));
     if (const auto* box = qobject_cast<const QGroupBox*>(widget)) return box->title();
     if (const auto* line = qobject_cast<const QLineEdit*>(widget)) return line->text();
@@ -234,112 +242,120 @@ bool appendWidget(
         return true;
     }
 
-    // Scroll-area editors paint their content on the viewport, not on the
-    // outer frame. Emitting text on the parent lets the empty viewport cover it.
-    QWidget* textOwner = widget;
-    if (auto* area = qobject_cast<QAbstractScrollArea*>(widget->parentWidget());
-        area != nullptr && area->viewport() == widget &&
-        (qobject_cast<QTextEdit*>(area) || qobject_cast<QPlainTextEdit*>(area))) textOwner = area;
-    QString text = visibleText(textOwner);
-    if (qobject_cast<QTextEdit*>(widget) || qobject_cast<QPlainTextEdit*>(widget)) text.clear();
-    text = applyTextPrivacy(textOwner, text, privacy).left(options.maxTextLength);
-    const auto* imageLabel = qobject_cast<const QLabel*>(widget);
-    bool emittedImage = false;
-    QPixmap sourcePixmap;
-    if (imageLabel != nullptr) {
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-        sourcePixmap = imageLabel->pixmap(Qt::ReturnByValue);
-#else
-        if (imageLabel->pixmap() != nullptr) sourcePixmap = *imageLabel->pixmap();
-#endif
-    }
-    if (!sourcePixmap.isNull()) {
-        const bool large = widget->width() * widget->height() >
-            options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
-        const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||
-            (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large);
-        if (allowImage) {
-            QPixmap pixmap = sourcePixmap;
-            if (pixmap.width() > options.maxImageDimension || pixmap.height() > options.maxImageDimension) {
-                pixmap = pixmap.scaled(
-                    options.maxImageDimension,
-                    options.maxImageDimension,
-                    Qt::KeepAspectRatio,
-                    Qt::SmoothTransformation);
+    const auto mapping = detail::WidgetReplayMapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes).collect();
+    if (mapping == detail::WidgetMapping::complete) return true;
+    if (mapping == detail::WidgetMapping::none) {
+        // Scroll-area editors paint their content on the viewport, not on the
+        // outer frame. Emitting text on the parent lets the empty viewport cover it.
+        QWidget* textOwner = widget;
+        if (auto* area = qobject_cast<QAbstractScrollArea*>(widget->parentWidget());
+            area != nullptr && area->viewport() == widget &&
+            (qobject_cast<QTextEdit*>(area) || qobject_cast<QPlainTextEdit*>(area))) textOwner = area;
+        QString text = visibleText(textOwner);
+        if (qobject_cast<QTextEdit*>(widget) || qobject_cast<QPlainTextEdit*>(widget)) text.clear();
+        text = applyTextPrivacy(textOwner, text, privacy).left(options.maxTextLength);
+        const auto* imageLabel = qobject_cast<const QLabel*>(widget);
+        bool emittedImage = false;
+        QPixmap sourcePixmap;
+        if (imageLabel != nullptr) {
+    #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+            sourcePixmap = imageLabel->pixmap(Qt::ReturnByValue);
+    #else
+            if (imageLabel->pixmap() != nullptr) sourcePixmap = *imageLabel->pixmap();
+    #endif
+        }
+        if (!sourcePixmap.isNull()) {
+            const bool large = widget->width() * widget->height() >
+                options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+            const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||
+                (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large);
+            if (allowImage) {
+                QPixmap pixmap = sourcePixmap;
+                if (pixmap.width() > options.maxImageDimension || pixmap.height() > options.maxImageDimension) {
+                    pixmap = pixmap.scaled(
+                        options.maxImageDimension,
+                        options.maxImageDimension,
+                        Qt::KeepAspectRatio,
+                        Qt::SmoothTransformation);
+                }
+                QByteArray encoded;
+                QBuffer buffer(&encoded);
+                buffer.open(QIODevice::WriteOnly);
+                pixmap.save(&buffer, "PNG");
+                if (encoded.size() <= options.maxImageBytes) {
+                    frame.insert(QStringLiteral("type"), QStringLiteral("image"));
+                    frame.insert(QStringLiteral("mimeType"), QStringLiteral("png"));
+                    frame.insert(QStringLiteral("base64"), QString::fromLatin1(encoded.toBase64()));
+                    frame.insert(QStringLiteral("isEmpty"), false);
+                    emittedImage = true;
+                }
             }
-            QByteArray encoded;
-            QBuffer buffer(&encoded);
-            buffer.open(QIODevice::WriteOnly);
-            pixmap.save(&buffer, "PNG");
-            if (encoded.size() <= options.maxImageBytes) {
-                frame.insert(QStringLiteral("type"), QStringLiteral("image"));
-                frame.insert(QStringLiteral("mimeType"), QStringLiteral("png"));
-                frame.insert(QStringLiteral("base64"), QString::fromLatin1(encoded.toBase64()));
-                frame.insert(QStringLiteral("isEmpty"), false);
+            if (!emittedImage) {
+                frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+                frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
                 emittedImage = true;
             }
         }
-        if (!emittedImage) {
-            frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
-            frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
-            emittedImage = true;
+        if (!emittedImage && !text.isEmpty()) {
+            frame.insert(QStringLiteral("type"), QStringLiteral("text"));
+            frame.insert(QStringLiteral("text"), text);
+            const QFontInfo font(widget->font());
+            frame.insert(QStringLiteral("textStyle"), QJsonObject{
+                {QStringLiteral("family"), font.family()},
+                {QStringLiteral("size"), std::max(1, font.pixelSize())},
+                {QStringLiteral("color"), detail::replayColor(widget->palette().color(widget->foregroundRole()))}});
+            Qt::Alignment alignment = Qt::AlignLeft | Qt::AlignTop;
+            if (const auto* label = qobject_cast<QLabel*>(textOwner)) alignment = label->alignment();
+            else if (qobject_cast<QAbstractButton*>(textOwner)) alignment = Qt::AlignCenter;
+            else if (const auto* line = qobject_cast<QLineEdit*>(textOwner)) alignment = line->alignment() | Qt::AlignVCenter;
+            const int padding = textOwner != widget || isInputWidget(widget) ? 3 : 0;
+            frame.insert(QStringLiteral("textPosition"), QJsonObject{
+                {QStringLiteral("alignment"), QJsonObject{
+                    {QStringLiteral("horizontal"), alignment.testFlag(Qt::AlignHCenter) ? "center" :
+                        alignment.testFlag(Qt::AlignRight) ? "right" : "left"},
+                    {QStringLiteral("vertical"), alignment.testFlag(Qt::AlignVCenter) ? "center" :
+                        alignment.testFlag(Qt::AlignBottom) ? "bottom" : "top"}}},
+                {QStringLiteral("padding"), QJsonObject{{"top", padding}, {"left", padding},
+                    {"right", padding}, {"bottom", padding}}}});
+        } else if (!emittedImage) {
+            frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
         }
-    }
-    if (!emittedImage && !text.isEmpty()) {
-        frame.insert(QStringLiteral("type"), QStringLiteral("text"));
-        frame.insert(QStringLiteral("text"), text);
-        const QFontInfo font(widget->font());
-        frame.insert(QStringLiteral("textStyle"), QJsonObject{
-            {QStringLiteral("family"), font.family()},
-            {QStringLiteral("size"), std::max(1, font.pixelSize())},
-            {QStringLiteral("color"), detail::replayColor(widget->palette().color(widget->foregroundRole()))}});
-        Qt::Alignment alignment = Qt::AlignLeft | Qt::AlignTop;
-        if (const auto* label = qobject_cast<QLabel*>(textOwner)) alignment = label->alignment();
-        else if (qobject_cast<QAbstractButton*>(textOwner)) alignment = Qt::AlignCenter;
-        else if (const auto* line = qobject_cast<QLineEdit*>(textOwner)) alignment = line->alignment() | Qt::AlignVCenter;
-        const int padding = textOwner != widget || isInputWidget(widget) ? 3 : 0;
-        frame.insert(QStringLiteral("textPosition"), QJsonObject{
-            {QStringLiteral("alignment"), QJsonObject{
-                {QStringLiteral("horizontal"), alignment.testFlag(Qt::AlignHCenter) ? "center" :
-                    alignment.testFlag(Qt::AlignRight) ? "right" : "left"},
-                {QStringLiteral("vertical"), alignment.testFlag(Qt::AlignVCenter) ? "center" :
-                    alignment.testFlag(Qt::AlignBottom) ? "bottom" : "top"}}},
-            {QStringLiteral("padding"), QJsonObject{{"top", padding}, {"left", padding},
-                {"right", padding}, {"bottom", padding}}}});
-    } else if (!emittedImage) {
-        frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
-    }
-    QJsonObject style;
-    QColor background(Qt::transparent);
-    if (widget->isWindow() || widget->autoFillBackground()) background = widget->palette().color(widget->backgroundRole());
-    if (qobject_cast<QAbstractButton*>(widget)) background = widget->palette().color(QPalette::Button);
-    if (isInputWidget(widget) || textOwner != widget) background = widget->palette().color(QPalette::Base);
-    style.insert(QStringLiteral("backgroundColor"), detail::replayColor(background));
-    style.insert(QStringLiteral("opacity"), widget->windowOpacity());
-    style.insert(QStringLiteral("cornerRadius"), 0);
-    frame.insert(QStringLiteral("shapeStyle"), style);
-    wireframes.append(frame);
-
-    if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
-        for (int index = 0; index < tabs->count() && nodeCount < options.maxNodeCount && elapsed.elapsed() <= 50; ++index) {
-            if (!tabs->isTabVisible(index)) continue;
-            const QRectF tabBounds = QRectF(tabs->tabRect(index)).translated(bounds.topLeft());
-            const QString label = applyTextPrivacy(tabs, tabs->tabText(index).remove(QLatin1Char('&')), privacy).left(options.maxTextLength);
-            QJsonObject tab{
-                {"id", ids.get(tabs, index + 1)}, {"type", "text"}, {"text", label},
-                {"x", tabBounds.x()}, {"y", tabBounds.y()}, {"width", tabBounds.width()}, {"height", tabBounds.height()},
-                {"textStyle", QJsonObject{{"family", QFontInfo(tabs->font()).family()},
-                    {"size", std::max(1, QFontInfo(tabs->font()).pixelSize())},
-                    {"color", detail::replayColor(tabs->palette().color(QPalette::WindowText))}}},
-                {"textPosition", QJsonObject{{"alignment", QJsonObject{{"horizontal", "center"}, {"vertical", "center"}}}}},
-                {"shapeStyle", QJsonObject{{"backgroundColor", detail::replayColor(tabs->palette().color(
-                    index == tabs->currentIndex() ? QPalette::Base : QPalette::Button))}, {"opacity", 1}}}};
-            detail::setReplayClip(tab, tabBounds, viewport.intersected(bounds));
-            wireframes.append(tab);
-            ++nodeCount;
+        QJsonObject style;
+        QColor background(Qt::transparent);
+        if (widget->isWindow() || widget->autoFillBackground()) background = widget->palette().color(widget->backgroundRole());
+        if (qobject_cast<QAbstractButton*>(widget)) background = widget->palette().color(QPalette::Button);
+        if (isInputWidget(widget) || textOwner != widget) background = widget->palette().color(QPalette::Base);
+        style.insert(QStringLiteral("backgroundColor"), detail::replayColor(background));
+        style.insert(QStringLiteral("opacity"), widget->windowOpacity());
+        style.insert(QStringLiteral("cornerRadius"), 0);
+        frame.insert(QStringLiteral("shapeStyle"), style);
+        if (const auto* framed = qobject_cast<QFrame*>(widget); framed && framed->frameShape() != QFrame::NoFrame) {
+            frame.insert(QStringLiteral("border"), QJsonObject{{"width", std::min(2, framed->frameWidth())},
+                {"color", detail::replayColor(widget->palette().color(QPalette::Mid))}});
         }
-    }
+        wireframes.append(frame);
 
+        if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
+            for (int index = 0; index < tabs->count() && nodeCount < options.maxNodeCount && elapsed.elapsed() <= 50; ++index) {
+                if (!tabs->isTabVisible(index)) continue;
+                const QRectF tabBounds = QRectF(tabs->tabRect(index)).translated(bounds.topLeft());
+                const QString label = applyTextPrivacy(tabs, tabs->tabText(index).remove(QLatin1Char('&')), privacy).left(options.maxTextLength);
+                QJsonObject tab{
+                    {"id", ids.get(tabs, index + 1)}, {"type", "text"}, {"text", label},
+                    {"x", tabBounds.x()}, {"y", tabBounds.y()}, {"width", tabBounds.width()}, {"height", tabBounds.height()},
+                    {"textStyle", QJsonObject{{"family", QFontInfo(tabs->font()).family()},
+                        {"size", std::max(1, QFontInfo(tabs->font()).pixelSize())},
+                        {"color", detail::replayColor(tabs->palette().color(QPalette::WindowText))}}},
+                    {"textPosition", QJsonObject{{"alignment", QJsonObject{{"horizontal", "center"}, {"vertical", "center"}}}}},
+                    {"shapeStyle", QJsonObject{{"backgroundColor", detail::replayColor(tabs->palette().color(
+                        index == tabs->currentIndex() ? QPalette::Base : QPalette::Button))}, {"opacity", 1}}}};
+                detail::setReplayClip(tab, tabBounds, viewport.intersected(bounds));
+                wireframes.append(tab);
+                ++nodeCount;
+            }
+        }
+
+    }
     const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget* child : children) {
         if (!appendWidget(child, origin, depth + 1, ids, nodeCount, elapsed, options, wireframes) &&

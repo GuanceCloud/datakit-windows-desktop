@@ -21,6 +21,9 @@
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
 #include <QWidget>
 #endif
+#if defined(GUANCE_WINDOWS_QT_HAS_QML)
+#include <QQuickItem>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -941,17 +944,30 @@ void Sdk::clearReplayPrivacy(QObject* object) {
 }
 ReplayPrivacy Sdk::resolvedReplayPrivacy(const QObject* object) const {
     ReplayPrivacy result = automaticInstrumentationOptions().replay.privacy;
-    std::vector<const QObject*> chain;
-    for (auto* current = object; current != nullptr; current = current->parent()) chain.push_back(current);
+    // Delegates can have a visual parent different from their QObject owner.
+    // Find the closest explicit rule in either hierarchy. At equal distance,
+    // retain the stricter rule instead of allowing one branch to unmask another.
+    std::vector<std::pair<const QObject*, int>> chain;
+    if (object) chain.emplace_back(object, 0);
+    QSet<const QObject*> visited;
+    int textDepth = std::numeric_limits<int>::max(), touchDepth = textDepth, imageDepth = textDepth, hiddenDepth = textDepth;
     QMutexLocker lock(&d_->mutex);
-    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
-        const auto found = d_->replayOverrides.constFind(*it);
+    for (std::size_t index = 0; index < chain.size(); ++index) {
+        const auto* current = chain[index].first;
+        const int depth = chain[index].second;
+        if (visited.contains(current)) continue;
+        visited.insert(current);
+        if (current->parent()) chain.emplace_back(current->parent(), depth + 1);
+#if defined(GUANCE_WINDOWS_QT_HAS_QML)
+        if (const auto* item = qobject_cast<const QQuickItem*>(current); item && item->parentItem()) chain.emplace_back(item->parentItem(), depth + 1);
+#endif
+        const auto found = d_->replayOverrides.constFind(current);
         if (found != d_->replayOverrides.cend()) {
             const auto& value = found.value();
-            if (value.hasText) result.text = value.text;
-            if (value.hasTouch) result.touch = value.touch;
-            if (value.hasImage) result.image = value.image;
-            if (value.hasHidden) result.hidden = value.hidden;
+            if (value.hasText && depth <= textDepth) { result.text = depth < textDepth ? value.text : std::max(result.text, value.text); textDepth = depth; }
+            if (value.hasTouch && depth <= touchDepth) { result.touch = depth < touchDepth ? value.touch : std::max(result.touch, value.touch); touchDepth = depth; }
+            if (value.hasImage && depth <= imageDepth) { result.image = depth < imageDepth ? value.image : std::min(result.image, value.image); imageDepth = depth; }
+            if (value.hasHidden && depth <= hiddenDepth) { result.hidden = depth < hiddenDepth ? value.hidden : result.hidden || value.hidden; hiddenDepth = depth; }
         }
     }
     return result;
