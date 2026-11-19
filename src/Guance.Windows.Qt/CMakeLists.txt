@@ -42,6 +42,13 @@ if(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML)
         Qt${QT_VERSION_MAJOR}::Qml
         Qt${QT_VERSION_MAJOR}::Quick)
     list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_QML=1)
+    if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
+        find_package(Qt${QT_VERSION_MAJOR}QuickWidgets QUIET)
+        if(TARGET Qt${QT_VERSION_MAJOR}::QuickWidgets)
+            list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES Qt${QT_VERSION_MAJOR}::QuickWidgets)
+            list(APPEND GUANCE_WINDOWS_QT_DEFINITIONS GUANCE_WINDOWS_QT_HAS_QUICK_WIDGETS=1)
+        endif()
+    endif()
 endif()
 
 if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
@@ -104,6 +111,10 @@ target_link_libraries(guance_windows_qt
         guance_windows_native
         Qt${QT_VERSION_MAJOR}::Core
     PRIVATE ${GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES})
+if(TARGET Qt${QT_VERSION_MAJOR}::QuickWidgets AND BUILD_SHARED_LIBS)
+    target_link_options(guance_windows_qt PRIVATE "/DELAYLOAD:$<TARGET_FILE_NAME:Qt${QT_VERSION_MAJOR}::QuickWidgets>")
+    target_link_libraries(guance_windows_qt PRIVATE delayimp)
+endif()
 
 function(guance_add_qt_component component qt_target)
     string(TOLOWER "${component}" component_lower)

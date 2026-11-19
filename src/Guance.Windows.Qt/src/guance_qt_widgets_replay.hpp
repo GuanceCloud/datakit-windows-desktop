@@ -13,6 +13,8 @@
 #include <QDial>
 #include <QElapsedTimer>
 #include <QFontInfo>
+#include <QGraphicsProxyWidget>
+#include <QGraphicsView>
 #include <QGroupBox>
 #include <QHeaderView>
 #include <QIcon>
@@ -21,6 +23,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPainter>
 #include <QProgressBar>
 #include <QRadioButton>
 #include <QScrollBar>
@@ -46,6 +49,21 @@ public:
           ids(ids), nodes(nodes), elapsed(elapsed), frames(frames) {}
 
     WidgetMapping collect() {
+        if (auto* view = qobject_cast<QGraphicsView*>(widget->parentWidget()); view && view->viewport() == widget) {
+            paintedSurface(view->parentWidget() && view->parentWidget()->inherits("QPrintPreviewWidget")
+                ? QStringLiteral("Print preview") : QStringLiteral("Graphics view"), view);
+            return WidgetMapping::children;
+        }
+        if (widget->inherits("QSvgWidget") || widget->inherits("QSplashScreen") ||
+            widget->inherits("QOpenGLWidget") || widget->inherits("QRhiWidget") ||
+            widget->inherits("QSizeGrip") || widget->inherits("QRubberBand") || widget->inherits("QFocusFrame") ||
+            widget->inherits("QColorPicker") || widget->inherits("QColorLuminancePicker") ||
+            widget->inherits("QColorShowLabel") || widget->inherits("QWellArray") ||
+            widget->inherits("QtPrivate::QColorPicker") || widget->inherits("QtPrivate::QColorLuminancePicker") ||
+            widget->inherits("QtPrivate::QColorShowLabel") || widget->inherits("QtPrivate::QWellArray")) {
+            paintedSurface(QStringLiteral("Graphic"));
+            return WidgetMapping::children;
+        }
         if (auto* view = qobject_cast<QAbstractItemView*>(widget->parentWidget());
             view != nullptr && view->viewport() == widget) {
             shape(0, widget->rect(), widget->palette().color(QPalette::Base));
@@ -201,6 +219,70 @@ private:
         }
         if (!available()) return;
         frames.append(frame); ++nodes;
+    }
+    void paintedSurface(const QString& label, QGraphicsView* view = nullptr) {
+        const QPoint origin(base.value("x").toInt(), base.value("y").toInt());
+        const QRect source = widget->rect().intersected(viewport.toRect().translated(-origin));
+        if (source.isEmpty()) return;
+        auto frame = part(base.value("id").toInt(), source);
+        frame.insert("type", "placeholder");
+        frame.insert("label", label);
+        const bool large = qint64(widget->width()) * widget->height() >
+            options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+        // Page text and images share one paint surface and must be masked together.
+        if (privacy.text == ReplayTextPrivacy::allow && privacy.image != ReplayImagePrivacy::maskAll &&
+            !(privacy.image == ReplayImagePrivacy::maskLargeOnly && large) &&
+            options.maxImageDimension > 0 && options.maxImageBytes > 0) {
+            if (widget->graphicsEffect()) { appendFrame(frame); return; }
+            if (view && view->scene()) {
+                const auto scenePrivacy = ReplayPrivacyResolver::resolve(view->scene(), privacy);
+                const auto allowed = [large](const ReplayPrivacy& p) {
+                    return !p.hidden && p.text == ReplayTextPrivacy::allow &&
+                        (p.image == ReplayImagePrivacy::maskNone || (!large && p.image == ReplayImagePrivacy::maskLargeOnly));
+                };
+                if (!allowed(scenePrivacy)) { appendFrame(frame); return; }
+                QSet<QGraphicsItem*> checked;
+                for (auto* visible : view->items(source, Qt::IntersectsItemBoundingRect)) {
+                    for (auto* item = visible; item && !checked.contains(item); item = item->parentItem()) {
+                        auto* object = item->toGraphicsObject();
+                        if (checked.size() >= options.maxNodeCount || !available() || item->graphicsEffect() ||
+                            qobject_cast<QGraphicsProxyWidget*>(object) ||
+                            (object && !allowed(ReplayPrivacyResolver::resolve(object, scenePrivacy)))) {
+                            appendFrame(frame);
+                            return;
+                        }
+                        checked.insert(item);
+                    }
+                }
+            }
+            QSize size = source.size();
+            if (std::max(size.width(), size.height()) > options.maxImageDimension)
+                size.scale(options.maxImageDimension, options.maxImageDimension, Qt::KeepAspectRatio);
+            QImage image(size, QImage::Format_ARGB32_Premultiplied);
+            if (!image.isNull()) {
+                image.fill(view && widget->autoFillBackground()
+                    ? widget->palette().color(widget->backgroundRole()) : QColor(Qt::transparent));
+                QPainter painter(&image);
+                if (view) {
+                    view->render(&painter, QRectF(QPointF(), size), source, Qt::IgnoreAspectRatio);
+                } else {
+                    painter.scale(qreal(size.width()) / source.width(), qreal(size.height()) / source.height());
+                    // Draw only this widget's own paint surface. Children are visited independently.
+                    widget->render(&painter, QPoint(), QRegion(source), QWidget::RenderFlags());
+                }
+                painter.end();
+                QByteArray bytes;
+                QBuffer buffer(&bytes);
+                if (buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG") && bytes.size() <= options.maxImageBytes) {
+                    frame.remove("label");
+                    frame.insert("type", "image");
+                    frame.insert("mimeType", "png");
+                    frame.insert("base64", QString::fromLatin1(bytes.toBase64()));
+                    frame.insert("isEmpty", false);
+                }
+            }
+        }
+        appendFrame(frame);
     }
     void symbol(int slot, const QRectF& local, const QString& value, int id = 0) {
         auto frame = part(id ? id : ids.get(widget, slot), local);

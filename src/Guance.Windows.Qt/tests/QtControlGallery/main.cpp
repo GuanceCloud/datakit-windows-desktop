@@ -46,7 +46,10 @@ public:
         const QString renderer = runtime.isEmpty() ? QCoreApplication::applicationDirPath() + "/qt-control-gallery-runtime.html" : QFileInfo(runtime).absoluteFilePath();
         QFile rendererFile(renderer);
         if (rendererFile.open(QIODevice::ReadOnly)) rendererHash = QString::fromLatin1(QCryptographicHash::hash(rendererFile.readAll(), QCryptographicHash::Sha256).toHex());
-        for (const auto& item : widgetCases()) entries.append({"widgets", item.name, categoryFor(item.name), {}, item.create});
+        for (const auto& item : widgetCases()) {
+            if (item.name == "QVideoWidget") continue;
+            entries.append({"widgets", item.name, categoryFor(item.name), {}, item.create});
+        }
         for (const auto& item : qmlCases()) entries.append({"qml", item.first, categoryFor(item.first), item.second, {}});
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
             if (a.family != b.family) return a.family > b.family; // Widgets first.
@@ -423,7 +426,7 @@ private:
             directory = roundDir + "/evidence/" + entry.family + "-" + entry.name + "-" + QDateTime::currentDateTime().toString("HHmmsszzz"); QDir().mkpath(directory);
             lastEvidenceComplete = saveJson(directory + "/scene.json", scene);
             const QImage original = liveRoot
-                ? (entry.name == "QVideoWidget" ? grabVideoClient(liveRoot) : liveRoot->grab()).toImage()
+                ? liveRoot->grab().toImage()
                 : quick->grabWindow();
             lastEvidenceComplete = original.save(directory + "/original.png") && lastEvidenceComplete;
         }

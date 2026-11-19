@@ -3,6 +3,8 @@
 #include "guance_qt.hpp"
 
 #include <QJsonArray>
+#include <QElapsedTimer>
+#include <QRectF>
 #include <QJsonObject>
 #include <QPointF>
 #include <QSizeF>
@@ -12,6 +14,12 @@ class QQuickWindow;
 
 namespace guance::qt::detail {
 class ReplayNodeIds;
+struct ReplayPrivacyResolver {
+    static ReplayPrivacy resolve(const QObject* object, ReplayPrivacy inherited);
+};
+void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const QRectF& clip,
+    const ReplayPrivacy& inherited, const ReplayOptions& options, ReplayNodeIds& ids,
+    int depth, int& nodes, QElapsedTimer& elapsed, QJsonArray& frames);
 // Private capture seams used by the monitors and native integration tests.
 GUANCE_WINDOWS_QT_EXPORT QJsonArray collectWidgetsReplayScene(
     QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated = nullptr);

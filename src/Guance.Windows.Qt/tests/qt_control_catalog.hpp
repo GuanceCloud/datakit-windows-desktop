@@ -62,7 +62,7 @@ inline QStringList manualSteps(const QString& name) {
 }
 
 inline QString limitationFor(const QString& name) {
-    if (name == "QGraphicsView") return QStringLiteral("已知缺口：自绘场景尚未完整映射，请核对场景中的图形与文字。");
+    if (name == "QGraphicsView") return QStringLiteral("允许文字与图片后核对场景内的图形和文字。嵌入代理控件或受保护的场景会显示占位。");
     if (name == "Canvas") return QStringLiteral("勾选“允许图片”并允许文字后核对画布内容；开启遮罩后核对占位。");
     if (name == "BusyIndicator") return QStringLiteral("已知缺口：忙碌动画尚未完整还原，重点核对旋转环与方块异常。");
     if (name.contains("rich") || name == "QTextEdit" || name == "QTextBrowser") return QStringLiteral("正文已映射；富文本字号、粗体、斜体、段落和内部滚动仍需专项核对。");
@@ -207,8 +207,8 @@ inline std::vector<Case> widgetCases() {
 #if defined(GUANCE_COVERAGE_PRINT)
         {"QPrintDialog", [] { auto* c=new QPrintDialog(fixturePrinter()); return c; }, {}},
         {"QPageSetupDialog", [] { return new QPageSetupDialog(fixturePrinter()); }, {}},
-        {"QPrintPreviewWidget", [] { auto* c=new QPrintPreviewWidget(fixturePrinter()); QObject::connect(c,&QPrintPreviewWidget::paintRequested,c,paintPrintFixture); QTimer::singleShot(0,c,[c]{c->updatePreview(); c->fitInView();}); return c; }, {"Print preview content"}},
-        {"QPrintPreviewDialog", [] { auto* c=new QPrintPreviewDialog(fixturePrinter()); QObject::connect(c,&QPrintPreviewDialog::paintRequested,c,paintPrintFixture); return c; }, {"Print preview content"}},
+        {"QPrintPreviewWidget", [] { auto* c=new QPrintPreviewWidget(fixturePrinter()); QObject::connect(c,&QPrintPreviewWidget::paintRequested,c,paintPrintFixture); QTimer::singleShot(0,c,[c]{c->updatePreview(); c->fitInView();}); return c; }, {}},
+        {"QPrintPreviewDialog", [] { auto* c=new QPrintPreviewDialog(fixturePrinter()); QObject::connect(c,&QPrintPreviewDialog::paintRequested,c,paintPrintFixture); return c; }, {}},
 #endif
 #if defined(GUANCE_COVERAGE_SVG)
         {"QSvgWidget", [] { return new QSvgWidget(fixtureFile("shape.svg")); }, {}},

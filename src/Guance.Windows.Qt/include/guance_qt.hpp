@@ -141,6 +141,7 @@ struct AutomaticInstrumentationOptions {
 };
 
 class Sdk;
+namespace detail { struct ReplayPrivacyResolver; }
 
 /** Move-only lifetime for a manually completed Action. */
 class GUANCE_WINDOWS_QT_EXPORT ActionScope final {
@@ -281,6 +282,7 @@ signals:
 
 private:
     Sdk();
+    friend struct detail::ReplayPrivacyResolver;
     class Private;
     std::unique_ptr<Private> d_;
 };

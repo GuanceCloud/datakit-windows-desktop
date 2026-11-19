@@ -56,7 +56,6 @@ function replay(directory, test) {
   return `<div style="width:380px;height:220px;overflow:hidden"><div class="scene" style="width:${scene.width}px;height:${scene.height}px;transform:scale(${scale});transform-origin:top left">${contents}</div></div>`;
 }
 const known = {
-  'QGraphicsView': '仍待专门适配：Graphics Scene / 自绘内容。',
   'QLabel-rich': '转为纯文本；粗体、斜体和行内样式仍有差异。',
   'QTextEdit': '正文可见；富文本样式与长文档视口排版仍需专项。',
   'QTextBrowser': '正文可见；HTML/CSS 格式仍需专项。',

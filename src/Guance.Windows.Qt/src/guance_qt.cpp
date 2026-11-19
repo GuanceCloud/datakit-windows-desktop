@@ -943,7 +943,11 @@ void Sdk::clearReplayPrivacy(QObject* object) {
     detail::syncNativeReplayPrivacy(object);
 }
 ReplayPrivacy Sdk::resolvedReplayPrivacy(const QObject* object) const {
-    ReplayPrivacy result = automaticInstrumentationOptions().replay.privacy;
+    return detail::ReplayPrivacyResolver::resolve(object, automaticInstrumentationOptions().replay.privacy);
+}
+
+ReplayPrivacy detail::ReplayPrivacyResolver::resolve(const QObject* object, ReplayPrivacy result) {
+    const auto& d_ = Sdk::instance().d_;
     // Delegates can have a visual parent different from their QObject owner.
     // Find the closest explicit rule in either hierarchy. At equal distance,
     // retain the stricter rule instead of allowing one branch to unmask another.

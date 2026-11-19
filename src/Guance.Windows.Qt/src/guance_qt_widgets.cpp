@@ -4,6 +4,9 @@
 #include "guance_qt_replay_style.hpp"
 #include "guance_qt_replay_scene.hpp"
 #include "guance_qt_widgets_replay.hpp"
+#if defined(GUANCE_WINDOWS_QT_HAS_QUICK_WIDGETS)
+#include <QQuickWidget>
+#endif
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
@@ -242,7 +245,18 @@ bool appendWidget(
         return true;
     }
 
-    const auto mapping = detail::WidgetReplayMapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes).collect();
+    auto mapping = detail::WidgetMapping::children;
+#if defined(GUANCE_WINDOWS_QT_HAS_QUICK_WIDGETS)
+    if (widget->inherits("QQuickWidget")) {
+        auto* quick = static_cast<QQuickWidget*>(widget)->quickWindow();
+        frame.insert("type", "shape");
+        wireframes.append(frame);
+        detail::appendEmbeddedQuickWindow(quick, bounds, viewport, privacy, options, ids, depth, nodeCount, elapsed, wireframes);
+    } else
+#endif
+    {
+        mapping = detail::WidgetReplayMapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes).collect();
+    }
     if (mapping == detail::WidgetMapping::complete) return true;
     if (mapping == detail::WidgetMapping::none) {
         // Scroll-area editors paint their content on the viewport, not on the

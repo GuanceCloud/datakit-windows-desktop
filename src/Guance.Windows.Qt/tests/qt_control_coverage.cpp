@@ -32,6 +32,8 @@ bool selectedCase(const QString& family, const QString& name, int index, int ori
     const auto args=QCoreApplication::arguments();
     const int at=args.indexOf("--case");
     if(at>=0) return args.value(at+1)==family+"/"+name;
+    // Video playback is outside replay coverage. Keep the historical case available by name.
+    if (family == "widgets" && name == "QVideoWidget") return false;
     return !args.contains("--extended-only") || index>=originalCount;
 }
 bool hasText(const QJsonArray& scene, const QString& text) {
@@ -129,6 +131,23 @@ void verifyWidgets(QApplication& app) {
     replacementModel.removeRow(0); replacementModel.insertRow(0); modelIds.prune();
     assert(modelIds.getModelIndex(&window, replacementModel.index(0, 0)) != old);
     window.hide();
+    QGraphicsScene graphics;
+    auto* caption = graphics.addText("Private drawing");
+    QGraphicsView view(&graphics);
+    view.show();
+    settle(app, 50);
+    Sdk::instance().setReplayTextPrivacy(&view, ReplayTextPrivacy::allow);
+    Sdk::instance().setReplayImagePrivacy(&view, ReplayImagePrivacy::maskNone);
+    auto viewportFrame = [&] {
+        const auto rendered = detail::collectWidgetsReplayScene(&view, ReplayOptions{}, ids);
+        return frameWithId(rendered, ids.get(view.viewport()));
+    };
+    assert(viewportFrame().value("type") == "image");
+    Sdk::instance().setReplayHidden(caption, true);
+    assert(viewportFrame().value("type") == "placeholder");
+    Sdk::instance().clearReplayPrivacy(caption);
+    graphics.addWidget(new QLineEdit("Private input"));
+    assert(!viewportFrame().contains("base64"));
 }
 
 void captureWidgets(QApplication& app, const QString& output, QJsonArray& results) {
@@ -155,15 +174,46 @@ void captureWidgets(QApplication& app, const QString& output, QJsonArray& result
         window.show();
         control->show();
         settle(app, test.name=="QWebEngineView" || test.name=="QVideoWidget" ? 1800 : 160);
-        Sdk::instance().setReplayTextPrivacy(&window, ReplayTextPrivacy::allow);
-        Sdk::instance().setReplayImagePrivacy(&window, ReplayImagePrivacy::maskNone);
+        const bool maskText = app.arguments().contains("--mask-text");
+        const bool maskImages = app.arguments().contains("--mask-images");
+        Sdk::instance().setReplayTextPrivacy(&window, maskText ? ReplayTextPrivacy::maskAll : ReplayTextPrivacy::allow);
+        Sdk::instance().setReplayImagePrivacy(&window, maskImages ? ReplayImagePrivacy::maskAll : ReplayImagePrivacy::maskNone);
         detail::ReplayNodeIds ids;
         ReplayOptions options;
         bool truncated = false;
         const auto scene = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
-        auto result = inspect(test.name, "widgets", scene, test.expected);
+        const bool rasterText = test.name == "QGraphicsView" || test.name == "QSplashScreen" || test.name == "QOpenGLWidget";
+        auto result = inspect(test.name, "widgets", scene, rasterText ? QStringList{} : test.expected);
+        if (rasterText) {
+            auto* view = qobject_cast<QGraphicsView*>(control);
+            const auto frame = frameWithId(scene, ids.get(view ? view->viewport() : control));
+            assert(frame.value("type") == (maskImages || maskText ? "placeholder" : "image"));
+            result.insert("pixelTextToReview", QJsonArray::fromStringList(test.expected));
+        }
         result.insert("runtimeClass", control->metaObject()->className());
-        result.insert("imagePrivacy", "allow synthetic fixture images");
+        result.insert("imagePrivacy", maskImages ? "mask all images" : "allow synthetic fixture images");
+        result.insert("textPrivacy", maskText ? "mask all text" : "allow synthetic fixture text");
+#if defined(GUANCE_COVERAGE_PRINT)
+        if (test.name == "QPrintPreviewWidget" || test.name == "QPrintPreviewDialog") {
+            auto* view = control->findChild<QGraphicsView*>();
+            assert(view);
+            const auto frame = frameWithId(scene, ids.get(view->viewport()));
+            result.insert("fixtureDiagnostics", QJsonObject{{"previewFrameId", frame.value("id")},
+                {"previewFrameType", frame.value("type")}});
+            if (maskImages || maskText) {
+                assert(frame.value("type") == "placeholder" && !frame.contains("base64"));
+            } else {
+                const auto png = QByteArray::fromBase64(frame.value("base64").toString().toLatin1());
+                const auto page = QImage::fromData(png, "PNG");
+                assert(!page.isNull());
+                bool hasBlueRectangle = false;
+                for (int y = 0; y < page.height() && !hasBlueRectangle; ++y)
+                    for (int x = 0; x < page.width(); ++x)
+                        if (page.pixelColor(x,y) == QColor("#246ac6")) { hasBlueRectangle = true; break; }
+                assert(hasBlueRectangle);
+            }
+        }
+#endif
 #if defined(GUANCE_COVERAGE_VIDEO)
         if(auto* player=control->findChild<QMediaPlayer*>()) result.insert("fixtureDiagnostics", QJsonObject{
             {"mediaStatus",int(player->mediaStatus())},{"error",player->errorString()},
@@ -365,7 +415,8 @@ void captureQml(QApplication& app, const QString& output, QJsonArray& results) {
         if(!targetWindow) { hostWindow=std::make_unique<QQuickWindow>(); targetWindow=hostWindow.get(); targetWindow->resize(380,220); qobject_cast<QQuickItem*>(root.get())->setParentItem(targetWindow->contentItem()); }
         auto& window=*targetWindow;
         window.setTitle("Qt Quick control coverage");
-        Sdk::instance().setReplayTextPrivacy(root.get(), ReplayTextPrivacy::allow);
+        const bool maskText = app.arguments().contains("--mask-text");
+        Sdk::instance().setReplayTextPrivacy(root.get(), maskText ? ReplayTextPrivacy::maskAll : ReplayTextPrivacy::allow);
         const bool maskImages = app.arguments().contains("--mask-images");
         Sdk::instance().setReplayImagePrivacy(root.get(), maskImages ? ReplayImagePrivacy::maskAll : ReplayImagePrivacy::maskNone);
         window.show();
@@ -400,6 +451,7 @@ void captureQml(QApplication& app, const QString& output, QJsonArray& results) {
         const auto scene = detail::collectQmlReplayScene(&window, options, ids);
         auto result = inspect(test.first, "qml", scene, {});
         result.insert("runtimeClass", root->metaObject()->className());
+        result.insert("textPrivacy", maskText ? "mask all text" : "allow synthetic fixture text");
         result.insert("imagePrivacy", maskImages ? "mask all images" : "allow synthetic fixture images");
         if (!output.isEmpty()) {
             const QString stem = "qml-" + test.first;

@@ -6,6 +6,8 @@
 
 #include <QCoreApplication>
 #include <QBuffer>
+#include <QJSValue>
+#include <QQmlProperty>
 #include <QColor>
 #include <QDateTime>
 #include <QDataStream>
@@ -339,6 +341,53 @@ void mapCanvasImage(QJsonObject& frame, QQuickItem* item, const ReplayPrivacy& p
     frame.insert("isEmpty", false);
 }
 
+// A window readback is composited. Only use a crop when no other painted
+// item can contribute content apart from an allowed rectangle behind it.
+bool isolatedQuickSurface(QQuickItem* target, const QRectF& scene, const QRectF& viewport,
+    const ReplayOptions& options, QElapsedTimer& elapsed) {
+    if (!target->window() || scene.isEmpty() || !viewport.contains(scene)) return false;
+    auto permitsPixels = [&](QQuickItem* item) {
+        const auto p = detail::ReplayPrivacyResolver::resolve(item, options.privacy);
+        const bool withinThreshold = item->width() * item->height() <=
+            options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+        return !p.hidden && p.text == ReplayTextPrivacy::allow &&
+            (p.image == ReplayImagePrivacy::maskNone || (withinThreshold && p.image == ReplayImagePrivacy::maskLargeOnly));
+    };
+    if (!permitsPixels(target)) return false;
+    if (target->inherits("QQuickShaderEffect")) {
+        // An effect can sample a different subtree. Accept plain image samplers
+        // only, so a masked source item cannot reappear through a shader.
+        const auto* meta = target->metaObject();
+        while (meta && QByteArray(meta->className()) != "QQuickShaderEffect") {
+            for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+                const auto property = meta->property(i);
+                const auto value = property.read(target);
+                QObject* source = value.value<QObject*>();
+                if (value.userType() == qMetaTypeId<QJSValue>()) source = value.value<QJSValue>().toQObject();
+                if (source) {
+                    auto* sampler = qobject_cast<QQuickItem*>(source);
+                    if (!sampler || !sampler->inherits("QQuickImage") || !sampler->childItems().isEmpty() ||
+                        QQmlProperty::read(sampler, "layer.enabled").toBool() || !permitsPixels(sampler)) return false;
+                }
+            }
+            meta = meta->superClass();
+        }
+    }
+    QList<QQuickItem*> pending{target->window()->contentItem()};
+    int inspected = 0;
+    while (!pending.isEmpty()) {
+        auto* item = pending.takeLast();
+        if (++inspected > options.maxNodeCount || elapsed.elapsed() > 50) return false;
+        if (!item->isVisible() || item->opacity() == 0) continue;
+        if (item != target && item->flags().testFlag(QQuickItem::ItemHasContents) &&
+            item->mapRectToScene(item->boundingRect()).intersects(scene)) {
+            if (!item->isAncestorOf(target) || !item->inherits("QQuickRectangle") || !permitsPixels(item)) return false;
+        }
+        pending.append(item->childItems());
+    }
+    return true;
+}
+
 bool appendItem(
     QQuickItem* item,
     QQuickWindow* window,
@@ -350,7 +399,7 @@ bool appendItem(
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
     const QRectF& viewport,
-    QJsonArray& frames) {
+    QJsonArray& frames, bool embeddedScene = false) {
     if (item == nullptr) return false;
     const QString typeName = QString::fromLatin1(item->metaObject()->className());
     const bool nativeStyleItem = typeName.contains(QStringLiteral("StyleItem"));
@@ -359,7 +408,7 @@ bool appendItem(
         return false;
     }
     ++nodes;
-    const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(item);
+    const ReplayPrivacy privacy = detail::ReplayPrivacyResolver::resolve(item, options.privacy);
     const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), ids.get(item));
@@ -387,7 +436,7 @@ bool appendItem(
     for (auto* child : children) {
         if (child->z() >= 0) break;
         if (!appendItem(child, window, windowCapture, captureAttempted, depth + 1, ids,
-                nodes, elapsed, options, childViewport, frames) &&
+                nodes, elapsed, options, childViewport, frames, embeddedScene) &&
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     QString rawText = item->property("text").toString();
@@ -395,15 +444,18 @@ bool appendItem(
     // Controls and IconLabel expose the same text as their painted leaf item.
     const bool delegatedText = hasTextDescendant(item, rawText);
     const QString text = delegatedText ? QString() : itemText(item, privacy, options.maxTextLength);
+    const bool spriteOrEffect = item->inherits("QQuickAnimatedSprite") || item->inherits("QQuickSpriteSequence") ||
+        item->inherits("QQuickShaderEffect");
     if (item->inherits("QQuickCanvasItem")) {
         mapCanvasImage(frame, item, privacy, options, scene, viewport);
-    } else if (typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
+    } else if (spriteOrEffect || typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
         const bool large = item->width() * item->height() >
             options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
         const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||
             (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large);
         bool emittedImage = false;
-        if (allowImage && window != nullptr) {
+        if (allowImage && window != nullptr && options.maxImageDimension > 0 && options.maxImageBytes > 0 &&
+            ((!spriteOrEffect && !embeddedScene) || isolatedQuickSurface(item, scene, viewport, options, elapsed))) {
             if (!captureAttempted) {
                 captureAttempted = true;
                 windowCapture = window->grabWindow();
@@ -496,11 +548,16 @@ bool appendItem(
     }
     frame.insert(QStringLiteral("shapeStyle"), style);
     frames.append(frame);
+    if (item->inherits("QQuickWindowContainer")) {
+        auto* embedded = qobject_cast<QQuickWindow*>(item->property("window").value<QObject*>());
+        if (embedded && embedded != window && embedded->isVisible())
+            detail::appendEmbeddedQuickWindow(embedded, scene, viewport, privacy, options, ids, depth, nodes, elapsed, frames);
+    }
     for (QQuickItem* child : children) {
         if (child->z() < 0) continue;
         if (!appendItem(
                 child, window, windowCapture, captureAttempted,
-                depth + 1, ids, nodes, elapsed, options, childViewport, frames) &&
+                depth + 1, ids, nodes, elapsed, options, childViewport, frames, embeddedScene) &&
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     return true;
@@ -834,6 +891,36 @@ bool QmlInstrumentation::isInstalled() { return QmlMonitor::instance().installed
 void QmlInstrumentation::captureSnapshot(QQuickWindow* window) { QmlMonitor::instance().capture(window); }
 
 namespace detail {
+void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const QRectF& clip,
+    const ReplayPrivacy& inherited, const ReplayOptions& options, ReplayNodeIds& ids,
+    int depth, int& nodes, QElapsedTimer& elapsed, QJsonArray& frames) {
+    if (!window || bounds.isEmpty() || depth >= options.maxTreeDepth || nodes >= options.maxNodeCount) return;
+    const QRectF visible = bounds.intersected(clip);
+    if (visible.isEmpty()) return;
+    ReplayOptions nested = options;
+    nested.privacy = ReplayPrivacyResolver::resolve(window, inherited);
+    QJsonObject background{{"type", "shape"}, {"id", ids.get(window)}, {"x", bounds.x()}, {"y", bounds.y()},
+        {"width", bounds.width()}, {"height", bounds.height()}, {"shapeStyle", QJsonObject{{"backgroundColor", replayColor(window->color())}}}};
+    setReplayClip(background, bounds, visible);
+    if (nested.privacy.hidden) {
+        background.insert("type","placeholder");
+        background.insert("label","Hidden");
+    }
+    frames.append(background);
+    ++nodes;
+    if (nested.privacy.hidden) return;
+    QJsonArray local;
+    QImage capture;
+    bool attempted = false;
+    appendItem(window->contentItem(), window, capture, attempted, depth + 1, ids, nodes, elapsed, nested,
+        visible.translated(-bounds.topLeft()), local, true);
+    for (const auto part : local) {
+        auto frame = part.toObject();
+        frame.insert("x", frame.value("x").toDouble() + bounds.x());
+        frame.insert("y", frame.value("y").toDouble() + bounds.y());
+        frames.append(frame);
+    }
+}
 QJsonArray collectQmlReplayScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
     QJsonArray frames;
     if (truncated != nullptr) *truncated = false;
