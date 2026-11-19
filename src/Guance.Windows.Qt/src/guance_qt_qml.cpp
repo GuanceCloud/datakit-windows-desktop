@@ -8,6 +8,7 @@
 #include <QBuffer>
 #include <QColor>
 #include <QDateTime>
+#include <QDataStream>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFontInfo>
@@ -301,6 +302,43 @@ bool appendQuickControl(QQuickItem* item, const QJsonObject& original, const QRe
     return true;
 }
 
+// Export the Canvas backing store only. A crop from the window would also
+// include overlapping controls, including controls with stricter privacy.
+void mapCanvasImage(QJsonObject& frame, QQuickItem* item, const ReplayPrivacy& privacy,
+    const ReplayOptions& options, const QRectF& scene, const QRectF& viewport) {
+    frame.insert("type", "placeholder");
+    frame.insert("label", "Canvas");
+    const QSizeF size = item->property("canvasSize").toSizeF();
+    const QRectF backing(QPointF(), size);
+    const bool large = size.width() * size.height() >
+        options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+    // Text drawn into a bitmap cannot be individually masked.
+    if (privacy.text != ReplayTextPrivacy::allow || privacy.image == ReplayImagePrivacy::maskAll ||
+        (privacy.image == ReplayImagePrivacy::maskLargeOnly && large) || !viewport.contains(scene) ||
+        size.isEmpty() || size.width() > options.maxImageDimension || size.height() > options.maxImageDimension ||
+        item->property("canvasWindow").toRectF() != backing || options.maxImageBytes <= 0) return;
+
+    QString url;
+    if (!QMetaObject::invokeMethod(item, "toDataURL", Qt::DirectConnection,
+            Q_RETURN_ARG(QString, url), Q_ARG(QString, QStringLiteral("image/png")))) return;
+    const QString prefix = QStringLiteral("data:image/png;base64,");
+    if (!url.startsWith(prefix)) return;
+    const QString encoded = url.mid(prefix.size());
+    if (encoded.isEmpty() || encoded.size() > 4 * ((qint64(options.maxImageBytes) + 2) / 3)) return;
+    const auto png = QByteArray::fromBase64(encoded.toLatin1());
+    if (png.size() > options.maxImageBytes || png.size() < 24 || !png.startsWith("\x89PNG\r\n\x1a\n")) return;
+    // Check physical pixel dimensions too, for canvases backed by a high-DPI image.
+    QDataStream header(png.mid(16, 8));
+    quint32 width = 0, height = 0;
+    header >> width >> height;
+    if (!width || !height || width > quint32(options.maxImageDimension) || height > quint32(options.maxImageDimension)) return;
+    frame.remove("label");
+    frame.insert("type", "image");
+    frame.insert("mimeType", "png");
+    frame.insert("base64", encoded);
+    frame.insert("isEmpty", false);
+}
+
 bool appendItem(
     QQuickItem* item,
     QQuickWindow* window,
@@ -357,7 +395,9 @@ bool appendItem(
     // Controls and IconLabel expose the same text as their painted leaf item.
     const bool delegatedText = hasTextDescendant(item, rawText);
     const QString text = delegatedText ? QString() : itemText(item, privacy, options.maxTextLength);
-    if (typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
+    if (item->inherits("QQuickCanvasItem")) {
+        mapCanvasImage(frame, item, privacy, options, scene, viewport);
+    } else if (typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
         const bool large = item->width() * item->height() >
             options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
         const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||

@@ -64,7 +64,7 @@ const known = {
   'Dial': '保留数值位置的语义表达；主题刻度、渐变和外观仍有差异。',
   'QLCDNumber': '数值与显示尺寸已恢复；七段数字外观及 display(QString) 特殊字符仍需专项。',
   'Text-rich': '已转为可读正文；粗体、斜体等行内样式仍有差异。',
-  'Canvas': '仍待专门适配：Canvas 绘制内容。',
+  'Canvas': '允许文字及图片时对照画布图像；遮罩状态应显示占位。',
   'BusyIndicator': '动画外观仍需专项。',
   'Menu': '本轮覆盖 Popup.Item 内嵌菜单；独立原生 Popup 窗口尚需专项。',
   'QProgressBar': '进度内容和位置已映射；Windows 原生主题的绿色填充与调色板语义色可能不同。',

@@ -2,6 +2,9 @@
 #include "../src/guance_qt_internal.hpp"
 
 #include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QLabel>
 #include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -30,10 +33,78 @@ QVariant evaluate(QWebEnginePage& page, const QString& source) {
     assert(completed);
     return result;
 }
+
+void pump(int milliseconds) {
+    QEventLoop loop;
+    QTimer::singleShot(milliseconds, &loop, &QEventLoop::quit);
+    loop.exec();
+}
+
+int checkConfiguredPage(const QUrl& url, const QString& output, const QUrl& intake) {
+    if (!url.isValid() || (url.scheme() != "http" && url.scheme() != "https") ||
+        intake.scheme() != "http" || intake.host() != "127.0.0.1" || !QDir().mkpath(output)) return 2;
+    QTemporaryDir cache;
+    guance::qt::Config config;
+    config.cachePath = cache.path();
+    config.rumAppId = "webview-visual-test";
+    config.datakitUrl = intake.toString();
+    config.sessionReplayEnabled = true;
+    config.sessionReplaySampleRate = 1;
+    config.flushIntervalMs = 1000;
+    auto& sdk = guance::qt::Sdk::instance();
+    if (!cache.isValid() || !sdk.initialize(config)) return 3;
+    guance::qt::WebEngineOptions web;
+    web.allowedHosts = QStringList{url.host()};
+    guance::qt::WebEngineInstrumentation::configure(web);
+    guance::qt::AutomaticInstrumentationOptions automatic;
+    automatic.replay.snapshotIntervalMs = 1000;
+    if (!sdk.enableAutomaticInstrumentation(automatic)) return 4;
+    QWidget host;
+    host.resize(900,700);
+    QLabel label("WebView replay test", &host);
+    label.setGeometry(24,8,300,28);
+    QWebEngineView view(&host);
+    view.setGeometry(24,48,852,628);
+    host.show();
+    QEventLoop loading;
+    bool loaded = false;
+    QObject::connect(&view,&QWebEngineView::loadFinished,&loading,[&](bool ok){loaded=ok;loading.quit();});
+    QTimer::singleShot(15000,&loading,&QEventLoop::quit);
+    // Attach on the same origin before navigation, as in the WebView2 reference.
+    view.setHtml("<title>Bridge initialization</title>",url);
+    loading.exec();
+    if (!loaded || !guance::qt::WebEngineInstrumentation::attach(view.page())) return 5;
+    loaded=false;
+    QTimer::singleShot(20000,&loading,&QEventLoop::quit);
+    view.load(url);
+    loading.exec();
+    pump(1000);
+    const auto state=evaluate(*view.page(),QStringLiteral(
+        "JSON.stringify({title:document.title, url:location.href, headings:Array.from(document.querySelectorAll('h2'),e=>e.textContent),"
+        "capabilities:window.FTWebViewJavascriptBridge&&FTWebViewJavascriptBridge.getCapabilities(),"
+        "browserSDK:!!window.DATAFLUX_RUM})")).toString();
+    evaluate(*view.page(),"window.DATAFLUX_RUM && window.DATAFLUX_RUM.startSessionReplayRecording()");
+    pump(3500);
+    const int slot=view.property(guance::qt::detail::replayWebViewSlotProperty).toInt();
+    const bool captured=host.grab().save(output+"/original.png");
+    QFile file(output+"/state.json");
+    if (!file.open(QIODevice::WriteOnly)) return 6;
+    file.write(QJsonDocument(QJsonObject{{"qt",QT_VERSION_STR},{"loaded",loaded},{"slot",slot},
+        {"page",QJsonDocument::fromJson(state.toUtf8()).object()}}).toJson());
+    file.close();
+    sdk.flush();
+    pump(1500);
+    guance::qt::WebEngineInstrumentation::detach(view.page());
+    sdk.shutdown();
+    return loaded && captured && slot>0 ? 0 : 7;
+}
 }
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
+    if (argc==5 && QString::fromLocal8Bit(argv[1])=="--configured-page")
+        return checkConfiguredPage(QUrl(QString::fromLocal8Bit(argv[2])), QString::fromLocal8Bit(argv[3]),
+            QUrl(QString::fromLocal8Bit(argv[4])));
     QTemporaryDir cache;
     assert(cache.isValid());
     guance::qt::WebEngineOptions web;

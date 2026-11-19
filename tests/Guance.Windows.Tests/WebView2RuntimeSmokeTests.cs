@@ -309,6 +309,18 @@ public sealed class WebView2RuntimeSmokeTests
                 var payloads = replayQueue.Items
                     .Select(item => Encoding.UTF8.GetString(ExtractAndDecompressSegment(item.Body)))
                     .ToArray();
+                var evidence = Environment.GetEnvironmentVariable("GUANCE_WEBVIEW_TEST_EVIDENCE");
+                if (!string.IsNullOrEmpty(evidence))
+                {
+                    Directory.CreateDirectory(evidence);
+                    for (var i = 0; i < payloads.Length; ++i)
+                        File.WriteAllText(Path.Combine(evidence, $"segment-{i}.json"), payloads[i]);
+                    using var image = File.Create(Path.Combine(evidence, "original.png"));
+                    var preview = webView.CoreWebView2.CapturePreviewAsync(
+                        Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, image);
+                    PumpUntil(() => preview.IsCompleted, TimeSpan.FromSeconds(10), "WebView2 preview timed out.");
+                    preview.GetAwaiter().GetResult();
+                }
                 var nativePayload = Assert.Single(
                     payloads
                         .Where(payload => payload.Contains("\"type\":\"webview\"", StringComparison.Ordinal))
@@ -333,10 +345,7 @@ public sealed class WebView2RuntimeSmokeTests
                 Assert.NotEmpty(nativePayloads);
                 Assert.All(nativePayloads, payload =>
                 {
-                    var webViewWireframe = GetWebViewWireframe(payload, slotId);
-                    Assert.Equal(long.Parse(slotId), webViewWireframe.GetProperty("id").GetInt64());
-                    Assert.True(webViewWireframe.GetProperty("width").GetInt64() > 0);
-                    Assert.True(webViewWireframe.GetProperty("height").GetInt64() > 0);
+                    AssertWebViewSnapshots(payload, slotId);
                 });
 
                 Assert.Contains(payloads, payload =>
@@ -483,10 +492,7 @@ public sealed class WebView2RuntimeSmokeTests
                 Assert.NotEmpty(nativePayloads);
                 Assert.All(nativePayloads, payload =>
                 {
-                    var webViewWireframe = GetWebViewWireframe(payload, slotId);
-                    Assert.Equal(long.Parse(slotId), webViewWireframe.GetProperty("id").GetInt64());
-                    Assert.True(webViewWireframe.GetProperty("width").GetInt64() > 0);
-                    Assert.True(webViewWireframe.GetProperty("height").GetInt64() > 0);
+                    AssertWebViewSnapshots(payload, slotId);
                 });
                 var browserPayloads = replayTransport.Payloads
                     .Where(payload =>
@@ -724,20 +730,24 @@ public sealed class WebView2RuntimeSmokeTests
         return output.ToArray();
     }
 
-    private static JsonElement GetWebViewWireframe(string payload, string slotId)
+    private static void AssertWebViewSnapshots(string payload, string slotId)
     {
         using var json = JsonDocument.Parse(payload);
-        var wireframes = json.RootElement
-            .GetProperty("records")
-            .EnumerateArray()
+        var matches = json.RootElement.GetProperty("records").EnumerateArray()
             .Where(record => record.GetProperty("type").GetInt32() == 10)
-            .SelectMany(record => record.GetProperty("data").GetProperty("wireframes").EnumerateArray())
-            .Where(wireframe =>
-                wireframe.GetProperty("type").GetString() == "webview" &&
-                wireframe.GetProperty("slotId").GetString() == slotId)
-            .Select(wireframe => wireframe.Clone())
-            .ToArray();
-        return Assert.Single(wireframes);
+            .Select(record => record.GetProperty("data").GetProperty("wireframes").EnumerateArray()
+                .Where(frame => frame.GetProperty("type").GetString() == "webview" &&
+                    frame.GetProperty("slotId").GetString() == slotId).ToArray())
+            .Where(frames => frames.Length > 0).ToArray();
+        Assert.NotEmpty(matches);
+        foreach (var frames in matches)
+        {
+            // A segment can batch multiple snapshots; the slot is unique within each one.
+            var frame = Assert.Single(frames);
+            Assert.Equal(long.Parse(slotId), frame.GetProperty("id").GetInt64());
+            Assert.True(frame.GetProperty("width").GetInt64() > 0);
+            Assert.True(frame.GetProperty("height").GetInt64() > 0);
+        }
     }
 
     private static int IndexOf(byte[] source, byte[] pattern, int start = 0)

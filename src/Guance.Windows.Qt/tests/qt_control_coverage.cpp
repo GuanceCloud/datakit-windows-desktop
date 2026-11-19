@@ -270,6 +270,10 @@ void verifyQml(QApplication& app) {
             TextField { y: 160; text: "PRIVATE-QML-PASSWORD"; echoMode: TextInput.Password }
             Slider { objectName: "slider"; y: 220; width: 250; value: 0.25 }
             ListView { x: 300; width: 180; height: 75; model: ["Public delegate"]; delegate: Text { text: modelData; height: 25 } }
+            Canvas { objectName: "canvas"; x: 300; y: 90; width: 40; height: 40
+                onPaint: { var c = getContext("2d"); c.fillStyle = "blue"; c.fillRect(0, 0, width, height) }
+            }
+            Rectangle { x: 300; y: 90; width: 40; height: 40; color: "red" }
         }
     )", QUrl("qrc:/verify-control-coverage.qml"));
     assert(component.isReady());
@@ -282,6 +286,18 @@ void verifyQml(QApplication& app) {
     detail::ReplayNodeIds ids;
     ReplayOptions options;
     auto before = detail::collectQmlReplayScene(&window, options, ids);
+    auto* canvas = root->findChild<QQuickItem*>("canvas");
+    assert(canvas);
+    const int canvasId = ids.get(canvas);
+    assert(!frameWithId(before, canvasId).contains("base64"));
+    Sdk::instance().setReplayImagePrivacy(canvas, ReplayImagePrivacy::maskNone);
+    settle(app, 200);
+    auto canvasFrame = [&] { return frameWithId(detail::collectQmlReplayScene(&window, options, ids), canvasId); };
+    const auto image = QImage::fromData(QByteArray::fromBase64(canvasFrame().value("base64").toString().toLatin1()), "PNG");
+    assert(!image.isNull() && image.pixelColor(image.width()/2, image.height()/2) == QColor(Qt::blue));
+    Sdk::instance().setReplayTextPrivacy(canvas, ReplayTextPrivacy::maskAll);
+    assert(!canvasFrame().contains("base64"));
+    Sdk::instance().clearReplayPrivacy(canvas);
     uniqueIds(before);
     assert(!frameWithId(before, ids.get(root.get())).contains("border"));
     assert(!hasText(before, "PRIVATE-QML-PASSWORD"));
@@ -350,7 +366,8 @@ void captureQml(QApplication& app, const QString& output, QJsonArray& results) {
         auto& window=*targetWindow;
         window.setTitle("Qt Quick control coverage");
         Sdk::instance().setReplayTextPrivacy(root.get(), ReplayTextPrivacy::allow);
-        Sdk::instance().setReplayImagePrivacy(root.get(), ReplayImagePrivacy::maskNone);
+        const bool maskImages = app.arguments().contains("--mask-images");
+        Sdk::instance().setReplayImagePrivacy(root.get(), maskImages ? ReplayImagePrivacy::maskAll : ReplayImagePrivacy::maskNone);
         window.show();
         if (QStringList{"Menu", "Popup", "Dialog", "ToolTip", "Drawer"}.contains(test.first)) for (auto* object : root->findChildren<QObject*>()) {
             if (object->metaObject()->indexOfProperty("opened") < 0) continue;
@@ -383,7 +400,7 @@ void captureQml(QApplication& app, const QString& output, QJsonArray& results) {
         const auto scene = detail::collectQmlReplayScene(&window, options, ids);
         auto result = inspect(test.first, "qml", scene, {});
         result.insert("runtimeClass", root->metaObject()->className());
-        result.insert("imagePrivacy", "allow synthetic fixture images");
+        result.insert("imagePrivacy", maskImages ? "mask all images" : "allow synthetic fixture images");
         if (!output.isEmpty()) {
             const QString stem = "qml-" + test.first;
             original.save(output + "/" + stem + ".png");

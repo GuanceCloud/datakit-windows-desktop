@@ -20,6 +20,26 @@ int main(int argc, char** argv) {
     const QString output = QFileInfo(arguments.at(2)).absoluteFilePath();
     QDir().mkpath(output);
     QStringList cases = arguments.mid(3);
+    if (cases == QStringList{QStringLiteral("--webview")}) {
+        QWebEngineView view;
+        view.resize(900, 700);
+        view.show();
+        QObject::connect(&view, &QWebEngineView::loadFinished, &view, [&](bool loaded) {
+            if (!loaded) { app.exit(5); return; }
+            const auto check = QStringLiteral(
+                "const doc = document.querySelector('#scene iframe')?.contentDocument;"
+                "Boolean(doc?.querySelector('h2') && doc.querySelector('button') && doc.querySelector('table'))");
+            view.page()->runJavaScript(check, [&](const QVariant& ready) {
+                if (!ready.toBool()) { app.exit(3); return; }
+                QTimer::singleShot(300, &view, [&] {
+                    app.exit(view.grab().save(output + "/replay.png") ? 0 : 4);
+                });
+            });
+        });
+        QTimer::singleShot(20000, &app, [&] { app.exit(6); });
+        view.load(QUrl::fromLocalFile(report));
+        return app.exec();
+    }
     const bool compact = cases.removeAll("--compact") > 0;
     const bool pair = cases.removeAll("--pair") > 0;
     QWebEngineView view;

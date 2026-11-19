@@ -62,7 +62,8 @@ inline QStringList manualSteps(const QString& name) {
 }
 
 inline QString limitationFor(const QString& name) {
-    if (name == "QGraphicsView" || name == "Canvas") return QStringLiteral("已知缺口：自绘内容尚未完整映射，请记录实际缺失，不能计为空框通过。");
+    if (name == "QGraphicsView") return QStringLiteral("已知缺口：自绘场景尚未完整映射，请核对场景中的图形与文字。");
+    if (name == "Canvas") return QStringLiteral("勾选“允许图片”并允许文字后核对画布内容；开启遮罩后核对占位。");
     if (name == "BusyIndicator") return QStringLiteral("已知缺口：忙碌动画尚未完整还原，重点核对旋转环与方块异常。");
     if (name.contains("rich") || name == "QTextEdit" || name == "QTextBrowser") return QStringLiteral("正文已映射；富文本字号、粗体、斜体、段落和内部滚动仍需专项核对。");
     if (name == "QLCDNumber") return QStringLiteral("数值已有语义显示；七段外观与特殊字符串仍有差异。");
