@@ -7,7 +7,11 @@ The executable supports both Native Handle ownership modes:
 - `--mode standalone`: the Qt adapter creates, flushes, and destroys the Native Handle.
 - `--mode mixed`: application C++ owns the Native Handle while Qt borrows it. The Overview tab includes a detach/direct-C++-Action/re-attach probe.
 
-The UI contains independent tabs for Widgets, Qt Quick/QML, Qt Network, Qt WebEngine, and diagnostics. It also starts a loopback HTTP server that:
+The application opens on **控件目录** (control catalog). Choose **Qt Widgets** or **Qt Quick / QML**, then select a control in its category to operate the live example. **返回控件目录** returns to the same category and scroll position. The catalog uses the same version-specific fixtures as the control regression suite. Composite controls such as table headers and tab buttons have individual entries. Optional graphics and print examples depend on the modules available in the Qt kit. Video playback is outside the current regression scope.
+
+On the build machine, double-click `start-qt-acceptance.cmd` beside the executable to launch it with the corresponding Qt and SDK libraries. The catalog can be browsed without intake credentials. Configure the environment below for real-data acceptance.
+
+The UI also contains independent tabs for Widgets, Qt Quick/QML, Qt Network, Qt WebEngine, and diagnostics. It starts a loopback HTTP server that:
 
 - receives explicit and automatically discovered `QNetworkAccessManager` requests;
 - displays only distributed-trace headers, never credentials or general request headers;

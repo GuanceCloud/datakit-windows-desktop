@@ -12,10 +12,16 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS
 find_package(GuanceWindowsNative CONFIG REQUIRED)
 
 add_executable(guance_qt_acceptance
+    control_catalog_page.cpp
     main.cpp
     acceptance.qrc)
 
 target_compile_features(guance_qt_acceptance PRIVATE cxx_std_17)
+target_compile_options(guance_qt_acceptance PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+set(catalog_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../src/Guance.Windows.Qt/tests")
+target_include_directories(guance_qt_acceptance PRIVATE "${catalog_dir}")
+include("${catalog_dir}/control_catalog.cmake")
+guance_enable_control_catalog(guance_qt_acceptance)
 target_link_libraries(guance_qt_acceptance PRIVATE
     Guance::WindowsNative
     Guance::WindowsQtWidgets
@@ -29,3 +35,6 @@ target_link_libraries(guance_qt_acceptance PRIVATE
     Qt${QT_VERSION_MAJOR}::Quick
     Qt${QT_VERSION_MAJOR}::WebChannel
     Qt${QT_VERSION_MAJOR}::WebEngineWidgets)
+
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:guance_qt_acceptance>/start-qt-acceptance.cmd"
+    CONTENT "@echo off\r\nsetlocal\r\nset \"PATH=$<TARGET_FILE_DIR:Qt${QT_VERSION_MAJOR}::Core>;$<TARGET_FILE_DIR:Guance::WindowsNative>;%PATH%\"\r\n\"%~dp0guance_qt_acceptance.exe\" %*\r\n")

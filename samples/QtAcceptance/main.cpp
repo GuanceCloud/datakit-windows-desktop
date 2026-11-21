@@ -1,3 +1,4 @@
+#include "control_catalog_page.hpp"
 #include "guance_qt.hpp"
 #include "guance_qt_network.hpp"
 #include "guance_qt_qml.hpp"
@@ -63,8 +64,8 @@ QString modeName(OwnershipMode mode) {
 }
 
 bool environmentFlag(const char* name, bool defaultValue) {
-    if (!qEnvironmentVariableIsSet(name)) return defaultValue;
     const QString value = qEnvironmentVariable(name).trimmed().toLower();
+    if (value.isEmpty()) return defaultValue;
     return value != QStringLiteral("0") && value != QStringLiteral("false") && value != QStringLiteral("off");
 }
 
@@ -479,6 +480,9 @@ public:
         addNetworkTab();
         if (!environmentFlag("GUANCE_QT_ACCEPTANCE_NATIVE_ONLY", false)) addWebEngineTab();
         addDiagnosticsTab();
+        auto* catalog = createControlCatalogPage(tabs_);
+        tabs_->addTab(catalog, QStringLiteral("控件目录"));
+        tabs_->setCurrentWidget(catalog);
         if (environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false)) addScrollTab();
 
         QPointer<AcceptanceWindow> guard(this);
