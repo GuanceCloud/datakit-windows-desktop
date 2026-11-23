@@ -99,6 +99,19 @@ QString viewName(const QWidget* widget) {
     return QString::fromLatin1(widget->metaObject()->className());
 }
 
+bool isPopupWindow(const QWidget* window) {
+    return window->windowType() == Qt::Popup || window->windowType() == Qt::ToolTip;
+}
+
+QWidget* viewWindowFor(QWidget* widget) {
+    QWidget* window = widget->window();
+    while (window && isPopupWindow(window)) {
+        auto* owner = window->parentWidget();
+        window = owner ? owner->window() : nullptr;
+    }
+    return window;
+}
+
 bool isRawQtWindow(const QWindow* window) {
     if (window == nullptr) return false;
 #if defined(GUANCE_WINDOWS_QT_HAS_QML)
@@ -200,6 +213,7 @@ QString applyTextPrivacy(const QWidget* widget, QString text, const ReplayPrivac
 bool appendWidget(
     QWidget* widget,
     const QPoint& origin,
+    const QSize& viewSize,
     int depth,
     detail::ReplayNodeIds& ids,
     int& nodeCount,
@@ -220,8 +234,8 @@ bool appendWidget(
     frame.insert(QStringLiteral("width"), std::max(0, widget->width()));
     frame.insert(QStringLiteral("height"), std::max(0, widget->height()));
     const QRectF bounds(global.x() - origin.x(), global.y() - origin.y(), widget->width(), widget->height());
-    QRectF viewport(QPointF(0, 0), widget->window()->size());
-    for (auto* parent = widget->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+    QRectF viewport(QPointF(0, 0), viewSize);
+    for (auto* parent = widget->isWindow() ? nullptr : widget->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
         const auto point = parent->mapToGlobal(QPoint(0, 0)) - origin;
         viewport = viewport.intersected(QRectF(point, parent->size()));
         if (parent->isWindow()) break;
@@ -372,7 +386,8 @@ bool appendWidget(
     }
     const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget* child : children) {
-        if (!appendWidget(child, origin, depth + 1, ids, nodeCount, elapsed, options, wireframes) &&
+        if (isPopupWindow(child)) continue;
+        if (!appendWidget(child, origin, viewSize, depth + 1, ids, nodeCount, elapsed, options, wireframes) &&
             (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
             break;
         }
@@ -414,7 +429,7 @@ public:
         snapshotTimer.start(std::max(1, options.replay.snapshotIntervalMs));
         changeTimer.start();
         for (QWidget* widget : app->topLevelWidgets()) {
-            if (!widget->isVisible()) continue;
+            if (!widget->isVisible() || isPopupWindow(widget)) continue;
             registerWindow(widget);
             if (widget->isActiveWindow()) {
                 detail::activateAutomaticView(widget, viewName(widget));
@@ -572,16 +587,17 @@ public:
         }
         auto* widget = qobject_cast<QWidget*>(watched);
         if (widget == nullptr) return false;
-        if (detail::isAutomaticViewWindow(widget->window())) dirty = true;
+        QWidget* viewWindow = viewWindowFor(widget);
+        if (detail::isAutomaticViewWindow(viewWindow)) dirty = true;
         switch (event->type()) {
         case QEvent::Show:
-            if (widget->isWindow()) {
+            if (widget == viewWindow) {
                 detail::activateAutomaticView(widget, viewName(widget));
                 registerWindow(widget);
             }
             break;
         case QEvent::WindowActivate:
-            if (widget->isWindow()) detail::activateAutomaticView(widget, viewName(widget));
+            if (widget == viewWindow) detail::activateAutomaticView(widget, viewName(widget));
             break;
         case QEvent::Close:
             if (widget->isWindow()) detail::deactivateAutomaticView(widget);
@@ -603,7 +619,8 @@ public:
 #else
             QPointF position = mouse->globalPos();
 #endif
-            position = widget->window()->mapFromGlobal(position.toPoint());
+            if (!viewWindow) break;
+            position = viewWindow->mapFromGlobal(position.toPoint());
             if (mouse->button() != Qt::LeftButton || privacy.hidden ||
                 privacy.touch == ReplayTouchPrivacy::hide) break;
             const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
@@ -655,14 +672,16 @@ public:
 #else
             if (!touch->touchPoints().isEmpty()) position = touch->touchPoints().constFirst().screenPos();
 #endif
-            position = widget->window()->mapFromGlobal(position.toPoint());
             QString name = widgetName(widget);
             const ReplayPrivacy privacy = Sdk::instance().resolvedReplayPrivacy(widget);
             if (privacy.hidden || privacy.touch == ReplayTouchPrivacy::hide) {
                 name = QStringLiteral("hidden");
                 position = {};
+            } else if (viewWindow) {
+                position = viewWindow->mapFromGlobal(position.toPoint());
             }
             (void)Sdk::instance().startAction(name, QStringLiteral("touch"));
+            if (!viewWindow) break;
             const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
             Sdk::instance().writeFrameworkReplayRecord(
                 QStringLiteral("qt_widgets"),
@@ -672,7 +691,7 @@ public:
             break;
         }
         case QEvent::Resize:
-            if (widget->isWindow()) {
+            if (widget == viewWindow && detail::isAutomaticViewWindow(widget)) {
                 const auto* resize = static_cast<QResizeEvent*>(event);
                 const QString name = viewName(widget);
                 const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
@@ -745,7 +764,21 @@ QJsonArray collectWidgetsReplayScene(QWidget* window, const ReplayOptions& optio
     QElapsedTimer elapsed;
     elapsed.start();
     int nodes = 0;
-    appendWidget(window, window->mapToGlobal(QPoint(0, 0)), 0, ids, nodes, elapsed, options, frames);
+    const QPoint origin = window->mapToGlobal(QPoint(0, 0));
+    appendWidget(window, origin, window->size(), 0, ids, nodes, elapsed, options, frames);
+    // Qt popups paint above the owner and can extend beyond the opening control.
+    auto* popup = QApplication::activePopupWidget();
+    if (popup && popup != window && viewWindowFor(popup) == window) {
+        QList<QWidget*> overlays;
+        while (popup && isPopupWindow(popup)) {
+            overlays.prepend(popup);
+            auto* parent = popup->parentWidget();
+            popup = parent ? parent->window() : nullptr;
+        }
+        for (auto* overlay : overlays) {
+            appendWidget(overlay, origin, window->size(), 0, ids, nodes, elapsed, options, frames);
+        }
+    }
     if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
     return frames;
 }

@@ -1,8 +1,13 @@
 #include "guance_qt.hpp"
+#include "guance_qt_widgets.hpp"
 #include "../src/guance_qt_internal.hpp"
 #include "../src/guance_qt_replay_scene.hpp"
 
 #include <QApplication>
+#include <QAbstractItemView>
+#include <QComboBox>
+#include <QDialog>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QScrollArea>
@@ -69,6 +74,47 @@ void testDiff() {
     detail::ReplayNodeIds nearWebViewRange(900000);
     nearWebViewRange.prune();
     assert(nearWebViewRange.epoch() == 1 && nearWebViewRange.get(&replacement) == 1);
+}
+
+void testComboPopup(QApplication& app) {
+    assert(WidgetsInstrumentation::install());
+    QWidget window;
+    window.resize(640, 480);
+    QComboBox combo(&window);
+    combo.setEditable(true);
+    combo.addItems({"First", "Second"});
+    combo.setGeometry(90, 80, 160, 28);
+    window.show();
+    app.processEvents();
+    assert(detail::isAutomaticViewWindow(&window));
+    combo.showPopup();
+    app.processEvents();
+    auto* popup = combo.view()->window();
+    assert(popup->isVisible() && popup != &window);
+    assert(detail::isAutomaticViewWindow(&window));
+    detail::ReplayNodeIds ids;
+    const auto open = detail::collectWidgetsReplayScene(&window, {}, ids);
+    const auto root = findFrame(open, ids.get(&window));
+    assert(root.value("width").toInt() == 640 && root.value("height").toInt() == 480);
+    const auto overlay = findFrame(open, ids.get(popup));
+    const auto offset = window.mapFromGlobal(popup->mapToGlobal(QPoint()));
+    assert(overlay.value("x").toInt() == offset.x() && overlay.value("y").toInt() == offset.y());
+    assert(overlay.value("clip").toObject().value("top").toInt() == 0);
+
+    combo.view()->setCurrentIndex(combo.model()->index(1, 0));
+    QKeyEvent select(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(combo.view(), &select);
+    app.processEvents();
+    assert(combo.currentIndex() == 1 && !popup->isVisible());
+    assert(detail::isAutomaticViewWindow(&window));
+    const auto closed = detail::collectWidgetsReplayScene(&window, {}, ids);
+    for (const auto frame : closed) assert(frame.toObject().value("id").toInt() != ids.get(popup));
+
+    QDialog dialog(&window);
+    dialog.show();
+    app.processEvents();
+    assert(detail::isAutomaticViewWindow(&dialog));
+    WidgetsInstrumentation::uninstall();
 }
 
 void testWidgets(QApplication& app) {
@@ -215,6 +261,7 @@ void testQml(QApplication& app) {
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
     testDiff();
+    testComboPopup(app);
     testWidgets(app);
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
     testQml(app);
