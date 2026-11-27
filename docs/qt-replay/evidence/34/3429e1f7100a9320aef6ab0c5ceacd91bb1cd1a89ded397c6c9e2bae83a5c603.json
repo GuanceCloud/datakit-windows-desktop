@@ -1,0 +1,346 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 175,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 330,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 62,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 223,
+            "x": 25,
+            "y": 25
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 64,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 225,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 201,
+            "x": 36,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 201,
+            "x": 36,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 36,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "#e0e0e0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 36,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 36,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 84,
+            "x": 44,
+            "y": 42
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "OK",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#26282a",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 12,
+            "x": 80,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "#e0e0e0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 137,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 13,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 137,
+            "y": 36
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 15,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 84,
+            "x": 145,
+            "y": 42
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Cancel",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#26282a",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 36,
+            "x": 169,
+            "y": 50
+        }
+    ]
+}

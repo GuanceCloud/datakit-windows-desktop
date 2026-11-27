@@ -1,0 +1,48 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#1e1e1e",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 198,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 358,
+            "x": 11,
+            "y": 11
+        }
+    ]
+}

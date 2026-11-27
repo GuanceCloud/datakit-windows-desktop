@@ -1,0 +1,20 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 4,
+            "id": "SpriteSequence",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-SpriteSequence",
+            "textPrivacy": "allow synthetic fixture text"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

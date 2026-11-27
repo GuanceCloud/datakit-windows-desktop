@@ -1,0 +1,19 @@
+{
+    "cases": [
+        {
+            "category": "04 列表、表格与树",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 25,
+            "id": "SelectionRectangle",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-SelectionRectangle"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

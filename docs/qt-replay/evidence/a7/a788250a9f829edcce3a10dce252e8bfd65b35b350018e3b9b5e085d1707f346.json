@@ -1,0 +1,42 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAWYAAADGCAYAAADhTSpMAAAACXBIWXMAAA7EAAAOxAGVKw4bAAADkUlEQVR4nO3aXU4iQRhAUZjMUmQRuiRdDy5JF6F7cZ5ImJ7+YwJywXOetGm/Kl5uKhW3D89vXxuAH+jz9Wl77T2M+XXtDQDwN2EGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhhBogRZoAYYQaIEWaAGGEGiBFmgBhh5tt87B83H/vHf57d67rwv4SZUYeYnTNgu5f3s81a62P/uNm9vG92L+9izM0QZkYdInrpmH5nrI/XOnVdUec7CTNAzO9rb4DbdDhBDk+eS8+X3h2+tzRn7uR7eHe4zty6x1cew/en3lnz89x3hiEnZk42dW+75vmxsTgdX6EszVmK23DWmnXHfh+bMzXvOObDdd13s5YTM2dz6eBMnULPPf8cs6dmCDJrCDOrLUXr+PNLBOhc0Vyaf8l1XGGwxvbh+e3r2pugZyqsc/e0Y383Ferh6Xrsvbn73rG1l77D3Iy1d8Nzz4fG9nfK/rm8z9en7bX3MEaYuRnDk+ylT9Dcv2qYXWVwM6ZO2XBvhJmbIsb8BP5dDiBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAWKEGSBGmAFihBkgRpgBYoQZIEaYAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAuD8hfO64URyMiwAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 198,
+            "id": 2,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 358,
+            "x": 11,
+            "y": 11
+        }
+    ]
+}

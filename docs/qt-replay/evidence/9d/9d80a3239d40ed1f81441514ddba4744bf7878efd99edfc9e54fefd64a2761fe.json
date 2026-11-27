@@ -1,0 +1,21 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 5,
+            "id": "QFocusFrame",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QWidget",
+            "stem": "widgets-QFocusFrame",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

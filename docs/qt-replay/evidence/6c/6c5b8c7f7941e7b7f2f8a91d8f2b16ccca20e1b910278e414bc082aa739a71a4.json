@@ -1,0 +1,250 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 179,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Application content",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 112,
+            "x": 134,
+            "y": 108
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Application footer",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 380,
+            "x": 0,
+            "y": 205
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 26,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 1,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff5a",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 1,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "#0000003c",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 25
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 26,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 368,
+            "x": 6,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Application header",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 110,
+            "x": 6,
+            "y": 0
+        }
+    ]
+}

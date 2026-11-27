@@ -1,0 +1,123 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 358,
+            "x": 11,
+            "y": 102
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 13,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "#0078d7",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 13,
+            "x": 11,
+            "y": 103
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 13,
+            "id": 4,
+            "text": "✓",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Segoe UI Symbol",
+                "size": 13
+            },
+            "type": "text",
+            "width": 13,
+            "x": 11,
+            "y": 103
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Checked option",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 339,
+            "x": 29,
+            "y": 102
+        }
+    ]
+}

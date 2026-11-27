@@ -1,0 +1,581 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 172,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 332,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 150,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 300,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 136,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 260,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-0",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 65,
+            "y": 35
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 30,
+            "x": 204,
+            "y": 35
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 58
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-1",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 65,
+            "y": 69
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 58
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 13,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 30,
+            "x": 204,
+            "y": 69
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 92
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 15,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-2",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 65,
+            "y": 103
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 92
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 17,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 30,
+            "x": 204,
+            "y": 103
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 126
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 19,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-3",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 65,
+            "y": 137
+        },
+        {
+            "border": {
+                "color": "#000000",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 34,
+            "id": 20,
+            "shapeStyle": {
+                "backgroundColor": "#cde4ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 126
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 30,
+            "x": 204,
+            "y": 137
+        }
+    ]
+}

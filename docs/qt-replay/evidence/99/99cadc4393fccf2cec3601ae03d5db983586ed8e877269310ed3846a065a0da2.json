@@ -1,0 +1,20 @@
+{
+    "cases": [
+        {
+            "category": "03 数值、日期与进度",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 48,
+            "id": "MonthGrid",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-MonthGrid",
+            "textPrivacy": "allow synthetic fixture text"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

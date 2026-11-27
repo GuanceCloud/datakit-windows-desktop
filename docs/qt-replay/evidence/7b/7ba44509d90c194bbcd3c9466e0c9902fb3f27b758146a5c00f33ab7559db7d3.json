@@ -1,0 +1,161 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 198,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 358,
+            "x": 11,
+            "y": 11
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 325,
+            "y": 12
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAA2UlEQVQ4jbWSPU7DQBBG3+ekMh0FEkewKAljiStQcgnOwAE4CCUFHVdAyvJTwhVQFIUq6eyPAgXJyLuARF45M3rz7WhFhoj2xdDk+luqnwZ2LpjmGrafkZq+0vHo5s6XiPOBIOL0TOr2PwUcGpjaR0PxZJXS/V1Eu/T3BD3djUw9qJnr4e5uA+x9JSk871f8+xFfDTym+WxseBbtWlCfRGtnBEUE77bWlXybS1DE8IZMSvOLbW0nH6mOiNEb9FADm6JA0Bg9jAkEGJ6yAllXUn9QzOxqUez/lQ/uIUH2eUMgjgAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 4,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 329,
+            "y": 13
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 347,
+            "y": 12
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABPElEQVQ4ja2RMUoDQRSGvzdr7wF2U6QSBEEwO0m0SmWnN4iewkZEG69hI6SxtLFPszONegAhYEbBI0iyY+FustnZEARfNTP83z//ew/+szqd3tEmTZqm+9V7VB607l0i/j6JWzPnpuPGD7S+FlGjOEneP5x7ARCAg35/T83z58LQC3JlbXYbwMhNcf2OlOxkWTaJAD6n068kjicgJ4ACBtUkNXgm+HNjzHiRYNmGHnrkrpokJ9+qwWfW2lHJrBg0mVQ0AbwyxLKcc69JHE+851REFACeXMQP6zBFv0Hl0F7AvzkFVLtJGySoDkxg7r2nMBs0rThaB5c9i/C4bjsrBk2wtXZUzmSdiQBorY898lSHq+nq21HCoTEmiwCcc29J3NoG0ia40CyTeC6sNQ/BRLvd7kHwGGp2N2n+VD+2jZsGoPZBswAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 6,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 351,
+            "y": 13
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 176,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Dock content",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 358,
+            "x": 11,
+            "y": 33
+        }
+    ]
+}

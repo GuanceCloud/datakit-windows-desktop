@@ -1,0 +1,621 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 172,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 332,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "left": 0,
+                "top": 0
+            },
+            "height": 0,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 0,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 150,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 300,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 160,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 260,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-0",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 49,
+            "x": 24,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 36,
+            "x": 154,
+            "y": 24
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 64
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-1",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 49,
+            "x": 24,
+            "y": 64
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 13,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 64
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 36,
+            "x": 154,
+            "y": 64
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 15,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 104
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-2",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 49,
+            "x": 24,
+            "y": 104
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 17,
+            "shapeStyle": {
+                "backgroundColor": "#85baff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 104
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 36,
+            "x": 154,
+            "y": 104
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 19,
+            "shapeStyle": {
+                "backgroundColor": "#eeeeee",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 24,
+            "y": 144
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 20,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "record-3",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 49,
+            "x": 24,
+            "y": 144
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "#eeeeee",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 130,
+            "x": 154,
+            "y": 144
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 22,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Ready",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 36,
+            "x": 154,
+            "y": 144
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 23,
+            "shapeStyle": {
+                "backgroundColor": "#0000ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 16,
+            "y": 16
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 24,
+            "shapeStyle": {
+                "backgroundColor": "#0000ff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 276,
+            "y": 136
+        },
+        {
+            "clip": {
+                "left": 0,
+                "top": 0
+            },
+            "height": 0,
+            "id": 25,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 0,
+            "x": 24,
+            "y": 24
+        }
+    ]
+}

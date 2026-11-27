@@ -1,0 +1,228 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#1e1e1e",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 88,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 174,
+            "x": 11,
+            "y": 66
+        },
+        {
+            "base64": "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",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 32,
+            "id": 3,
+            "isEmpty": false,
+            "mimeType": "png",
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "image",
+            "width": 32,
+            "x": 20,
+            "y": 75
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Message content",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 105,
+            "x": 71,
+            "y": 75
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 32,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 156,
+            "x": 20,
+            "y": 113
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 20,
+            "y": 122
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "OK",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 24,
+            "y": 124
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 101,
+            "y": 122
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Cancel",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 105,
+            "y": 124
+        }
+    ]
+}

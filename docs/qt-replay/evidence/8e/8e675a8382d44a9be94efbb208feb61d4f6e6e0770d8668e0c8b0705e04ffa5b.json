@@ -1,0 +1,28 @@
+{
+    "cases": [
+        {
+            "captureMethod": "Independent Windows native modal screenshot + Qt QWidget collector while modal is open",
+            "category": "06 菜单、弹窗与状态",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "fixtureDiagnostics": {
+                "capturedAtUtc": "2026-11-18T07:58:45.063Z",
+                "outputFormat": 0,
+                "printer": "Microsoft Print to PDF",
+                "qWidgetChildren": 0,
+                "qWidgetVisible": true,
+                "timerTicks": 1,
+                "truncated": false
+            },
+            "frames": 1,
+            "id": "QPrintDialog",
+            "missingText": [
+            ],
+            "runtimeClass": "QPrintDialog",
+            "stem": "widgets-QPrintDialog"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

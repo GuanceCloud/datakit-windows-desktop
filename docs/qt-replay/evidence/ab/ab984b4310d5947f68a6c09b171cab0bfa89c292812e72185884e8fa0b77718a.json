@@ -1,0 +1,19 @@
+{
+    "cases": [
+        {
+            "category": "03 数值、日期与进度",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 13,
+            "id": "DayOfWeekRow",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-DayOfWeekRow"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

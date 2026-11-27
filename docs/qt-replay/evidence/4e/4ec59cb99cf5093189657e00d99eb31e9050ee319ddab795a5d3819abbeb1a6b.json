@@ -1,0 +1,24 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 2,
+            "id": "QOpenGLWidget",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "pixelTextToReview": [
+                "OpenGL content"
+            ],
+            "runtimeClass": "QOpenGLWidget",
+            "stem": "widgets-QOpenGLWidget",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

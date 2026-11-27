@@ -1,0 +1,21 @@
+{
+    "cases": [
+        {
+            "category": "05 容器与导航",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 2,
+            "id": "QSizeGrip",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QSizeGrip",
+            "stem": "widgets-QSizeGrip",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

@@ -1,0 +1,20 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 4,
+            "id": "AnimatedSprite",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-AnimatedSprite",
+            "textPrivacy": "allow synthetic fixture text"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

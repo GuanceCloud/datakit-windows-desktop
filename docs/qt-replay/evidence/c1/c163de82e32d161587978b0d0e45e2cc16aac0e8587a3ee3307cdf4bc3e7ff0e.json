@@ -1,0 +1,19 @@
+{
+    "cases": [
+        {
+            "category": "03 数值、日期与进度",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 14,
+            "id": "BusyIndicator",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-BusyIndicator"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

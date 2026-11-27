@@ -1,0 +1,24 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 3,
+            "id": "QGraphicsView",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "pixelTextToReview": [
+                "Graphics text"
+            ],
+            "runtimeClass": "QGraphicsView",
+            "stem": "widgets-QGraphicsView",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

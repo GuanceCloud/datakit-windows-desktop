@@ -1,0 +1,42 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAO0lEQVRYhe3Rqw0AIABDQcL+O3U0sCgUv5A7VVfxSmGhJC1Jm+3T6o3Tf72SdSTxUq9kHUkMAAAAANt0zpEm13iYgRsAAAAASUVORK5CYII=",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 40,
+            "id": 2,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 40,
+            "x": 11,
+            "y": 90
+        }
+    ]
+}

@@ -1,0 +1,793 @@
+{
+  "cases": [
+    {
+      "category": "01 按钮与选择",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 4,
+      "id": "QCommandLinkButton",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Action description"
+      ],
+      "runtimeClass": "QCommandLinkButton",
+      "stem": "widgets-QCommandLinkButton",
+      "truncated": false
+    },
+    {
+      "category": "03 数值、日期与进度",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 5,
+      "id": "QFontComboBox",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QFontComboBox",
+      "stem": "widgets-QFontComboBox",
+      "truncated": false
+    },
+    {
+      "category": "02 文本与输入",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 4,
+      "id": "QKeySequenceEdit",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QKeySequenceEdit",
+      "stem": "widgets-QKeySequenceEdit",
+      "truncated": false
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 41,
+      "id": "QColumnView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QColumnView",
+      "stem": "widgets-QColumnView",
+      "truncated": false
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 9,
+      "id": "QUndoView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QUndoView",
+      "stem": "widgets-QUndoView",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 8,
+      "id": "QDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QDialog",
+      "stem": "widgets-QDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 71,
+      "id": "QColorDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QColorDialog",
+      "stem": "widgets-QColorDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 75,
+      "id": "QFontDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QFontDialog",
+      "stem": "widgets-QFontDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 50,
+      "id": "QFileDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QFileDialog",
+      "stem": "widgets-QFileDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 10,
+      "id": "QInputDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QInputDialog",
+      "stem": "widgets-QInputDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 9,
+      "id": "QMessageBox",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QMessageBox",
+      "stem": "widgets-QMessageBox",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 11,
+      "id": "QErrorMessage",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QErrorMessage",
+      "stem": "widgets-QErrorMessage",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 8,
+      "id": "QProgressDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QProgressDialog",
+      "stem": "widgets-QProgressDialog",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 3,
+      "id": "QWizardPage",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QWizardPage",
+      "stem": "widgets-QWizardPage",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 18,
+      "id": "QWizard",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QWizard",
+      "stem": "widgets-QWizard",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 9,
+      "id": "QMainWindow",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QMainWindow",
+      "stem": "widgets-QMainWindow",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 7,
+      "id": "QDockWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Dock title"
+      ],
+      "runtimeClass": "QDockWidget",
+      "stem": "widgets-QDockWidget",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 5,
+      "id": "QMdiArea",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QMdiArea",
+      "stem": "widgets-QMdiArea",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 3,
+      "id": "QMdiSubWindow",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QMdiSubWindow",
+      "stem": "widgets-QMdiSubWindow",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 7,
+      "id": "QToolBar",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QToolBar",
+      "stem": "widgets-QToolBar",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 5,
+      "id": "QSplitterHandle",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QSplitter",
+      "stem": "widgets-QSplitterHandle",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QSizeGrip",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QSizeGrip",
+      "stem": "widgets-QSizeGrip",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QRubberBand",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QRubberBand",
+      "stem": "widgets-QRubberBand",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 5,
+      "id": "QFocusFrame",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QWidget",
+      "stem": "widgets-QFocusFrame",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QSplashScreen",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Loading fixture"
+      ],
+      "runtimeClass": "QSplashScreen",
+      "stem": "widgets-QSplashScreen",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "error": "Native Windows dialog: QWidget grab cannot provide paired evidence; requires native-window capture.",
+      "family": "widgets",
+      "id": "QPrintDialog"
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "error": "Native Windows dialog: QWidget grab cannot provide paired evidence; requires native-window capture.",
+      "family": "widgets",
+      "id": "QPageSetupDialog"
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 4,
+      "id": "QPrintPreviewWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Print preview content"
+      ],
+      "runtimeClass": "QPrintPreviewWidget",
+      "stem": "widgets-QPrintPreviewWidget",
+      "truncated": false
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 30,
+      "id": "QPrintPreviewDialog",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Print preview content"
+      ],
+      "runtimeClass": "QPrintPreviewDialog",
+      "stem": "widgets-QPrintPreviewDialog",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QSvgWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QSvgWidget",
+      "stem": "widgets-QSvgWidget",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QQuickWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Quick widget content"
+      ],
+      "runtimeClass": "QQuickWidget",
+      "stem": "widgets-QQuickWidget",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 3,
+      "id": "QWebEngineView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "Offline web content"
+      ],
+      "runtimeClass": "QWebEngineView",
+      "stem": "widgets-QWebEngineView",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QOpenGLWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [
+        "OpenGL content"
+      ],
+      "runtimeClass": "QOpenGLWidget",
+      "stem": "widgets-QOpenGLWidget",
+      "truncated": false
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "widgets",
+      "frames": 2,
+      "id": "QRhiWidget",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QRhiWidget",
+      "stem": "widgets-QRhiWidget",
+      "truncated": false
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 6,
+      "id": "Item",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Item"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 8,
+      "id": "Row",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Row"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 6,
+      "id": "Column",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Column"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 8,
+      "id": "Grid",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Grid"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 7,
+      "id": "Flow",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Flow"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 6,
+      "id": "Flickable",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Flickable"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 7,
+      "id": "Flipable",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Flipable"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 9,
+      "id": "Page",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Page"
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 10,
+      "id": "Drawer",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Drawer"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 10,
+      "id": "SplitView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-SplitView"
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 13,
+      "id": "MenuBar",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-MenuBar"
+    },
+    {
+      "category": "06 菜单、弹窗与状态",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 6,
+      "id": "MenuBarItem",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-MenuBarItem"
+    },
+    {
+      "category": "02 文本与输入",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "TextEdit",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-TextEdit"
+    },
+    {
+      "category": "02 文本与输入",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "TextInput",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-TextInput"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 8,
+      "id": "PathView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-PathView"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 21,
+      "id": "TableView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-TableView"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 21,
+      "id": "HorizontalHeaderView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-HorizontalHeaderView"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 21,
+      "id": "VerticalHeaderView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-VerticalHeaderView"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "Image",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-Image"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "BorderImage",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-BorderImage"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "AnimatedImage",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-AnimatedImage"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "AnimatedSprite",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-AnimatedSprite"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "SpriteSequence",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-SpriteSequence"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 7,
+      "id": "ShaderEffectSource",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-ShaderEffectSource"
+    },
+    {
+      "category": "07 自绘与扩展",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "ShaderEffect",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-ShaderEffect"
+    },
+    {
+      "category": "03 数值、日期与进度",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 13,
+      "id": "DayOfWeekRow",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-DayOfWeekRow"
+    },
+    {
+      "category": "03 数值、日期与进度",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 12,
+      "id": "WeekNumberColumn",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-WeekNumberColumn"
+    },
+    {
+      "category": "03 数值、日期与进度",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 48,
+      "id": "MonthGrid",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-MonthGrid"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 37,
+      "id": "TreeView",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-TreeView"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 37,
+      "id": "TreeViewDelegate",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-TreeViewDelegate"
+    },
+    {
+      "category": "04 列表、表格与树",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 25,
+      "id": "SelectionRectangle",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-SelectionRectangle"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 4,
+      "id": "WindowContainer",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickRectangle",
+      "stem": "qml-WindowContainer",
+      "captureMethod": "QScreen::grabWindow(client window), includes native child surface"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 2,
+      "id": "Window",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "QQuickWindowQmlImpl",
+      "stem": "qml-Window"
+    },
+    {
+      "category": "05 容器与导航",
+      "elidedText": [],
+      "family": "qml",
+      "frames": 10,
+      "id": "ApplicationWindow",
+      "imagePrivacy": "allow synthetic fixture images",
+      "missingText": [],
+      "runtimeClass": "ApplicationWindow_QMLTYPE_48",
+      "stem": "qml-ApplicationWindow"
+    }
+  ],
+  "platform": "windows",
+  "qtVersion": "6.8.3"
+}

@@ -1,0 +1,18 @@
+{
+    "loaded": true,
+    "page": {
+        "browserSDK": true,
+        "capabilities": "[\"records\"]",
+        "headings": [
+            "Interactive Testing Area",
+            "Function Testing Area",
+            "Data Table Test",
+            "Resource Loading Test",
+            "Help Information"
+        ],
+        "title": "SDK Webview Demo",
+        "url": "http://10.100.64.166:8000/"
+    },
+    "qt": "6.8.3",
+    "slot": 1000001
+}

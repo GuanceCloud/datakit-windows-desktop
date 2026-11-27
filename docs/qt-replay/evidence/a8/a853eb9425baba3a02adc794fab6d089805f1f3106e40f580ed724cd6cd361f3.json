@@ -1,0 +1,20 @@
+{
+    "cases": [
+        {
+            "category": "04 列表、表格与树",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 76,
+            "id": "TreeView",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-TreeView",
+            "textPrivacy": "allow synthetic fixture text"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

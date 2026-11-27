@@ -1,0 +1,21 @@
+{
+    "cases": [
+        {
+            "category": "06 菜单、弹窗与状态",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 71,
+            "id": "QColorDialog",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QColorDialog",
+            "stem": "widgets-QColorDialog",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

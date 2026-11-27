@@ -1,0 +1,3 @@
+# Preserve the original bytes of evidence and archived reports.
+evidence/** -text
+history/** -text

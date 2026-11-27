@@ -2,6 +2,8 @@
 
 `guance_qt_acceptance` is an interactive Windows acceptance harness for the Qt adapter. It intentionally lives outside the production SDK targets. Environment variables are the primary configuration source; an ignored executable-local file can be used for non-secret DataKit settings during double-click testing.
 
+The [Qt Session Replay control review archive](../../docs/qt-replay/README.md) contains the current visual comparison, dated reports, and captured evidence.
+
 The executable supports both Native Handle ownership modes:
 
 - `--mode standalone`: the Qt adapter creates, flushes, and destroys the Native Handle.

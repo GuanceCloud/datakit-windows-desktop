@@ -1,0 +1,20 @@
+{
+    "cases": [
+        {
+            "category": "05 容器与导航",
+            "elidedText": [
+            ],
+            "family": "qml",
+            "frames": 7,
+            "id": "WindowContainer",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QQuickRectangle",
+            "stem": "qml-WindowContainer",
+            "textPrivacy": "allow synthetic fixture text"
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

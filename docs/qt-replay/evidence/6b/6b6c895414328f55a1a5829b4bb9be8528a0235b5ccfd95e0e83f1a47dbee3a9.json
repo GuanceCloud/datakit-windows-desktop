@@ -1,0 +1,24 @@
+{
+    "cases": [
+        {
+            "category": "06 菜单、弹窗与状态",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "frames": 2,
+            "id": "QSplashScreen",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "pixelTextToReview": [
+                "Loading fixture"
+            ],
+            "runtimeClass": "QSplashScreen",
+            "stem": "widgets-QSplashScreen",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}

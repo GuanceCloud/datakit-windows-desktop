@@ -1,0 +1,1144 @@
+{
+    "height": 220,
+    "width": 380,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 220,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#1e1e1e",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 380,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 198,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 358,
+            "x": 11,
+            "y": 11
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 24,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Look in:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 73,
+            "x": 20,
+            "y": 20
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 24,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "#2d2d2d",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 99,
+            "x": 99,
+            "y": 20
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 24,
+            "id": 5,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Segoe UI Symbol",
+                "size": 24
+            },
+            "type": "text",
+            "width": 18,
+            "x": 180,
+            "y": 20
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACdklEQVRYhe2Wy04UQRSGv9OMAbwkEi8BgoGX0Lhw68KNCWvfRZkXMb6B7L28hK50gwsSo1EJEh2YqfO76O6Z6urqHkjYObWYrum6fX+dv6oPLMr/Xqyu6N3tFyoGewgE1Y8hgapuHvzAneHqk6+vLh3A368LwF3CCosBACTD5TJbssnobPfa02/7lwFQ1BWpXAQKq1XP1BsuyVgyCezK4OWv1zd3LgNgugOTtxuqX/lUNRhGcKkoCpMMd5dZCVn2MeQShZkH1W0CM6wU0RxjuPverd2DYQNg/GZTLsrJzAwKJFGGoXpiIChWN1ne3sVW7oIcFIAAPimf8ui/gyaN+ujHJ1Yf7hvAoAb4c+o6HYNkJklSoPSCVz6QisFVu7H1iOX1B5jOYPy9WkwViFeLOJjAw+xd3QdnZW17GoIpQLH1zO7ce1zT20yZSgUKVir5C5Pf1btowWQRQuZdDJkCXN+4D6Mv7cnSRdQ1qSpgL81D3B61TedIAJgcJYTR4BZAPKnybdkxoQfAU8JUXW4nkl3JjW30iz2RAjCJyHPKLhqSVPEcDzToOlXP2/YQPVPIcFGAdOHYnBmInOrGSZpnQkUhSOOf80Y9adZoUVvL1DXIeUPQmKDDaCRjG6o7QLMAre3MnOfUzVMAkTVd3D8W0wvQdcGg6LhmlHUBeCiv5t57oJM+Z7RMrFtuT4yafhfaAPXXqucuaFwkPSDz7gCFnh3oc/d5jl3XuZ/ngdHPz6ys7fTHs8tUOYjWXTCrHx+N2wDHhx+GJ4cfn5sVJsCDCzOMwgDiNM2qTEcCVKWPZaZT5pNVf6p0Tq5pYltlSEMWZVEWpSr/AD6mbtkJe9LgAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 6,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 18,
+            "x": 102,
+            "y": 23
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "C:\\Users\\coral\\AppData\\Local\\Temp\\qt_control_coverage-qgqcbg",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 56,
+            "x": 123,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 204,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAtdJREFUOI2lk0tIVGEUx//fuc9x7qjp2CSVTWqWpUFlL4voBRG0sCKIIDCoTbSLNi0rEFpEUEEJbYIgKuhBi6iFEWm16J0VRNmkpmYzzr1z53Hn3u/7WpSCNLt+uwP/8+ecw/kzlCC2H+F8Gq1lEaOt4HpvKYLXqatwSmnZtKoTZpyFL1RHI221sYrqsGWEkr/c4o/R9K/kz+znvPQOOjeQKmkwq8OMWzH92saNixorK8tIcmLSJ5Z2HeRzeZmayKK/fySRc/zDqTtB32QfTRpZNWp3x+7mBdGYSox82tK4N3R008VIhVmpKKQpVplBLc2xuK7TeSxFeJpBXad1ZGX73BbDAGNM0Ko5O4ztCw8ZteX1VF/TqhKTBAkCA82dVz4/2qCcnWYQsbRt8bpqgwcKLZyxQd/VfMwEgLv9l/w3358gCAQJLkhykGkoiqYpywAYAKACgKZrNb6vsvrKFnVfy4kQMQVeUMDsyALl4LqTCucCgnPJhcCZ28cLumFXhBowM/8Fg2pkJ6pNU7dCmEGdy7vKNMUAABiqibZ5WyZvNEX3/S4KhbQIVRSWABikzC0kbdt1f4wPycef7/iTwmLgYWQiIUfTgxhLDyOZGZN2bkJywVHIB1k/gW9TK+Sy/rhjZ5su93QVdBZmm5o7NIVUdD84JR6/vy89vyiFEIIxCMkgvJxwisk//6AAgNmEKDG0ExNq78cHoiG2WKmLNtLqpq3U++EhH3dGBQDJGKRX5PzncP6p90XeBOATAIxd988NJFLvbDsrMxlXHL9yIP964KlgYCAiwRgEYxBgEEMJd8ju4ycA5KYmAAA1LnozOX+zZelVjAk8enePvxroE28SzzkYJBdSJr65I+4AP+0nZA8A8U8WavbA4oHWHQ7TinLLqDJDmu4Vg8CxCxnXCb5nXvJj/hBeAAhKh+kv5WtRFZhYY4TV9cVk8CkYwzPvK4YBZEvp/4vfbANCio3o3i4AAAAASUVORK5CYII=",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 9,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 208,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 231,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAArdJREFUOI2dk79PE2EYx79399575/WMUCvDhaE2NWmiDqIhDoQQh5aJwMDAQMLgZFz9BxydTNSFhYnEwNCwOiCLjUNLCC5NhAb8gSlCe9Tr8d71ved1AQIBF7/JMzxPnueT50ceDVdodnY25fv+fdu2H3W73c3+/v6NxcXFzlW52nlnbm7OFkK8c133UV9f303O+bUgCGLf9w+CIPhqGMbT5eXl1pWAycnJrOu67wuFQj6VSulJkmhEpAkhEMexCoIAe3t7u1EUPVtZWamc1umnIMdx5oeGhu64rqsrpXTHcVixWLyezWYtAIZlWbrneVnDMN4Wi8XUBcDMzMzzXC53jzGmncT0gYEB03EcfXh42B4cHDSVUjoAPZ1O37Ys6/UFgGmapUwmYxGRfmLa7u5u0mg0pK7rGBkZsTOZDCMinTFmmKb5IJ/PWwDAAIAxdst1XZbP568B0IhIAwAi0ogInHOMj49bS0tL0f7+vmKM3fA8b2Bra+s7m5qausk5dznnhud55lWnAgDbtrWJiQlrYWEh4ZxfN03zLoDverlcPgzDMBBCKCGECsNQBUGgOp2O8n1fEdEZpFqtyiRJ0Ov1ur7v75yNEMfx7+3tbdloNP6c7MAgIr1QKLCxsTEDACqVitzY2JAAIKXs9Hq91tkSoyj60G63o5MuIIRQnudpo6OjBgCsr68nlUpFAlBSyiQMw7ppmsEZoFwuvzk4OPgShqESQlAcxySlVABQr9eT1dXVGAABoFar9aPZbL6s1WohABin8+VyuU9xHD+xbTutaRra7bZqNptUrVZ7SilFROrw8PDX0dHRK875x52dHbr0C9PT024URfO2bT/knKc551xKKaMo+nN8fPyt1Wq9YIzV1tbW5KVfOK9SqZQmoseWZY0IIepCiM+dTufn5uZm919n/m/9BWBnagEi/zyfAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 11,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 235,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 258,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAtVJREFUOI2lU0toE1EUPe/NvPkkkzb9xFjRGvHTilYUu2hBQUQQFH8UcSWKuBLdKVYXLtypiAsVpILgQvCzEBEXiqgILeKn+KESKGoTq7G1iU0ymclk3seFtih259ldOPfcy+EcghmQ3I2oP4mOSMzsrLrBWxrD68I1lGbikr+mvbBSJHqxqTnW2ZKsb4o6pp2fcGtfv01O5Mcrw74K9pduoTCjwOztVspJGtfXrWtfFI9HqBKUBNUaPL9GfM9XhR8VDA3lMl4pPFC4wwem9uiUkJPQ+7b3LF3cnNQpoSGdH29jRzdcic2NL9A1yjQnYtLlS5Mpw6AXsALRKQENAFr3Ooe61s7rSSRMBoAuaeg29q0+ZTdEkrRz/gaWzr2Q45M5hJwTZpD6GoJWL63uTn8Qc9jGVGuTKbhGO5o3GntWnrIN3SYAEDPjpHdTn90xt5spAWqZmsaYtgqAOS3ADJYIQ510tewydi07YWtU/8tbi0VwfNslc03bZl1wQQyT1tsLMQsAaGwHmizLcFrsNn1L+0GbEoqX2YdieOy1BID010F1/80NyTSGw1vPmIm6FmrbLEbrsQwA9PJt5ItzXPd9dlBcenrMa21oY7eeX+C9my5bABByTs7eOSpGch/UUPaVGC/lVNXnlTCDEQDQAcCrhN9LxcqSJ8V7XMq7UnCpUWgKAJFSKs/z1dVH5wQhkCBA4MlSLf8rDzoAVL3ag8/ZfGc8bllSAkJIBfUrIlJKSCklAAVABYEQXpmnAbjTJo7dDM9/yhTeFYsVVXE96Xu+JL8jQghRhED+vi5HM+5ocUCcBOBN5wAA9JTsL3vhescxGnWNouxPYvBDv3gx/ESMTAxLIZXKjLg595M4HWbUYwDyny4kdsIRnPVFo3R1nWM2WjYzghrnpWK17JZ4tjwojoSjeAWA/9OFP1HXjUZuocuM6mtqeZ7mY3gWfMQXAJWZ+P+Fnx5jQ1/0NhNMAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 13,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 262,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 285,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsTAAALEwEAmpwYAAADA0lEQVQ4jWWRW0ybZRjHf9/3vu936ErbFU9BwElkxgYdVB26MMNCNkcmMVOaaMQlXmjUXei888JLzUy8MN5MA1m8nSNoVjRao1HZwS2xik06JrjVERUKK6T9So/fVy8EA/O5eg75H/J/4KaKxWL25jkQCIRfPtT85bGRaPXM2BuVwcHB45vv4maCdDpd3+hfH/KPtt3R9OHBoeF7nxx6QhUXfhJ/z//WPTNfnq1Wq2kAua5q5HK5w5126iXp5a+F/WTnlsxDO+7v3/nK4/vNu6NPadPTv7BQbOLBaNRezv759ukpxgHkwMBA5LbKD+8r6Bl54ahPSbnn2+++b7z23F6r57GYlslc5eTYCVKXf2dnW5Cerh4xMX5KbbiUxuq5Kb11r+/oq8+Ye3q7NRouD/T2s5pb5tOJU5y7mKL1znaOjfTSrK5jbvcDDe8/AttShZFnnw7v7grSKP6Bs1bmYvIK30ylEGaQ5w/3cU94CVH9FelWEHRuyUzqGt7D3R04i0nm5vMkzl5mIedyYF8fuztKaOUUFB2EEihlIE1rK4HXQG9UHeJfXYCmCB2duzgSsbDcDKytoAQYPgspJZqmgbD+76BWKbGwmOWRroO06EnsSgmdOlIJlFIIIRiLZ0hc+AuMGb742ZMbBLrXQK/UquSdMm61ALUVhFZHSoFhGEjDQjPDnMiUcD/Yj/teFCC4xUG5UsV16/htha1bWJZE13V05WP0s1kS5+ehNcxKIQ+AHfKHyoXSmYbrxiVA3XXZZur4fQoLC1330M0QGNtJ/HiW9DsdtNTaWSuWAej9epistjyUfmiy8m+Irss2E2xDYGomuh0AsxmMW8k5OgAtviCOMAHIsbI1RKFMDFOhKxtD2OC7i3R6htPxCS915XrtxqOpbLo2OXdk+s19ABO7Ph5fxyckQM2+rx68PSKt0A6Wbqzy7vHPG4vXkt7kJWfQcRzTc93zwEe3BEKbPxgD0ID+4b6mk+vLtvZIv1i8mnwrfqnwST6fn90EeBE4sKEMjAL8A3juInzdtBVBAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 15,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 289,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "#0078d4",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 312,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABrUlEQVQ4jZWTwW4TMRCGP292sVUqZISS3QgJbW+ckkjcuPfF2l54AV6AB+FSceTKGYQoarkkQOrNOv457G6THCjF0mhGHs034982wMJ7fwkkQA+01Ncs8N5fnp1fqNm02iY9yJpNq7PzC3nvLw2QQtOaosgBMNy/1PvYRqwtlAMmy3O0X/w3inZhlucAJgNICdQnZ/MZ06ripK4xPeukrplWFfP5DDMIsQfTeiO1WyklqSxLAbLWaljWWgEqy1JJUkxSiBKgHKBNMMogM+Ccw1qLc+6uwxAPXoJt2p1WP9bicQGPRh3kXyLGBCHCE2vIAJotJB1odD9EHQTYAaK6RF3XOOfw3t8VeO9xzlHXdTe+oN12uRy6cWLqJggh0DTNQcdhL4SA6M6/SXuAdQtNBDeC8XhyIBhAVVWEEBhPJiR1ot/GPRHffxbPj+Gpg6MCilGXMHuCSp1OIcKygZs1vJoackDfV9HkWU7YcnAbZmhB99hiD1g1cP0zAmjkjv3pstGLZy9fs2wzbm7heg1Xv+Dqd+97+9b7r6vIu7dv+PLp4weAhT36/+/c1yz+AO4dGZ6n9dQsAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 17,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 316,
+            "y": 23
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 21,
+            "x": 339,
+            "y": 21
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAByklEQVQ4jZWTz2sTQRSAv9md7UZTmq2xpPbg0YuXnL37j+QQCNiAPdh724t3IRAhCjkE7L8RPIlXb4IXS9KkbRJNsruz8zzMEmobJD54MAzzvvne/ACoRlHUBywgG6bNa6pEUdQ/OT2TOEnFWtko4ySVk9MziaKorwAbx6nSgUZxJ1S+350QwBhDuBWIBpSnNZKvv765ZjqZ3K8CdkoldqNdADxfAygNkFnQniO8b7dptVprAY1GgzfHx4iAyC3JeSIEPvgKRqNLxuPxWkC5XObx3h5WwFgoaIUGSC34ngN0u13a7fZaQL1e5/XRESLOemUwmgvFALZ8GG9gYCwsDeyEuUGSQUG70+31enQ6nbWAWq3GYbOJ5C2sDL7fCOUHUNQwHFwwGAzWAiqVCvv7T4gzmCZQKeYGSwNpBpkPn87P+fAPg1eHTYw465XBlwvhYBtKoWvFu/eiXAhgMviVwmgBzx7lBrPETQa+Wxj4jqxugUQgE4gN/E5dDYAGZDgzKvQ1xrK6DU/x19O2OWBpYBLDcGYAxC9sRy9nsTw9eP6CeeYxjeEqhquly9ECxgu4XLjxcA4/J4aP797y49vXzwDV8OH/f+e8pvoHcMwMK0j6Q+AAAAAASUVORK5CYII=",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 19,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 343,
+            "y": 23
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 20,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 340,
+            "x": 20,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 215,
+            "x": 145,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 22,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 215,
+            "x": 145,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 23,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 215,
+            "x": 145,
+            "y": 50
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 2
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 24,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 215,
+            "x": 145,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 88,
+            "id": 25,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 211,
+            "x": 147,
+            "y": 52
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 26,
+            "shapeStyle": {
+                "backgroundColor": "#0078d4",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 87,
+            "x": 147,
+            "y": 52
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABR0lEQVQ4jYWTPW7CQBCFPwKCloKD5AIoSplgOxI5CSehCETUBDgAGFLmCqm4RtLQsfNS7PontoGRRtpded588+RpEWK9XsskZIYkzIRkZG8m0YLf0+n0OJlMvqnGx2ol51yeZ+d0Phe52Wx0PB71vlj8TKfT+6zuLjvIDABnhnOGcw7nHOeQAIPBgIfhsN/r9b6yuk4uIAGw225rdKMoAmC5XPqibrdfEzDzAlEcB0VQLiHG41cEdNptZvM5NQHJEJDudjWCciTJCyarC5h8yyiKS519d6k4A8iKLwqCYGKa3iaQGgQsPGaG/fcAkPK7WcMIHkvs0/QGQXKJwJv4PIrKbUvzFxSNJmaqh/11gjhJmk0080M/PY8qJRUKCr8qBB7r87C/TXDpPxAiTpKrAjltjcDE22yGTGGdw1rLkMk3kIU1LwT+AD0+/8WK9pdxAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 27,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 16,
+            "x": 150,
+            "y": 53
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 28,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "sample.txt",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 62,
+            "x": 169,
+            "y": 52
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 2
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 29,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 120,
+            "x": 20,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 88,
+            "id": 30,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 116,
+            "x": 22,
+            "y": 52
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 31,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 116,
+            "x": 22,
+            "y": 52
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABcklEQVQ4jaWTMXIVMRBEn6i9ADeAlEsQcBCbjJAbmU/o1EUKZFT5EnAHSP5quptgtN+GwImVaCSNerp7JHjmGG9uPt/EXA15WMEhVogC8ohXbLCCTKhgGZTTxvT1y7fviMBlpJDpYZOUUSVWGLUKlIcrWOHP/ffrTUq0Z0RBSjI9IiMBZVzpdYVUs1EZ9xlbpodnV6I8rD7oi+lYJgKVk8UgCimzqYzOwspILRaPknpuUCnwKKf2ZEsFTS96kNJF4wVEeWBYD/Kwx+YyOvtRtbS+NUcg9eVUKB1AwTNsrqC9Af418gACVxvbDDMOA1VuAE8vXSHVLVQZVvLhDZXh7tCF0eZptLeuyGQaGVjttDgKkDqkemgSl0czaAmXanabVEpYco4OeIG0lLDJdfp9/+0qhuPZSjC83HZ63+uxVUIycLDz6cmPcrq9y+n2Lk/lvHj2b/x/48vXHz/nrFdz7sw52fedjnf28/nXxw/vXz/O/wvSeT+Nh2DyBAAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 32,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 16,
+            "x": 25,
+            "y": 57
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 33,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "My Computer",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 91,
+            "x": 44,
+            "y": 52
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 34,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 116,
+            "x": 22,
+            "y": 80
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABSklEQVQ4ja2TPU7DQBCFv9k1EKhIBYgCjkFLxRmocgZukBtwBKjoQfQchSCEKImAKGB751HYGwwJacJKI8+P5703q1lY8dj0loETzk2xL4E7EgaEh8n043jvlNEygJA8DPHYlwIiIgJQmBQONntbd/cXbC9V8Ha95mbBIJBcMqIJwx2ZRZMMMCSjVYYEyRl5YGjvNz1JAXfNGoRB3KS3f8LGzhF4BdSQSlDZxKpI5dvY/OlStt4H1Y151fqfkCaNzWoJSJ24pjBK+HwEpdbq+S8JvJv/9gt8urw51zKz1x2QigIvF/+Et7On76auryoraC8oM+Y5vWpB6qbu1a8R6hZAZSfhczP+vNg0Y85xO0KW95uhw/qHkiKVr+MYi+051kUAc7lqZM9XuwOLYSjiITKwgLxZJslw5Y1slk0YZtHM9eLysxXe4T+dLyNIV1zlcoLiAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 16,
+            "id": 35,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 16,
+            "x": 25,
+            "y": 85
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 28,
+            "id": 36,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "coral",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 91,
+            "x": 44,
+            "y": 80
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 92,
+            "id": 37,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 5,
+            "x": 140,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 38,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "File &name:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 73,
+            "x": 20,
+            "y": 148
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 39,
+            "shapeStyle": {
+                "backgroundColor": "#2d2d2d",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 180,
+            "x": 99,
+            "y": 148
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 40,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "sample.txt",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 174,
+            "x": 102,
+            "y": 148
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 52,
+            "id": 41,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 285,
+            "y": 148
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 42,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 285,
+            "y": 148
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 43,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Open",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 289,
+            "y": 150
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 44,
+            "shapeStyle": {
+                "backgroundColor": "#3c3c3c",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 285,
+            "y": 177
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 45,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Cancel",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 289,
+            "y": 179
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 15,
+            "id": 46,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Files of type:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 73,
+            "x": 20,
+            "y": 180
+        },
+        {
+            "border": {
+                "color": "#282828",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 47,
+            "shapeStyle": {
+                "backgroundColor": "#2d2d2d",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 180,
+            "x": 99,
+            "y": 176
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 48,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Segoe UI Symbol",
+                "size": 23
+            },
+            "type": "text",
+            "width": 18,
+            "x": 261,
+            "y": 176
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 17,
+            "id": 49,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Fixture files (*.txt)",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 158,
+            "x": 102,
+            "y": 179
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 13,
+            "id": 50,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 13,
+            "x": 356,
+            "y": 196
+        }
+    ]
+}

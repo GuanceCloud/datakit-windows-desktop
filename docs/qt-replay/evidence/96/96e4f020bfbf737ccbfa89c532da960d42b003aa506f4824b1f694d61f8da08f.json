@@ -1,0 +1,27 @@
+{
+    "cases": [
+        {
+            "category": "07 自绘与扩展",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "fixtureDiagnostics": {
+                "error": "",
+                "mediaStatus": 5,
+                "positionMs": 1600,
+                "state": 1,
+                "videoAvailable": true
+            },
+            "frames": 3,
+            "id": "QVideoWidget",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QVideoWidget",
+            "stem": "widgets-QVideoWidget",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "6.8.3"
+}

@@ -1,0 +1,1822 @@
+{
+    "height": 411,
+    "width": 540,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 411,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 540,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 389,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 518,
+            "x": 11,
+            "y": 11
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAOAAAACQCAYAAAARD2cgAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAD8UlEQVR4nO3csW4aCRQFUGylR/kGGjdu+LGkJIUpmAJK58doppmGb4j8BdlmEzljxBPau37s+pwmUZBy9YqrcRTuLBaLxWK5XP58z1+BvykFfBDKDn+6Wy6XP19eXu4Wi8Vit3/+Vwqy/fb17tyfy5P30fM+/Srfqw+jYbv98+/fvy77Lw/hvOlV3jnbY/i+9eW8h3DeVORtV+H7TsV94bypyNtuwvcdivvCedMs7/49fyyclw8+uvv3LIV/A8KfPAGhkScgNPIEhEaegNDIExAaeQJCI09AaOQJCI08AaGRJyA08gSERp6A0MgTEBq92QPuij3dP3FuD1jt99Kq/V5atd9Lq/Z7adV+L63a76XN93txfiyED0LZYcYrCQEAAD6M+X9B/O/euyhP3i3nfXr74Y9o2G7/+eLnD+G8qcjbHsP3rYv7wnlTkbddhe87FfeF86Yib7sJ33co7gvnTbO8++jfDlxFAaGRAkIjBYRGCgiNFBAaKSA0UkBopIDQSAGhkQJCIwWERgoIjRQQGikgNHqzB6z2e2nVfi+t2u+lVfu9tGq/l1bt99Kq/V7afL8HAAAAAMA1vBdUnrzbei/ol2jYbv/94ucP4bypyNsew/eti/vCeVORt12F7zsV94XzpiJvuwnfdyjuC+dNszzfhIFGCgiNFBAaKSA0UkBopIDQSAGhkQJCIwWERgoIjRQQGikgNFJAaKSA0EgBodGZ94Je3kelVfu9tGq/l1bt99Kq/V5atd9Lq/Z7afP9HgAAAAAA1/BeUHnybum9oOO3r9Gwx/3zxc+fwnlDkTcew/eti/vCeUORN67C952K+8J5Q5E3bsL3HYr7wnnDLM83YaCRAkIjBYRGCgiNFBAaKSA0UkBopIDQSAGhkQJCIwWERgoIjRQQGikgNFJAaPRmD1jt99Kq/V5atd9Lq/Z7adV+L63a76VV+720+X4PAAAAAIBreC+oPHm39V7QH9Gwx/3ni58/hfOGIm88hu9bF/eF84Yib1yF7zsV94XzhiJv3ITvOxT3hfOGWZ5vwkAjBYRGCgiNFBAaKSA0UkBopIDQSAGhkQJCIwWERgoIjRQQGikgNFJAaKSA0OjMe0Ev76PSqv1eWrXfS6v2e2nVfi+t2u+lVfu9tPl+DwAAAACAa3gvqDx5t/Ve0C/RsMf994ufP4XzhiJvPIbvWxf3hfOGIm9che87FfeF84Yib9yE7zsU94Xzhlmeb8JAIwWERgoIjRQQGikgNFJAaKSA0EgBoZECQiMFhEYKCI0UEBopIDRSQGikgNDozHtBL++j0qr9Xlq130ur9ntp1X4vrdrvpVX7vbT5fg8AAP7j/gJ1HQkxmXCu7QAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 144,
+            "id": 3,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 224,
+            "x": 20,
+            "y": 38
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Basic colors",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 224,
+            "x": 20,
+            "y": 20
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 224,
+            "x": 20,
+            "y": 188
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Pick Screen Color",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 216,
+            "x": 24,
+            "y": 190
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 26,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "\n",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 224,
+            "x": 20,
+            "y": 217
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAOAAAAAwCAYAAAAIE3bOAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAA1ElEQVR4nO3cMa/BYACGUZX7fxkZGBgY+cWscombm5RH9JytbdJ3erb2m80AAOCthtuL3eF0ecXIdr0cHt23Z2/qez+/H25Wi1HH9sfz0+f27E15bz7q24F/ESCEBAghAUJIgBASIIQECCEBQkiAEBIghAQIIQFCSIAQEiCEBAihu/8B//o/amz27NkDAAAAAPhWzgW1Z8+5oPbsTXPPlzAQEiCEBAghAUJIgBASIIQECCEBQkiAEBIghAQIIQFCSIAQEiCEBAgh54Las/dBewAA8GJXEa6KDwj5YC0AAAAASUVORK5CYII=",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 48,
+            "id": 8,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 224,
+            "x": 20,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Custom colors",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 224,
+            "x": 20,
+            "y": 261
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 224,
+            "x": 20,
+            "y": 333
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Add to Custom Colors",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 216,
+            "x": 24,
+            "y": 335
+        },
+        {
+            "base64": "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",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 202,
+            "id": 12,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 222,
+            "x": 256,
+            "y": 29
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAABQAAADQCAYAAAAH8EGvAAAACXBIWXMAAA7EAAAOxAGVKw4bAAABjUlEQVR4nO2c3W3DMAyEz20G0IbeqDN4vb4xC4R9KJIG/gkS8RqcQArwi4F8IC/UUZJhTwgMM/P1vY8IcG/QgdOyLJuwnxnzPON8Pm/unwDg63t+HXhw/wQA8J4gpzcCHV0yHgPhl46ffj4CsiPkp0wGepeGD4CVMgFIr0M+kKzhP5iDesr0svEB7IutofxMyeg2/MKWLxv5mTKCOahryDeHNBq21nhl01oDQCrsK+wGjKR8D/sDdqa8hgHX7a376xcAMzsAwjsu7EJ//5RLrGzM7JZ+OMJ1pNSZYmbV6GnAhF0vOFO2wNpWEIDqKadcEpeGYaC+hvIp10EQAZiw68mXjb59JXTsAVKW1zDjtkK+bPKcfd0B1cumul4cmHFJXF2PAMz3SL26Xhion3JpSAAmNFh9+0ro2KUhAZhufZjRsWtbEQdW14sDM559qWtYBksA1tlXHFhdLw6slONAefsaoOvJP1KvrkcA1pI4DtR37AE0zGew+daH0kviyQPh7b2Yv//u+pNjzI8b/AD5/dH2DyjIbgAAAABJRU5ErkJggg==",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 208,
+            "id": 13,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 20,
+            "x": 494,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 116,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 270,
+            "x": 250,
+            "y": 246
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAADwAAABoCAYAAACt45OTAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAArklEQVR4nO3dARHCQBAEwQuFFmy9GYRED6YeF0lVZ1rBjoI9zvPc8xBrrXnPzHx/n7u3XGKtmdfdI65WsK5gXcG6gnUF6wrWFawrWFewrmBdwbqCdQXrCtYVrCtYV7CuYF3BuoJ1BesK1hWsK1hXsK5gXcG6gnUF6wrWFawrWFewrmBdwbqCdQXrCtYVrCtYV7CuYF3BuoJ1BesK1hWsK1hXsK5g3bH3fsztwczMH/KDCvu359ktAAAAAElFTkSuQmCC",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 104,
+            "id": 15,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 60,
+            "x": 256,
+            "y": 252
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 372,
+            "y": 252
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 17,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 253
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 262
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 19,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 20,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 262
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 373,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 22,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "214",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 376,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 23,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Hu&e:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 322,
+            "y": 252
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 24,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 372,
+            "y": 278
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 25,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 279
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 26,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 288
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 27,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 28,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 288
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 29,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 373,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 30,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "209",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 376,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 31,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Sat:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 322,
+            "y": 278
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 32,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 372,
+            "y": 304
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 33,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 305
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 34,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 398,
+            "y": 314
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 35,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 36,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 398,
+            "y": 314
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 37,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 373,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 38,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "198",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 376,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 39,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Val:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 322,
+            "y": 304
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 40,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 471,
+            "y": 252
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 41,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 253
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 42,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 262
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 43,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 44,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 262
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 45,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 472,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 46,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "36",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 475,
+            "y": 253
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 47,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Red:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 421,
+            "y": 252
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 48,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 471,
+            "y": 278
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 49,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 279
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 50,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 288
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 51,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 52,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 288
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 53,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 472,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 54,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "106",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 475,
+            "y": 279
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 55,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&Green:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 421,
+            "y": 278
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 56,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 471,
+            "y": 304
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 57,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 305
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 58,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 16,
+            "x": 497,
+            "y": 314
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 59,
+            "text": "▴",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 9,
+            "id": 60,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 12
+            },
+            "type": "text",
+            "width": 16,
+            "x": 497,
+            "y": 314
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 61,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 25,
+            "x": 472,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 62,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "198",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 19,
+            "x": 475,
+            "y": 305
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 63,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "Bl&ue:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 421,
+            "y": 304
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 64,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "&HTML:",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "right",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 44,
+            "x": 322,
+            "y": 336
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 65,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 133,
+            "x": 372,
+            "y": 336
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 66,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "#246ac6",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 127,
+            "x": 375,
+            "y": 336
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 67,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 500,
+            "x": 20,
+            "y": 368
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 68,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 364,
+            "y": 368
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 69,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "OK",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 368,
+            "y": 370
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 70,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 445,
+            "y": 368
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 71,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "Cancel",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 449,
+            "y": 370
+        }
+    ]
+}

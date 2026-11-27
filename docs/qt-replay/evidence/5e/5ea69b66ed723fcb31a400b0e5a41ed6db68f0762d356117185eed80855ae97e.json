@@ -1,0 +1,25 @@
+{
+    "cases": [
+        {
+            "category": "06 菜单、弹窗与状态",
+            "elidedText": [
+            ],
+            "family": "widgets",
+            "fixtureDiagnostics": {
+                "previewFrameId": 30,
+                "previewFrameType": "image"
+            },
+            "frames": 30,
+            "id": "QPrintPreviewDialog",
+            "imagePrivacy": "allow synthetic fixture images",
+            "missingText": [
+            ],
+            "runtimeClass": "QPrintPreviewDialog",
+            "stem": "widgets-QPrintPreviewDialog",
+            "textPrivacy": "allow synthetic fixture text",
+            "truncated": false
+        }
+    ],
+    "platform": "windows",
+    "qtVersion": "5.15.2"
+}
