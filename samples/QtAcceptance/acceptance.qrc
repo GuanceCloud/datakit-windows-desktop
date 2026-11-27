@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/qt_acceptance">
         <file alias="Acceptance.qml">Acceptance.qml</file>
+        <file>PhotoExamples.qml</file>
         <file alias="assets/acceptance-image.svg">assets/acceptance-image.svg</file>
         <file alias="web/index.html">web/index.html</file>
     </qresource>

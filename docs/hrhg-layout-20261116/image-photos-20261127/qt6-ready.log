@@ -1,0 +1,5 @@
+PHOTO phase=1 item=localPhoto decodedColors=4219
+PHOTO phase=1 item=remotePhoto decodedColors=8710
+PHOTO phase=2 item=localPhoto decodedColors=2486
+PHOTO phase=2 item=remotePhoto decodedColors=2195
+PHOTO PASS Qt=6.8.3 local=1 remote=1

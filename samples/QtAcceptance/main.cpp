@@ -1,4 +1,5 @@
 #include "control_catalog_page.hpp"
+#include "photo_sources.hpp"
 #include "guance_qt.hpp"
 #include "guance_qt_network.hpp"
 #include "guance_qt_qml.hpp"
@@ -877,6 +878,7 @@ private:
         qmlWindow_ = view;
         view->setTitle(QStringLiteral("Guance Qt Quick acceptance - %1").arg(runtime_.runId()));
         view->setResizeMode(QQuickView::SizeRootObjectToView);
+        setAcceptancePhotoSources(view->rootContext());
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceRunId"), runtime_.runId());
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceSecretMarker"), secretMarker_);
         view->rootContext()->setContextProperty(QStringLiteral("acceptanceVisualProbe"),

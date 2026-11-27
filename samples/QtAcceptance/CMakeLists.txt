@@ -16,6 +16,14 @@ add_executable(guance_qt_acceptance
     main.cpp
     acceptance.qrc)
 
+add_custom_target(qt_acceptance_photo
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:guance_qt_acceptance>/assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/rocket.jpg"
+        "$<TARGET_FILE_DIR:guance_qt_acceptance>/assets/rocket.jpg"
+    VERBATIM)
+add_dependencies(guance_qt_acceptance qt_acceptance_photo)
+
 target_compile_features(guance_qt_acceptance PRIVATE cxx_std_17)
 target_compile_options(guance_qt_acceptance PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 set(catalog_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../src/Guance.Windows.Qt/tests")

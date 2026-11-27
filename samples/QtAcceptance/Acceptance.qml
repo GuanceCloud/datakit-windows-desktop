@@ -36,10 +36,19 @@ Rectangle {
         }
 
         Image {
+            visible: acceptanceVisualProbe
             Layout.preferredWidth: 320
             Layout.preferredHeight: 120
             fillMode: Image.PreserveAspectFit
             source: "qrc:/qt_acceptance/assets/acceptance-image.svg"
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 120
+            active: !acceptanceScrollProbe && !acceptanceVisualProbe
+            visible: active
+            source: "qrc:/qt_acceptance/PhotoExamples.qml"
         }
 
         GridLayout {
@@ -94,7 +103,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: "Resize this window, focus and edit the synthetic marker, and click the controls. "
-                  + "Check the TextField value, image and touch locations in Replay."
+                  + "Check the TextField value, images and touch locations in Replay."
             color: "#374151"
         }
 

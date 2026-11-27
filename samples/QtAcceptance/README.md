@@ -11,6 +11,14 @@ The application opens on **Control Catalog**. Choose **Qt Widgets** or **Qt Quic
 
 On the build machine, double-click `start-qt-acceptance.cmd` beside the executable to launch it with the corresponding Qt and SDK libraries. The catalog can be browsed without intake credentials. Configure the environment below for real-data acceptance.
 
+### Local and remote photos
+
+Open **Control Catalog → Qt Quick / QML → Images, Painting, and Shaders → Image-photos**, or **Qt Quick / QML → Open Qt Quick acceptance window**. The left `Image` reads the SpaceX Falcon 9 launch JPEG from `assets/rocket.jpg` beside the executable. The right `Image` fetches NASA’s Eileen Collins portrait over HTTPS. Both public-domain photographs come from [scikit-image’s sample data](https://scikit-image.org/docs/stable/api/skimage.data.html).
+
+Wait for both labels to show **Ready**, then check that the same two photos appear on the correct sides in Session Replay. To test a different image host, set `GUANCE_QT_ACCEPTANCE_REMOTE_PHOTO_URL` to an HTTP(S) image URL before launching. With an unreachable URL, the right label should show **Failed** after the request fails and the local rocket should remain visible. Reopen the catalog entry to repeat the load.
+
+For the Windows Qt 5.15.2 MSVC kit, place its matching OpenSSL 1.1 runtime DLLs beside the executable or on `PATH` so Qt Network can load the HTTPS photo.
+
 The UI also contains independent tabs for Widgets, Qt Quick/QML, Qt Network, Qt WebEngine, and diagnostics. It starts a loopback HTTP server that:
 
 - receives explicit and automatically discovered `QNetworkAccessManager` requests;

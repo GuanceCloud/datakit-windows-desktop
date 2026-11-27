@@ -1,4 +1,5 @@
 #include "control_catalog_page.hpp"
+#include "photo_sources.hpp"
 #include "qt_control_catalog.hpp"
 
 #include <QQmlComponent>
@@ -86,6 +87,7 @@ public:
         QVector<Example> quick;
         for (const auto& item : qmlCases())
             quick.append({item.first, {}, item.second});
+        quick.append({"Image-photos", {}, "Loader { anchors.fill: parent; source: 'qrc:/qt_acceptance/PhotoExamples.qml' }"});
         quick.append({"TabButton", {}, "TabBar { TabButton { text: 'First' } TabButton { text: 'Second' } }"});
         quick.append({"MenuItem", {}, "MenuItem { text: 'Selectable item'; checkable: true }"});
         quick.append({"MenuSeparator", {}, "Column { MenuItem { text: 'Open' } MenuSeparator { width: 180 } MenuItem { text: 'Save' } }"});
@@ -191,6 +193,7 @@ private:
     void showQuick(const Example& entry, QVBoxLayout* layout) {
         if (!engine) {
             engine = new QQmlEngine(this);
+            setAcceptancePhotoSources(engine->rootContext());
             auto* table = model(engine);
             auto* tree = model(engine);
             tree->item(0)->appendRow(new QStandardItem("Tree child"));
