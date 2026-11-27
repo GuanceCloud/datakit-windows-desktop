@@ -12,7 +12,8 @@ assert(segments.length, 'No replay segments');
 for (const item of capture) {
   if (item.upstreamStatus !== undefined) assert.equal(item.upstreamStatus, 200);
 }
-assert(!JSON.stringify(segments).includes('synthetic-web-secret-'), 'Private Web input leaked into replay');
+const allowInput = flags.includes('--allow-input');
+if (!allowInput) assert(!JSON.stringify(segments).includes('synthetic-web-secret-'), 'Private Web input leaked into replay');
 const webSegments = segments.filter(segment => segment.records.some(record => record.type === 2));
 assert(webSegments.length, 'No real Browser full DOM snapshot');
 const webViews = new Set(webSegments.map(segment => segment.view.id));
@@ -63,7 +64,9 @@ for (const view of webViews) {
   const panel = find('scroll-panel');
   const button = find('fallback-action');
   assert(input && panel && button, 'Missing acceptance DOM controls');
-  assert.equal(input.attributes.value, '***', 'Initial private input must be masked');
+  const runId = find('run-id')?.childNodes?.[0]?.textContent;
+  if (allowInput) assert(runId, 'Missing acceptance run ID in DOM');
+  assert.equal(input.attributes.value, allowInput ? `synthetic-web-secret-${runId}` : '***', 'Unexpected initial input value');
   assert([...nodes.values()].some(node => node.textContent === 'Qt WebEngine real DOM replay'));
   const incremental = records.filter(record => record.type === 3).map(record => record.data);
   const mutations = incremental.filter(data => data.source === 0);
@@ -73,7 +76,8 @@ for (const view of webViews) {
   assert(mutations.some(data => data.attributes?.some(change => change.attributes.style?.includes('220, 252, 231'))),
     'Missing style mutation');
   assert(incremental.some(data => data.source === 3 && data.id === panel.id && data.y === 180), 'Missing element scroll');
-  assert(incremental.some(data => data.source === 5 && data.id === input.id && data.text === '***'), 'Edited input is not masked');
+  const editedValue = allowInput ? `synthetic-web-secret-edited-${runId}` : '***';
+  assert(incremental.some(data => data.source === 5 && data.id === input.id && data.text === editedValue), 'Unexpected edited input value');
   const clicks = incremental.filter(data => data.source === 2 && data.id === button.id && data.type === 2);
   assert(clicks.length, 'Missing click on the DOM button');
   let mouseClick;

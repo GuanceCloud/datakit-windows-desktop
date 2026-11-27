@@ -36,5 +36,10 @@ target_link_libraries(guance_qt_acceptance PRIVATE
     Qt${QT_VERSION_MAJOR}::WebChannel
     Qt${QT_VERSION_MAJOR}::WebEngineWidgets)
 
+set(QT_ACCEPTANCE_DATAWAY_CONFIG "" CACHE FILEPATH "Local sample JSON to use for DataWay when launching the acceptance app")
+set(launch_command "\"%~dp0guance_qt_acceptance.exe\" %*")
+if(QT_ACCEPTANCE_DATAWAY_CONFIG)
+    set(launch_command "\"${CMAKE_COMMAND}\" -P \"${CMAKE_CURRENT_SOURCE_DIR}/start-dataway.cmake\" \"${QT_ACCEPTANCE_DATAWAY_CONFIG}\" \"%~dp0guance_qt_acceptance.exe\" %*")
+endif()
 file(GENERATE OUTPUT "$<TARGET_FILE_DIR:guance_qt_acceptance>/start-qt-acceptance.cmd"
-    CONTENT "@echo off\r\nsetlocal\r\nset \"PATH=$<TARGET_FILE_DIR:Qt${QT_VERSION_MAJOR}::Core>;$<TARGET_FILE_DIR:Guance::WindowsNative>;%PATH%\"\r\n\"%~dp0guance_qt_acceptance.exe\" %*\r\n")
+    CONTENT "@echo off\r\nsetlocal\r\nset \"PATH=$<TARGET_FILE_DIR:Qt${QT_VERSION_MAJOR}::Core>;$<TARGET_FILE_DIR:Guance::WindowsNative>;%PATH%\"\r\n${launch_command}\r\n")

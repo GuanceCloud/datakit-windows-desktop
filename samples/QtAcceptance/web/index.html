@@ -26,7 +26,7 @@
 <main>
   <h1>Qt WebEngine real DOM replay</h1>
   <p>Run ID: <code id="run-id">__RUN_ID__</code></p>
-  <label for="private-input">Synthetic private input (must be masked)</label>
+  <label for="private-input">Synthetic input for Replay</label>
   <input id="private-input" value="synthetic-web-secret-__RUN_ID__" aria-label="Synthetic Web Replay marker">
   <div class="row">
     <button id="fallback-action">Browser click Action</button>
@@ -89,7 +89,7 @@
     status.textContent = 'Real recording unavailable: provide dataflux-rum.js and enable native Replay.';
     return;
   }
-  rum.init({datakitOrigin: location.origin, defaultPrivacyLevel: 'mask-user-input'});
+  rum.init({datakitOrigin: location.origin, defaultPrivacyLevel: 'allow'});
   rum.setGlobalContextProperty('acceptance_run_id', runId);
   rum.startSessionReplayRecording();
   fixture.ready = true;
@@ -127,7 +127,7 @@
       document.getElementById('added-node').remove();
       document.getElementById('browser-log').click();
       document.getElementById('browser-error').click();
-      status.textContent = 'DOM scenario complete: mutation, scroll, masked input, add/remove.';
+      status.textContent = 'DOM scenario complete: mutation, scroll, input edit, add/remove.';
     }, 4800);
   };
   document.getElementById('browser-replay').addEventListener('click', fixture.run);

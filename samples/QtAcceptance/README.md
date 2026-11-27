@@ -7,7 +7,7 @@ The executable supports both Native Handle ownership modes:
 - `--mode standalone`: the Qt adapter creates, flushes, and destroys the Native Handle.
 - `--mode mixed`: application C++ owns the Native Handle while Qt borrows it. The Overview tab includes a detach/direct-C++-Action/re-attach probe.
 
-The application opens on **控件目录** (control catalog). Choose **Qt Widgets** or **Qt Quick / QML**, then select a control in its category to operate the live example. **返回控件目录** returns to the same category and scroll position. The catalog uses the same version-specific fixtures as the control regression suite. Composite controls such as table headers and tab buttons have individual entries. Optional graphics and print examples depend on the modules available in the Qt kit. Video playback is outside the current regression scope.
+The application opens on **Control Catalog**. Choose **Qt Widgets** or **Qt Quick / QML**, then select a control in its category to operate the live example. **Back to Catalog** returns to the same category and scroll position. The catalog uses the same version-specific fixtures as the control regression suite. Composite controls such as table headers and tab buttons have individual entries. Optional graphics and print examples depend on the modules available in the Qt kit. Video playback is outside the current regression scope.
 
 On the build machine, double-click `start-qt-acceptance.cmd` beside the executable to launch it with the corresponding Qt and SDK libraries. The catalog can be browsed without intake credentials. Configure the environment below for real-data acceptance.
 
@@ -16,6 +16,10 @@ The UI also contains independent tabs for Widgets, Qt Quick/QML, Qt Network, Qt 
 - receives explicit and automatically discovered `QNetworkAccessManager` requests;
 - displays only distributed-trace headers, never credentials or general request headers;
 - serves the WebEngine Browser RUM, Log, and Replay page over `http://127.0.0.1`.
+
+The WebEngine tab loads its test page on first selection and reuses it on
+subsequent visits. A manual run that stays on other tabs produces no View for
+`/web`. The automated web scenario selects the tab explicitly.
 
 ## Required environment
 
@@ -42,6 +46,11 @@ For a double-click/manual launch, an untracked `qt-acceptance.local.json` beside
 ```
 
 Process environment variables take precedence. DataWay client tokens remain environment-only; never commit the local runtime file.
+
+For a DataWay double-click launch, configure the acceptance build with
+`-DQT_ACCEPTANCE_DATAWAY_CONFIG=<absolute-path-to-rum.local.json>`. The generated
+`start-qt-acceptance.cmd` reads `datawayUrl`, `clientToken`, and `rumAppId` at
+launch time and passes them to the application through its process environment.
 
 Use a unique, non-sensitive run identifier for backend filtering:
 
@@ -85,12 +94,12 @@ and needs no Browser-side token. A missing bundle is reported as unavailable,
 rather than sending a synthetic empty DOM snapshot.
 
 The scenario records real DOM insertion/removal, text/style changes, element
-scrolling and a masked input update. Public fixture text uses `mask-user-input`;
-both the initial and edited synthetic secret must be `***` in replay. Check the
-decoded HTTP capture with:
+scrolling and an input update. The acceptance app allows text and images in Qt
+Replay and sets Browser RUM privacy to `allow`. Verify the initial and edited
+synthetic input values in the decoded HTTP capture with:
 
 ```powershell
-node src/Guance.Windows.Qt/tests/check_web_replay_capture.mjs <decoded-capture.json>
+node src/Guance.Windows.Qt/tests/check_web_replay_capture.mjs <decoded-capture.json> --allow-input
 ```
 
 This also checks the shared Native Session, Browser View and WebView slot IDs.
@@ -288,10 +297,10 @@ ownership must still be tested separately. These flags do not change SDK output.
 2. In Widgets, edit the synthetic marker, click all controls, resize the main window, and request a Replay snapshot.
 3. Open the top-level Qt Quick window, exercise every QML control, edit the synthetic marker, resize, and request a snapshot.
 4. In Network, run both requests. The loopback status log must show `traceparent` for `GuanceNetworkAccessManager`; the ordinary manager only needs a successful Resource.
-5. In WebEngine, confirm automatic attachment, exercise Browser Action/Log/Replay/Error, then explicitly pin the page. Disable automatic instrumentation and confirm the pinned page remains attached. Test explicit detach and denied-host rejection.
+5. Switch between Overview, Widgets, and Control Catalog before opening WebEngine. Check that no `/web` View has been recorded for this run. Open WebEngine, switch away, and return twice. Check that the first visit loaded `/web` and the subsequent visits reused its `view_id`. Confirm automatic attachment, exercise Browser Action/Log/Replay/Error, then explicitly pin the page. Disable automatic instrumentation and confirm the pinned page remains attached. Test explicit detach and denied-host rejection.
 6. Flush and confirm diagnostics show RUM, Replay, and Log upload successes with no terminal failures.
 7. Repeat in Mixed mode. Run the detach/direct-C++-Action/re-attach probe and confirm its Handle delta, attach, and automatic results are all `PASS`.
-8. In the Guance workspace, filter by `acceptance_run_id`, service, and the recorded time window. Verify Session/View correlation and confirm the synthetic Widgets, QML, and WebEngine privacy markers are absent from Replay.
+8. In the Guance workspace, filter by `acceptance_run_id`, service, and the recorded time window. Verify Session/View correlation, visibility of the synthetic Widgets, QML and WebEngine input values, and visibility of the Widgets and QML sample images in Replay.
 9. Enable the continuous long-page fixture above. Check real wheel/scrollbar input and smooth motion in both directions in Widgets, QML and WebEngine; compare captured positions and watch normal-speed online replay. Page-sized jumps, missing intermediate motion or content escaping its scroll viewport fail acceptance.
 
 Local queueing or HTTP success without matching backend evidence is not a pass.

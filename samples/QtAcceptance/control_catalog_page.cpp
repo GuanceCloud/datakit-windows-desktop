@@ -21,29 +21,29 @@ struct ControlGroup {
 // inherit the group of the Qt type they exercise.
 const QVector<ControlGroup>& controlGroups(bool quick) {
     static const QVector<ControlGroup> widgets = {
-        {"按钮", {"QPushButton", "QToolButton", "QCommandLinkButton", "QCheckBox", "QRadioButton", "QDialogButtonBox"}},
-        {"输入控件", {"QLineEdit", "QTextEdit", "QPlainTextEdit", "QKeySequenceEdit", "QComboBox", "QFontComboBox", "QSpinBox", "QDoubleSpinBox", "QDateEdit", "QTimeEdit", "QDateTimeEdit", "QSlider", "QScrollBar", "QDial", "QCalendarWidget"}},
-        {"显示控件", {"QLabel", "QTextBrowser", "QLCDNumber", "QProgressBar"}},
-        {"模型与视图", {"QListView", "QTableView", "QTreeView", "QColumnView", "QHeaderView", "QUndoView"}},
-        {"基于项的控件", {"QListWidget", "QTableWidget", "QTreeWidget"}},
-        {"容器与分页", {"QWidget", "QFrame", "QGroupBox", "QScrollArea", "QTabWidget", "QTabBar", "QToolBox", "QStackedWidget", "QSplitter", "QSplitterHandle"}},
-        {"主窗口与工具栏", {"QMainWindow", "QDockWidget", "QMdiArea", "QMdiSubWindow", "QMenuBar", "QMenu", "QToolBar", "QStatusBar", "QSizeGrip"}},
-        {"对话框与向导", {"QDialog", "QColorDialog", "QFontDialog", "QFileDialog", "QInputDialog", "QMessageBox", "QErrorMessage", "QProgressDialog", "QWizard", "QWizardPage", "QSplashScreen"}},
-        {"打印与预览", {"QPrintDialog", "QPageSetupDialog", "QPrintPreviewDialog", "QPrintPreviewWidget"}},
-        {"图形与嵌入视图", {"QGraphicsView", "QOpenGLWidget", "QRhiWidget", "QSvgWidget", "QQuickWidget", "QWebEngineView", "QFocusFrame", "QRubberBand"}}
+        {"Buttons", {"QPushButton", "QToolButton", "QCommandLinkButton", "QCheckBox", "QRadioButton", "QDialogButtonBox"}},
+        {"Input Controls", {"QLineEdit", "QTextEdit", "QPlainTextEdit", "QKeySequenceEdit", "QComboBox", "QFontComboBox", "QSpinBox", "QDoubleSpinBox", "QDateEdit", "QTimeEdit", "QDateTimeEdit", "QSlider", "QScrollBar", "QDial", "QCalendarWidget"}},
+        {"Display Widgets", {"QLabel", "QTextBrowser", "QLCDNumber", "QProgressBar"}},
+        {"Model/View Widgets", {"QListView", "QTableView", "QTreeView", "QColumnView", "QHeaderView", "QUndoView"}},
+        {"Item-Based Widgets", {"QListWidget", "QTableWidget", "QTreeWidget"}},
+        {"Containers and Pages", {"QWidget", "QFrame", "QGroupBox", "QScrollArea", "QTabWidget", "QTabBar", "QToolBox", "QStackedWidget", "QSplitter", "QSplitterHandle"}},
+        {"Main Windows and Toolbars", {"QMainWindow", "QDockWidget", "QMdiArea", "QMdiSubWindow", "QMenuBar", "QMenu", "QToolBar", "QStatusBar", "QSizeGrip"}},
+        {"Dialogs and Wizards", {"QDialog", "QColorDialog", "QFontDialog", "QFileDialog", "QInputDialog", "QMessageBox", "QErrorMessage", "QProgressDialog", "QWizard", "QWizardPage", "QSplashScreen"}},
+        {"Printing and Print Preview", {"QPrintDialog", "QPageSetupDialog", "QPrintPreviewDialog", "QPrintPreviewWidget"}},
+        {"Graphics and Embedded Views", {"QGraphicsView", "QOpenGLWidget", "QRhiWidget", "QSvgWidget", "QQuickWidget", "QWebEngineView", "QFocusFrame", "QRubberBand"}}
     };
     static const QVector<ControlGroup> qml = {
-        {"按钮", {"Button", "CheckBox", "DelayButton", "RadioButton", "RoundButton", "Switch", "ToolButton"}},
-        {"容器与导航", {"ApplicationWindow", "Frame", "GroupBox", "Page", "Pane", "ScrollView", "SplitView", "StackView", "SwipeView", "TabBar", "TabButton", "ToolBar", "ToolSeparator"}},
-        {"委托", {"CheckDelegate", "ItemDelegate", "RadioDelegate", "SwipeDelegate", "SwitchDelegate", "TreeViewDelegate"}},
-        {"指示器", {"BusyIndicator", "PageIndicator", "ProgressBar", "ScrollBar", "ScrollIndicator"}},
-        {"输入控件", {"ComboBox", "Dial", "RangeSlider", "Slider", "SpinBox", "TextArea", "TextField", "Tumbler"}},
-        {"菜单与弹层", {"Dialog", "DialogButtonBox", "Drawer", "Menu", "MenuBar", "MenuBarItem", "MenuItem", "MenuSeparator", "Popup", "ToolTip"}},
-        {"日历", {"DayOfWeekRow", "MonthGrid", "WeekNumberColumn"}},
-        {"项视图与选择", {"ListView", "GridView", "PathView", "TableView", "TreeView", "VerticalHeaderView", "HorizontalHeaderView", "SelectionRectangle"}},
-        {"文本", {"Label", "Text", "TextInput", "TextEdit"}},
-        {"可视项、定位器与窗口", {"Item", "Rectangle", "Row", "Column", "Grid", "Flow", "Flipable", "Flickable", "Window", "WindowContainer"}},
-        {"图像、绘制与着色器", {"Image", "BorderImage", "AnimatedImage", "AnimatedSprite", "SpriteSequence", "Canvas", "ShaderEffect", "ShaderEffectSource"}}
+        {"Buttons", {"Button", "CheckBox", "DelayButton", "RadioButton", "RoundButton", "Switch", "ToolButton"}},
+        {"Containers and Navigation", {"ApplicationWindow", "Frame", "GroupBox", "Page", "Pane", "ScrollView", "SplitView", "StackView", "SwipeView", "TabBar", "TabButton", "ToolBar", "ToolSeparator"}},
+        {"Delegates", {"CheckDelegate", "ItemDelegate", "RadioDelegate", "SwipeDelegate", "SwitchDelegate", "TreeViewDelegate"}},
+        {"Indicators", {"BusyIndicator", "PageIndicator", "ProgressBar", "ScrollBar", "ScrollIndicator"}},
+        {"Input Controls", {"ComboBox", "Dial", "RangeSlider", "Slider", "SpinBox", "TextArea", "TextField", "Tumbler"}},
+        {"Menus and Popups", {"Dialog", "DialogButtonBox", "Drawer", "Menu", "MenuBar", "MenuBarItem", "MenuItem", "MenuSeparator", "Popup", "ToolTip"}},
+        {"Calendar", {"DayOfWeekRow", "MonthGrid", "WeekNumberColumn"}},
+        {"Item Views and Selection", {"ListView", "GridView", "PathView", "TableView", "TreeView", "VerticalHeaderView", "HorizontalHeaderView", "SelectionRectangle"}},
+        {"Text", {"Label", "Text", "TextInput", "TextEdit"}},
+        {"Visual Items, Positioners, and Windows", {"Item", "Rectangle", "Row", "Column", "Grid", "Flow", "Flipable", "Flickable", "Window", "WindowContainer"}},
+        {"Images, Painting, and Shaders", {"Image", "BorderImage", "AnimatedImage", "AnimatedSprite", "SpriteSequence", "Canvas", "ShaderEffect", "ShaderEffectSource"}}
     };
     return quick ? qml : widgets;
 }
@@ -114,7 +114,7 @@ private:
             auto* grid = grids.value(entry.name.section('-', 0, 0));
             if (!grid) {
                 if (!other) {
-                    auto* group = new QGroupBox(QStringLiteral("其他控件"));
+                    auto* group = new QGroupBox(QStringLiteral("Other Controls"));
                     other = new QGridLayout(group);
                     groups->addWidget(group);
                 }
@@ -137,7 +137,7 @@ private:
         auto* detail = new QWidget;
         auto* layout = new QVBoxLayout(detail);
         auto* header = new QHBoxLayout;
-        auto* back = new QPushButton(QStringLiteral("返回控件目录"));
+        auto* back = new QPushButton(QStringLiteral("Back to Catalog"));
         header->addWidget(back);
         header->addWidget(new QLabel(path + "  /  " + entry.name));
         header->addStretch();
@@ -155,8 +155,8 @@ private:
         if (!entry.widget) {
             showQuick(entry, layout);
         } else if (entry.name == "QPrintDialog" || entry.name == "QPageSetupDialog") {
-            auto* open = new QPushButton(QStringLiteral("打开系统对话框"));
-            layout->addWidget(open);
+            auto* open = new QPushButton(QStringLiteral("Open System Dialog"));
+            layout->addWidget(open, 0, Qt::AlignLeft);
             connect(open, &QPushButton::clicked, detail, [detail, create = entry.widget] {
                 std::unique_ptr<QWidget> dialog(create());
                 dialog->setParent(detail, Qt::Dialog);
@@ -166,7 +166,25 @@ private:
         } else {
             auto* widget = entry.widget();
             widget->setParent(detail, Qt::Widget);
-            layout->addWidget(widget);
+            if (auto* band = qobject_cast<QRubberBand*>(widget)) {
+                // An overlay normally gets its selection bounds from its parent.
+                band->setFixedSize(180, 90);
+            } else if (qobject_cast<QStatusBar*>(widget)) {
+                widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            } else if (qobject_cast<QSplitter*>(widget) || qobject_cast<QMainWindow*>(widget)) {
+                // Simple label fixtures alone give these workspaces a one-line size hint.
+                widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+            }
+            const auto expand = widget->sizePolicy().expandingDirections();
+            if (expand.testFlag(Qt::Vertical) ||
+                (widget->sizeHint().isEmpty() && widget->maximumHeight() == QWIDGETSIZE_MAX)) {
+                layout->addWidget(widget, 1);
+            } else {
+                const Qt::Alignment alignment = expand.testFlag(Qt::Horizontal) ? Qt::Alignment{} : Qt::AlignLeft;
+                layout->addWidget(widget, 0, alignment);
+                layout->addStretch(1);
+            }
+            widget->show();
         }
     }
 
@@ -188,6 +206,7 @@ private:
             auto* error = new QLabel(component.errorString());
             error->setWordWrap(true);
             layout->addWidget(error);
+            layout->addStretch(1);
             return;
         }
         auto* window = qobject_cast<QQuickWindow*>(root);
@@ -204,7 +223,7 @@ private:
         if (QStringList{"Menu", "Popup", "Dialog", "ToolTip", "Drawer"}.contains(entry.name)) {
             for (auto* popup : root->findChildren<QObject*>()) {
                 if (popup->metaObject()->indexOfProperty("opened") < 0) continue;
-                auto* open = new QPushButton(QStringLiteral("打开弹层"));
+                auto* open = new QPushButton(QStringLiteral("Open Popup"));
                 layout->addWidget(open);
                 connect(open, &QPushButton::clicked, popup, [popup] { QMetaObject::invokeMethod(popup, "open"); });
                 QTimer::singleShot(0, open, &QPushButton::click);

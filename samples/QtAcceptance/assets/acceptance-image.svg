@@ -9,5 +9,5 @@
   <circle cx="110" cy="120" r="58" fill="#ffffff" fill-opacity="0.24"/>
   <path d="M80 135l36-45 28 34 25-23 44 55H80z" fill="#ffffff" fill-opacity="0.9"/>
   <text x="250" y="105" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="30" font-weight="600">Replay image privacy</text>
-  <text x="250" y="150" fill="#e0e7ff" font-family="Segoe UI, sans-serif" font-size="22">This image should be masked.</text>
+  <text x="250" y="150" fill="#e0e7ff" font-family="Segoe UI, sans-serif" font-size="22">Visible in Replay</text>
 </svg>

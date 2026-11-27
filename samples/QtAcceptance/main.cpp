@@ -21,6 +21,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMainWindow>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -203,7 +204,7 @@ private:
                 reason = "Not Found";
                 body = "// Browser RUM bundle missing. See samples/QtAcceptance/README.md.\n";
             }
-        } else if (parsed.path() == QStringLiteral("/favicon.ico")) {
+        } else if (parsed.path() == QStringLiteral("/favicon.ico") || parsed.path() == QStringLiteral("/policy-check")) {
             statusCode = 204;
             reason = "No Content";
         } else {
@@ -324,7 +325,7 @@ public:
         guance::qt::WebEngineOptions emptyPolicy;
         guance::qt::WebEngineInstrumentation::configure(emptyPolicy);
         QWebEnginePage policyProbe;
-        policyProbe.setUrl(QUrl(localBaseUrl.toString() + QStringLiteral("/web")));
+        policyProbe.setUrl(localBaseUrl.resolved(QUrl(QStringLiteral("/policy-check"))));
         defaultWebPolicyRejected_ = !guance::qt::WebEngineInstrumentation::attach(&policyProbe);
         guance::qt::WebEngineInstrumentation::detach(&policyProbe);
 
@@ -342,9 +343,9 @@ public:
         guance::qt::WebEngineInstrumentation::configure(web);
 
         automaticOptions_.replay.snapshotIntervalMs = 2'000;
-        automaticOptions_.replay.privacy.text = guance::qt::ReplayTextPrivacy::maskAll;
+        automaticOptions_.replay.privacy.text = guance::qt::ReplayTextPrivacy::allow;
         automaticOptions_.replay.privacy.touch = guance::qt::ReplayTouchPrivacy::show;
-        automaticOptions_.replay.privacy.image = guance::qt::ReplayImagePrivacy::maskAll;
+        automaticOptions_.replay.privacy.image = guance::qt::ReplayImagePrivacy::maskNone;
         QString error;
         const bool enabled = sdk.enableAutomaticInstrumentation(automaticOptions_, &error);
         if (result != nullptr) {
@@ -481,7 +482,7 @@ public:
         if (!environmentFlag("GUANCE_QT_ACCEPTANCE_NATIVE_ONLY", false)) addWebEngineTab();
         addDiagnosticsTab();
         auto* catalog = createControlCatalogPage(tabs_);
-        tabs_->addTab(catalog, QStringLiteral("控件目录"));
+        tabs_->addTab(catalog, QStringLiteral("Control Catalog"));
         tabs_->setCurrentWidget(catalog);
         if (environmentFlag("GUANCE_QT_ACCEPTANCE_SCROLL_PROBE", false)) addScrollTab();
 
@@ -592,9 +593,10 @@ public:
 
         QTimer::singleShot(2'000, this, [this]() {
             if (qmlWindow_ != nullptr) guance::qt::QmlInstrumentation::captureSnapshot(qmlWindow_.data());
-            // Qt5 defers rendering/loading for an unselected WebEngine tab.
-            tabs_->setCurrentWidget(webView_->parentWidget());
-            runAutomatedWebProbe(40);
+            if (webTab_) {
+                tabs_->setCurrentWidget(webTab_);
+                runAutomatedWebProbe(40);
+            }
         });
 
         QTimer::singleShot(6'000, this, [this]() {
@@ -611,7 +613,8 @@ public:
     }
 
     void runWebScenario() {
-        tabs_->setCurrentWidget(webView_->parentWidget());
+        if (!webTab_) return;
+        tabs_->setCurrentWidget(webTab_);
         raise();
         activateWindow();
         runAutomatedWebProbe(40);
@@ -800,10 +803,9 @@ private:
     void addWidgetsTab() {
         auto* tab = new QWidget(tabs_);
         auto* layout = new QVBoxLayout(tab);
-        layout->addWidget(new QLabel(QStringLiteral("Edit this synthetic value. Replay must not reveal it:"), tab));
+        layout->addWidget(new QLabel(QStringLiteral("Edit this synthetic value and check it in Replay."), tab));
         auto* input = new QLineEdit(secretMarker_, tab);
         input->setObjectName(QStringLiteral("acceptancePrivateInput"));
-        guance::qt::Sdk::instance().setReplayTextPrivacy(input, guance::qt::ReplayTextPrivacy::maskAllInputs);
         layout->addWidget(input);
 
         auto* image = new QLabel(tab);
@@ -812,9 +814,8 @@ private:
         QPainter painter(&pixmap);
         painter.setPen(Qt::white);
         painter.setFont(QFont(QStringLiteral("Segoe UI"), 18, QFont::Bold));
-        painter.drawText(pixmap.rect(), Qt::AlignCenter, QStringLiteral("Synthetic image - Replay must mask this"));
+        painter.drawText(pixmap.rect(), Qt::AlignCenter, QStringLiteral("Synthetic image for Replay"));
         image->setPixmap(pixmap.scaledToWidth(520, Qt::SmoothTransformation));
-        guance::qt::Sdk::instance().setReplayImagePrivacy(image, guance::qt::ReplayImagePrivacy::maskAll);
         layout->addWidget(image);
 
         auto* controls = new QHBoxLayout();
@@ -933,7 +934,14 @@ private:
     }
 
     void addWebEngineTab() {
-        auto* tab = new QWidget(tabs_);
+        webTab_ = new QWidget(tabs_);
+        tabs_->addTab(webTab_, QStringLiteral("WebEngine"));
+        connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+            if (tabs_->widget(index) == webTab_ && !webView_) populateWebEngineTab(webTab_);
+        });
+    }
+
+    void populateWebEngineTab(QWidget* tab) {
         auto* layout = new QVBoxLayout(tab);
         auto* controls = new QHBoxLayout();
         controls->addWidget(button(QStringLiteral("Explicit attach (pin)"), [this]() {
@@ -975,7 +983,6 @@ private:
                      guance::qt::WebEngineInstrumentation::isAttached(webView_->page()) ? QStringLiteral("yes") : QStringLiteral("no")));
         });
         layout->addWidget(webView_, 1);
-        tabs_->addTab(tab, QStringLiteral("WebEngine"));
         webView_->setUrl(server_.webUrl());
     }
 
@@ -1057,6 +1064,7 @@ private:
     QPlainTextEdit* diagnostics_ = nullptr;
     guance::qt::GuanceNetworkAccessManager* guanceManager_ = nullptr;
     QNetworkAccessManager* plainManager_ = nullptr;
+    QWidget* webTab_ = nullptr;
     QWebEngineView* webView_ = nullptr;
     QPointer<QQuickView> qmlWindow_;
     QVariantList visualCheckpoints_;
@@ -1070,6 +1078,7 @@ private:
 
 int main(int argc, char** argv) {
     acceptanceCheckpoint("creating QApplication");
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     QApplication application(argc, argv);
     acceptanceCheckpoint("QApplication created");
     application.setApplicationName(QStringLiteral("Guance Qt Acceptance"));

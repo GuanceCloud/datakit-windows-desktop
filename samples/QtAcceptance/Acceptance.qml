@@ -33,7 +33,6 @@ Rectangle {
             Layout.fillWidth: true
             text: acceptanceSecretMarker
             placeholderText: "Synthetic Replay privacy marker"
-            Replay.textPrivacy: Replay.MaskAllInputs
         }
 
         Image {
@@ -41,7 +40,6 @@ Rectangle {
             Layout.preferredHeight: 120
             fillMode: Image.PreserveAspectFit
             source: "qrc:/qt_acceptance/assets/acceptance-image.svg"
-            Replay.imagePrivacy: Replay.MaskImages
         }
 
         GridLayout {
@@ -96,7 +94,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: "Resize this window, focus and edit the synthetic marker, and click the controls. "
-                  + "Replay must mask the TextField and image while retaining touch locations."
+                  + "Check the TextField value, image and touch locations in Replay."
             color: "#374151"
         }
 
