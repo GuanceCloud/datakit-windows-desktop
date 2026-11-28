@@ -1,6 +1,7 @@
 #include "guance_qt.hpp"
 #include "guance_qt_network.hpp"
 #include "guance_qt_widgets.hpp"
+#include "replay_privacy_example.hpp"
 
 #include <QApplication>
 #include <QLabel>
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
     window.setWindowTitle(QStringLiteral("Guance Qt standalone mode"));
     auto* layout = new QVBoxLayout(&window);
     layout->addWidget(new QLabel(QStringLiteral("Qt owns the Native SDK Handle."), &window));
+    layout->addWidget(createReplayPrivacyExample(&window, QStringLiteral("synthetic-qt-secret-standalone")));
     auto* button = new QPushButton(QStringLiteral("Record manual Action"), &window);
     layout->addWidget(button);
     QObject::connect(button, &QPushButton::clicked, []() {

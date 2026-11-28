@@ -28,11 +28,29 @@ Rectangle {
             color: "#4b5563"
         }
 
-        TextField {
-            id: privateInput
+        GridLayout {
             Layout.fillWidth: true
-            text: acceptanceSecretMarker
-            placeholderText: "Synthetic Replay privacy marker"
+            columns: 3
+
+            Label { text: "Public input" }
+            Label { text: "Masked input" }
+            Label { text: "Hidden container" }
+
+            TextField {
+                Layout.fillWidth: true
+                text: "Public QML note"
+            }
+            TextField {
+                Layout.fillWidth: true
+                text: acceptanceSecretMarker
+                Replay.textPrivacy: Replay.MaskAllInputs
+            }
+            Item {
+                implicitWidth: hiddenLabel.implicitWidth
+                implicitHeight: hiddenLabel.implicitHeight
+                Replay.hidden: true
+                Label { id: hiddenLabel; text: "synthetic-qt-hidden-child" }
+            }
         }
 
         Image {
@@ -102,8 +120,8 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Resize this window, focus and edit the synthetic marker, and click the controls. "
-                  + "Check the TextField value, images and touch locations in Replay."
+            text: "Edit both inputs and capture a replay. The public input stays readable, "
+                  + "the masked input shows asterisks, and the hidden container appears as a placeholder."
             color: "#374151"
         }
 

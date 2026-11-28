@@ -1,6 +1,7 @@
 #include "guance_qt.hpp"
 #include "guance_qt_widgets.hpp"
 #include "guance_sdk.h"
+#include "replay_privacy_example.hpp"
 
 #include <QApplication>
 #include <QLabel>
@@ -33,6 +34,7 @@ int main(int argc, char** argv) {
     window.setWindowTitle(QStringLiteral("Guance Qt mixed mode"));
     auto* layout = new QVBoxLayout(&window);
     layout->addWidget(new QLabel(QStringLiteral("The application owns the Native SDK Handle."), &window));
+    layout->addWidget(createReplayPrivacyExample(&window, QStringLiteral("synthetic-qt-secret-mixed")));
     window.show();
 
     const int result = application.exec();

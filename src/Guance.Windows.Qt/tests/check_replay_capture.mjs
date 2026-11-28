@@ -54,7 +54,9 @@ for (const {segment} of segments) {
   const records = views.get(segment.view.id) || [];
   records.push(...segment.records);
   views.set(segment.view.id, records);
-  assert(!JSON.stringify(segment.records).includes('synthetic-qt-secret-'), 'Private acceptance input leaked');
+  const serializedRecords = JSON.stringify(segment.records);
+  assert(!serializedRecords.includes('synthetic-qt-secret-'), 'Private acceptance input leaked');
+  assert(!serializedRecords.includes('synthetic-qt-hidden-child'), 'Hidden acceptance child leaked');
   for (const record of segment.records) {
     if (record.type === 11 && record.data?.source === 9 && record.data.pointerType === 'mouse') {
       const data = record.data;

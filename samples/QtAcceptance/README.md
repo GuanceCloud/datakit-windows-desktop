@@ -104,9 +104,8 @@ and needs no Browser-side token. A missing bundle is reported as unavailable,
 rather than sending a synthetic empty DOM snapshot.
 
 The scenario records real DOM insertion/removal, text/style changes, element
-scrolling and an input update. The acceptance app allows text and images in Qt
-Replay and sets Browser RUM privacy to `allow`. Verify the initial and edited
-synthetic input values in the decoded HTTP capture with:
+scrolling and an input update. Browser RUM privacy is set to `allow`. Verify
+the initial and edited WebEngine input values in the decoded HTTP capture with:
 
 ```powershell
 node src/Guance.Windows.Qt/tests/check_web_replay_capture.mjs <decoded-capture.json> --allow-input
@@ -140,7 +139,7 @@ node src/Guance.Windows.Qt/tests/check_replay_capture.mjs <decoded-capture.json>
 ```
 
 The checker consumes decoded actual HTTP captures, checks text styles and viewport
-metadata, rejects the synthetic private input marker, and optionally runs the
+metadata, rejects both the masked input value and the hidden child marker, and optionally runs the
 webclient's text-style renderer against every captured text node.
 `--single-window` also rejects Widgets and QML full snapshots overwriting the
 same View. Snapshots follow the window associated with the automatic View;
@@ -304,13 +303,13 @@ omits the WebEngine tab for native-only View selection checks; mixed Browser/Vie
 ownership must still be tested separately. These flags do not change SDK output.
 
 1. Start Standalone and confirm the Overview reports SDK active, owned Handle, and default empty WebEngine policy rejection `PASS`.
-2. In Widgets, edit the synthetic marker, click all controls, resize the main window, and request a Replay snapshot.
-3. Open the top-level Qt Quick window, exercise every QML control, edit the synthetic marker, resize, and request a snapshot.
+2. In Widgets, edit **Public input** and **Masked input** with distinct sample values. Note the child label inside **Hidden container**, then click the action controls, resize the main window, and request a Replay snapshot.
+3. Open the top-level Qt Quick window and repeat the same checks on its three controls. Exercise the QML actions, resize, and request a snapshot.
 4. In Network, run both requests. The loopback status log must show `traceparent` for `GuanceNetworkAccessManager`; the ordinary manager only needs a successful Resource.
 5. Switch between Overview, Widgets, and Control Catalog before opening WebEngine. Check that no `/web` View has been recorded for this run. Open WebEngine, switch away, and return twice. Check that the first visit loaded `/web` and the subsequent visits reused its `view_id`. Confirm automatic attachment, exercise Browser Action/Log/Replay/Error, then explicitly pin the page. Disable automatic instrumentation and confirm the pinned page remains attached. Test explicit detach and denied-host rejection.
 6. Flush and confirm diagnostics show RUM, Replay, and Log upload successes with no terminal failures.
 7. Repeat in Mixed mode. Run the detach/direct-C++-Action/re-attach probe and confirm its Handle delta, attach, and automatic results are all `PASS`.
-8. In the Guance workspace, filter by `acceptance_run_id`, service, and the recorded time window. Verify Session/View correlation, visibility of the synthetic Widgets, QML and WebEngine input values, and visibility of the Widgets and QML sample images in Replay.
+8. In the Guance workspace, filter by `acceptance_run_id`, service, and the recorded time window. In both Widgets and QML Replay, check that the public value and its edits are readable, the masked value and its edits appear as asterisks, and the hidden container appears as one placeholder with its child label omitted. Also verify Session/View correlation and visibility of the WebEngine sample input and the Widgets and QML sample images.
 9. Enable the continuous long-page fixture above. Check real wheel/scrollbar input and smooth motion in both directions in Widgets, QML and WebEngine; compare captured positions and watch normal-speed online replay. Page-sized jumps, missing intermediate motion or content escaping its scroll viewport fail acceptance.
 
 Local queueing or HTTP success without matching backend evidence is not a pass.

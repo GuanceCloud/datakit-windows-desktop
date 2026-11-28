@@ -1,5 +1,6 @@
 #include "control_catalog_page.hpp"
 #include "photo_sources.hpp"
+#include "../QtSample/replay_privacy_example.hpp"
 #include "guance_qt.hpp"
 #include "guance_qt_network.hpp"
 #include "guance_qt_qml.hpp"
@@ -21,7 +22,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
-#include <QLineEdit>
 #include <QLocale>
 #include <QMainWindow>
 #include <QNetworkReply>
@@ -804,10 +804,7 @@ private:
     void addWidgetsTab() {
         auto* tab = new QWidget(tabs_);
         auto* layout = new QVBoxLayout(tab);
-        layout->addWidget(new QLabel(QStringLiteral("Edit this synthetic value and check it in Replay."), tab));
-        auto* input = new QLineEdit(secretMarker_, tab);
-        input->setObjectName(QStringLiteral("acceptancePrivateInput"));
-        layout->addWidget(input);
+        layout->addWidget(createReplayPrivacyExample(tab, secretMarker_));
 
         auto* image = new QLabel(tab);
         QPixmap pixmap(640, 180);
