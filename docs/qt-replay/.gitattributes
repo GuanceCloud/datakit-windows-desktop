@@ -1,3 +1,8 @@
 # Preserve the original bytes of evidence and archived reports.
 evidence/** -text
 history/** -text
+index.html -text
+report.md -text
+report.json -text
+*.csv -text
+support/** -text

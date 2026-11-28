@@ -2,7 +2,7 @@
 
 ## Qt Session Replay reports
 
-- Maintain the Qt control comparison report in `docs/qt-replay/`. For each new acceptance round, follow the archive README, add a dated snapshot with its evidence, and update the current report and history links.
+- Maintain the complete Qt control comparison report at `docs/qt-replay/index.html` alongside its Markdown, JSON and CSV exports. For each acceptance round, update the current report and follow its README to archive a dated snapshot with evidence.
 
 ## Main Branch Safety
 

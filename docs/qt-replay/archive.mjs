@@ -4,11 +4,11 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const [date, input, savedEdition] = process.argv.slice(2);
-if (!/^\d{4}-\d{2}-\d{2}(?:\.\d+)?$/.test(date) || !input || !/^(?:index|visual-review-\d{8})\.html$/.test(path.basename(input))) {
-  throw new Error('Usage: node archive.mjs YYYY-MM-DD[.N] path/to/report.html [saved-edition-directory]');
-}
 const archive = path.dirname(fileURLToPath(import.meta.url));
+const [date, input = path.join(archive, 'index.html'), savedEdition] = process.argv.slice(2);
+if (!/^\d{4}-\d{2}-\d{2}(?:\.\d+)?$/.test(date) || !input || !/^(?:index|visual-review-\d{8})\.html$/.test(path.basename(input))) {
+  throw new Error('Usage: node archive.mjs YYYY-MM-DD[.N] [path/to/report.html] [saved-edition-directory]');
+}
 const repository = path.resolve(archive, '../..');
 const edition = path.join(archive, 'history', date);
 const source = path.resolve(input);

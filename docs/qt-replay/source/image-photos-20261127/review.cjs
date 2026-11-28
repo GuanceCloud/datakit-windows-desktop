@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 
-const directory = path.basename(__dirname);
+const directory = 'source/' + path.basename(__dirname);
 const title = 'Image 真实照片专项 · 2026-11-27';
 const scope = 'QtAcceptance 的两个 QML 入口均使用允许图片的隐私设置。左侧通过 file URL 读取火箭发射 JPEG，右侧通过 HTTPS 加载宇航员肖像 PNG。将远端地址改为拒绝连接的本机 HTTP 地址后，检查左图能否继续显示。';
 const result = '两个版本的两个入口均通过照片内容检查。加载成功时，Qt 原图与本地回放里均可辨认左侧火箭和右侧宇航员。远端请求失败时，右侧为空，左侧火箭仍可见。';
