@@ -1,5 +1,7 @@
 # Qt 5 / Qt 6 扩展视觉验收
 
+[Privacy mask 隐私设置对照](support/privacy-mask.html) · Qt 5.15.2 与 6.8.3 的 Widgets、QML 各有 14 组，共 56 组。包含文本、图片、点击位置、整块控件隐藏、SDK 默认设置，以及只给一个普通输入框打码的编辑前后对照。 [查看单个输入框编辑前后对比](support/privacy-mask.html#singleInput)
+
 标准：主要内容有对应可见元素即通过，外观差异仅备注。目录含状态变体与组合样例，不等于所有可选 Qt 模块。
 
 | 版本 | ✅ | ❌ | ⚠️ |

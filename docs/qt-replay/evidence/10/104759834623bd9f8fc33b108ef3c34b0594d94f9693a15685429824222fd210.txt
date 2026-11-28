@@ -1,0 +1,15 @@
+@echo off
+setlocal
+pushd "%~dp0..\.."
+set "ADDON=%CD%\.build\legacy-20261118\qt-addon"
+set "PATH=%ADDON%\bin;D:\Dev\Qt\6.8.3\msvc2022_64\bin;%PATH%"
+set "QT_PLUGIN_PATH=%ADDON%\plugins;D:\Dev\Qt\6.8.3\msvc2022_64\plugins"
+set "QT_MEDIA_BACKEND=ffmpeg"
+set "QSG_RHI_PREFER_SOFTWARE_RENDERER=1"
+set "QT_QUICK_BACKEND="
+set "QSG_RHI_BACKEND=d3d11"
+set "QSG_RENDER_LOOP=basic"
+set "QT_OPENGL=software"
+set "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
+".build\legacy-20261118\build6\Release\guance_qt_control_gallery.exe" --renderer ".build\qt-control-coverage-20261117\gallery-runtime.html" --output ".build\qt-control-regression-20261117\qt6-manual"
+popd

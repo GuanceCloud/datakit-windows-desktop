@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.20)
+project(QtReplayPrivacyReview LANGUAGES CXX)
+find_package(GuanceWindowsNative CONFIG REQUIRED)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Test)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Quick Qml Test)
+add_executable(privacy_capture capture.cpp)
+add_executable(single_input_capture single_input.cpp)
+foreach(target privacy_capture single_input_capture)
+    target_compile_features(${target} PRIVATE cxx_std_17)
+    target_include_directories(${target} PRIVATE ../../../../src/Guance.Windows.Qt/src)
+    target_link_libraries(${target} PRIVATE Guance::WindowsQtWidgets Guance::WindowsQtQml
+        Qt${QT_VERSION_MAJOR}::Qml Qt${QT_VERSION_MAJOR}::Test)
+endforeach()

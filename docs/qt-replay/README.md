@@ -4,10 +4,14 @@
 
 当前版本覆盖 Qt 5.15.2 和 Qt 6.8.3 的 Widgets 与 Qt Quick / QML。HTML 可按控件、版本和结果筛选，查看 Qt 原图、回放图与采集数据。控件目录中有状态变体和组合样例，报告按各轮注明的验收标准判定。
 
+[打开 Privacy mask 对照组](support/privacy-mask.html)。选择 Qt 版本、框架和设置，可查看 56 组原图、回放与采集 JSON。[指定单个输入框打码](support/privacy-mask.html#singleInput) 展示两个同级普通输入框在编辑前后的差异。
+
 ## 历史版本
 
 | 验收日期 | 本轮内容 | 报告 |
 | --- | --- | --- |
+| 2026-11-28（第二轮） | 两版 Qt 的 Widgets 与 QML 各补充编辑前后两组，只遮盖指定输入框，同级输入框保留明文。 | [完整快照](history/2026-11-28.2/index.html) · [指定单个输入框打码](history/2026-11-28.2/support/privacy-mask.html#singleInput) |
+| 2026-11-28 | 两版 Qt 的 Widgets 与 QML 各采集 12 组隐私设置对照，包含原图、回放、指针事件。 | [完整快照](history/2026-11-28/index.html) · [Privacy mask 对照](history/2026-11-28/support/privacy-mask.html) |
 | 2026-11-27 | 在两个 QML 入口补验本地 JPEG、远端 PNG 及远端失败场景，附 8 组原图与回放对照。 | [全控件报告](history/2026-11-27/index.html) · [直达真实照片专项](history/2026-11-27/index.html#image-photos) |
 | 2026-11-20 | 真实照片专项加入前的完整快照，包含 Qt 5 TreeView 文字重影复验。两版分别记录 158 和 162 项目录通过结论。 | [全控件报告](history/2026-11-20/index.html) · [逐控件结论](history/2026-11-20/report.md) |
 | 2026-11-16 | 每个版本各 89 个用例，按控件比较 Qt 原图、修复前回放和当时的回放结果。 | [Qt 5 对比](history/2026-11-16/qt5.html) · [Qt 6 对比](history/2026-11-16/qt6.html) |

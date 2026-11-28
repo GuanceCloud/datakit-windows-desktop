@@ -253,4 +253,9 @@ ${photoReview.html}
 fs.writeFileSync(path.join(output,'visual-review-20261117.html'),html);
 const statsRows=['qt5','qt6'].map(k=>`| ${k} | ${inventoryStats[k]['✅']} | ${inventoryStats[k]['❌']} | ${inventoryStats[k]['⚠️']} |`).join('\n');
 fs.writeFileSync(path.join(output,'visual-review-20261117.md'),'# Qt 5 / Qt 6 扩展视觉验收\n\n标准：主要内容有对应可见元素即通过，外观差异仅备注。目录含状态变体与组合样例，不等于所有可选 Qt 模块。\n\n| 版本 | ✅ | ❌ | ⚠️ |\n|---|---:|---:|---:|\n'+statsRows+'\n\n新增 129 项尝试，126 项有配对视觉证据；Qt 5 和 Qt 6 各排除两项 Windows 原生对话框，原生窗口回放证据单独保留。目录核查发现的 4 项 Qt 5 控件均已于 11-18 补测通过，两版 QVideoWidget 均归入“暂不支持”，历史视频配对图单列保存。\n\n[图片验收页](visual-review-20261117.html) · [逐控件目录](control-inventory-20261117.csv) · [人工回归说明](support/hrhg-layout-20261116-extended-regression-20261117.md)\n\n'+photoReview.markdown+'\n\n## 逐控件记录\n\n| 版本 | 框架 | 控件 | 判定 | 观察 | 证据 |\n|---|---|---|:---:|---|---|\n'+records.map(r=>`| ${r.qtVersion} | ${r.family} | ${r.control} | ${r.verdict} | ${r.observation} | ${r.comparison?`[配对图](${r.comparison})`:'无配对图'} |`).join('\n'));
+const privacy = JSON.parse(fs.readFileSync(path.join(root,'report.json'),'utf8')).privacyReview;
+if (privacy) require('./privacy/review.cjs').integrate(output, {
+  html:'visual-review-20261117.html', md:'visual-review-20261117.md',
+  json:'visual-review-20261117.json', csv:'visual-review-20261117.csv'
+}, privacy.cases);
 console.log(JSON.stringify({records:records.length,matrixRows:matrix.length,stats,inventoryStats,newRecords:captureRuns.map(r=>({kit:r.kit,cases:r.cases})),pending:records.filter(r=>r.round==='extended'&&r.verdict==='⚠️').map(r=>r.kit+'/'+r.control)}));

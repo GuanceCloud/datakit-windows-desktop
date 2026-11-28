@@ -1,0 +1,11 @@
+@echo off
+setlocal
+pushd "%~dp0..\.."
+set "PATH=D:\Dev\Qt\5.15.2\msvc2019_64\bin;%PATH%"
+set "QT_QUICK_BACKEND="
+set "QSG_RHI_BACKEND="
+set "QSG_RENDER_LOOP=basic"
+set "QT_OPENGL=software"
+set "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
+".build\qt5-split-20261024\Release\guance_qt_control_gallery.exe" --renderer ".build\qt-control-coverage-20261117\gallery-runtime.html" --output ".build\qt-control-regression-20261117\qt5-manual"
+popd
