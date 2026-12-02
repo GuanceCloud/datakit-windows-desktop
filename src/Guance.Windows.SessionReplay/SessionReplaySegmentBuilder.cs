@@ -65,7 +65,10 @@ internal sealed class SessionReplaySegmentBuilder
         WriteAscii(output, $"--{boundary}--\r\n");
 
         var body = output.ToArray();
-        RememberDebugPayload(contentType, body, Encoding.UTF8.GetString(segment));
+        if (SdkDiagnostics.IsEnabled)
+        {
+            RememberDebugPayload(contentType, Encoding.UTF8.GetString(segment));
+        }
         return (contentType, body);
     }
 
@@ -110,7 +113,15 @@ internal sealed class SessionReplaySegmentBuilder
         return output.ToArray();
     }
 
-    private static void RememberDebugPayload(string contentType, byte[] body, string payload)
+    internal static void ForgetDebugPayload(string contentType)
+    {
+        lock (DebugPayloadGate)
+        {
+            DebugPayloadsByContentType.Remove(contentType);
+        }
+    }
+
+    private static void RememberDebugPayload(string contentType, string payload)
     {
         lock (DebugPayloadGate)
         {

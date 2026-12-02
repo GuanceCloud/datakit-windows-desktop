@@ -13,6 +13,75 @@ namespace Guance.Windows.Tests;
 [Trait("Category", "Phase2")]
 public sealed class SessionReplayTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConsumedReplayKeepsSequenceOnlyWhileViewIsActive(bool stopBeforeEnd)
+    {
+        var cache = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var uploads = new List<(string ContentType, int Index)>();
+        try
+        {
+            await using var client = new GuanceClient(new GuanceConfig
+            {
+                DatakitUrl = "http://127.0.0.1:9529", RumAppId = "app", CacheDirectory = cache,
+                SessionReplay = new RumSessionReplayConfig { Enabled = true, SamplingRate = 100 },
+                Upload = new UploadOptions { MaxRequestsPerSecond = 0 },
+                HttpMessageHandlerFactory = () => new ReplayAckHandler(uploads)
+            });
+            client.StartView("Invoice");
+            var oldId = new WeakReference(client.GetActiveViewCorrelation().Id!);
+            client.CaptureSessionReplayInteraction("click", "first");
+            await client.FlushAsync();
+            client.StopSessionReplayRecording();
+            client.StartSessionReplayRecording();
+            client.CaptureSessionReplayInteraction("click", "second");
+            await client.FlushAsync();
+
+            if (stopBeforeEnd)
+            {
+                client.StopSessionReplayRecording();
+            }
+            client.StopView();
+            await client.FlushAsync();
+            Assert.Equal(stopBeforeEnd ? new[] { 0, 1 } : new[] { 0, 1, 2 }, uploads.Select(upload => upload.Index));
+            foreach (var upload in uploads)
+            {
+                Assert.Null(SessionReplaySegmentBuilder.TryGetDebugPayload(upload.ContentType, Array.Empty<byte>()));
+            }
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Assert.False(oldId.IsAlive);
+        }
+        finally
+        {
+            if (Directory.Exists(cache))
+            {
+                Directory.Delete(cache, recursive: true);
+            }
+        }
+    }
+
+    private sealed class ReplayAckHandler(List<(string ContentType, int Index)> uploads) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Content?.Headers.ContentType is { MediaType: "multipart/form-data" } contentType)
+            {
+                var bytes = await request.Content.ReadAsByteArrayAsync(cancellationToken);
+                using var json = JsonDocument.Parse(ExtractAndDecompressSegment(bytes));
+                if (!SdkDiagnostics.IsEnabled)
+                {
+                    Assert.Null(SessionReplaySegmentBuilder.TryGetDebugPayload(contentType.ToString(), bytes));
+                }
+                uploads.Add((contentType.ToString(), json.RootElement.GetProperty("index_in_view").GetInt32()));
+            }
+            return new HttpResponseMessage(HttpStatusCode.Accepted);
+        }
+    }
+
     [Fact]
     public async Task ReplayFlushRemainsPendingUntilPersistenceCompletes()
     {

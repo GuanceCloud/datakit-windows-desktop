@@ -77,6 +77,7 @@ internal sealed class SessionReplayRuntime : ISessionReplayRuntime, ISessionRepl
     public Task FlushPendingRecordsAsync(CancellationToken cancellationToken) => manager.FlushPendingRecordsAsync(cancellationToken);
     public string? TryGetDebugPayload(string contentType, byte[] body) =>
         SessionReplaySegmentBuilder.TryGetDebugPayload(contentType, body);
+    public void ForgetDebugPayload(string contentType) => SessionReplaySegmentBuilder.ForgetDebugPayload(contentType);
 
     public async ValueTask DisposeAsync()
     {

@@ -13,6 +13,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
     private readonly SessionReplayPrivacyOverrides privacyOverrides;
     private readonly Random random = new();
     private readonly object gate = new();
+    // Browser-provided IDs and records without a managed View use value-based indexes.
     private readonly Dictionary<string, int> viewIndexes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> coalescedPendingIndexes = new(StringComparer.Ordinal);
     private readonly Queue<BufferedReplayRecord> errorBuffer = new();
@@ -242,9 +243,17 @@ internal sealed class SessionReplayManager : IAsyncDisposable
             creationReason = pendingCreationReason;
             start = records.Min(item => item.TimestampMilliseconds);
             end = records.Max(item => item.TimestampMilliseconds);
-            var viewKey = string.IsNullOrWhiteSpace(context.ViewId) ? context.SessionId : context.ViewId!;
-            viewIndexes.TryGetValue(viewKey, out indexInView);
-            viewIndexes[viewKey] = indexInView + 1;
+            if (context.SegmentSequence is { } sequence)
+            {
+                // Pending captures share the sequence with their View, even after navigation.
+                indexInView = sequence.TakeNext();
+            }
+            else
+            {
+                var viewKey = string.IsNullOrWhiteSpace(context.ViewId) ? context.SessionId : context.ViewId!;
+                viewIndexes.TryGetValue(viewKey, out indexInView);
+                viewIndexes[viewKey] = indexInView + 1;
+            }
 
             pending.Clear();
             coalescedPendingIndexes.Clear();
