@@ -28,6 +28,7 @@ internal interface ISessionReplayRuntime : IAsyncDisposable
     void NotifyError(SessionReplayContext context);
     Task FlushPendingRecordsAsync(CancellationToken cancellationToken);
     string? TryGetDebugPayload(string contentType, byte[] body);
+    void ForgetDebugPayload(string contentType) { }
 }
 
 // Optional extension keeps the existing runtime factory contract compatible.

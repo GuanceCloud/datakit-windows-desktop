@@ -403,7 +403,7 @@ public sealed class GuanceClient : IAsyncDisposable
             var viewToClose = activeView;
             if (viewToClose is not null)
             {
-                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id, viewToClose.ReplaySequence));
                 TrackView(viewToClose, isActive: false, properties: null);
             }
 
@@ -427,7 +427,7 @@ public sealed class GuanceClient : IAsyncDisposable
             activeView = null;
             if (viewToClose is not null)
             {
-                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id));
+                sessionReplay.CaptureViewEnd(CreateSessionReplayContext(viewToClose.Id, viewToClose.ReplaySequence));
                 TrackView(viewToClose, isActive: false, properties);
             }
         }
@@ -1409,6 +1409,7 @@ public sealed class GuanceClient : IAsyncDisposable
             {
                 sessionReplayRetryBackoff.Reset();
                 await sessionReplayQueue.CompleteAsync(batch.LeaseId, cancellationToken).ConfigureAwait(false);
+                sessionReplay.ForgetDebugPayload(segment.ContentType);
                 return UploadAttemptStatus.Consumed;
             }
 
@@ -1630,11 +1631,13 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private SessionReplayContext CreateSessionReplayContext()
     {
-        var view = SnapshotView();
-        return CreateSessionReplayContext(view?.Id);
+        lock (stateGate)
+        {
+            return CreateSessionReplayContext(activeView?.Id, activeView?.ReplaySequence);
+        }
     }
 
-    private SessionReplayContext CreateSessionReplayContext(string? viewId)
+    private SessionReplayContext CreateSessionReplayContext(string? viewId, SessionReplaySegmentSequence? sequence = null)
     {
         return new SessionReplayContext(
             config.RumAppId,
@@ -1644,7 +1647,10 @@ public sealed class GuanceClient : IAsyncDisposable
             config.Env,
             config.Version,
             RumConstants.WindowsSdkName,
-            typeof(GuanceClient).Assembly.GetName().Version?.ToString() ?? "0.1.0");
+            typeof(GuanceClient).Assembly.GetName().Version?.ToString() ?? "0.1.0")
+        {
+            SegmentSequence = sequence
+        };
     }
 
     private void IncrementAction(ActiveViewSnapshot? view)
@@ -1888,6 +1894,7 @@ public sealed class GuanceClient : IAsyncDisposable
     private sealed record ActiveView(string Id, string Name, string? Referrer, long StartTime, Stopwatch Duration,
         string SessionId, bool IsSampled)
     {
+        public SessionReplaySegmentSequence ReplaySequence { get; } = new();
         public long LastUpdatedAt;
         public long LastUpdateTime;
         public int ActionCount;
