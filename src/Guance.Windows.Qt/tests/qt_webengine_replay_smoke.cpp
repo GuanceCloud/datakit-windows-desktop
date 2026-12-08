@@ -3,11 +3,13 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QLabel>
 #include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QWebEnginePage>
@@ -40,6 +42,58 @@ void pump(int milliseconds) {
     loop.exec();
 }
 
+void checkQueuedBridgeEvents(const QString& cachePath) {
+    int hiddenViews = 0;
+    int linkedViews = 0;
+    QByteArray nativeViewId, linkedEvent;
+    QDirIterator batches(cachePath, {QStringLiteral("*.batch")}, QDir::Files, QDirIterator::Subdirectories);
+    while (batches.hasNext()) {
+        QFile batch(batches.next());
+        assert(batch.open(QIODevice::ReadOnly));
+        for (const QByteArray& line : batch.readAll().split('\n')) {
+            if (line.contains(",view_name=page-host") && !line.contains(",is_web_view=")) {
+                const auto match = QRegularExpression(QStringLiteral(",view_id=([a-f0-9]+)[, ]"))
+                    .match(QString::fromLatin1(line.constData(), line.size()));
+                assert(match.hasMatch());
+                nativeViewId = match.captured(1).toLatin1();
+            }
+            if (!line.contains(",is_web_view=true")) continue;
+            const bool official = line.contains(",view_id=official-probe");
+            const bool linked = line.contains(",view_id=official-linked");
+            assert(official || linked);
+            assert(line.startsWith("view,") && line.contains("is_active=false"));
+            assert(line.contains(",webview_url=https://app.example.com/orders?draft\\=1#details"));
+            if (official) {
+                ++hiddenViews;
+                // This hidden page has no association with the current Native View.
+                assert(!line.contains("container=") && !line.contains("webview_host_view_"));
+            }
+            assert(!line.contains("forged"));
+            if (linked) {
+                ++linkedViews;
+                linkedEvent = line;
+            }
+        }
+    }
+    assert(hiddenViews == 1 && linkedViews == 1);
+    assert(!nativeViewId.isEmpty());
+    assert(linkedEvent.contains(",webview_host_view_name=page-host"));
+    assert(linkedEvent.contains(",webview_host_view_id=" + nativeViewId));
+    assert(linkedEvent.contains(",container=") && linkedEvent.contains("\"source\":\"windows\""));
+    assert(linkedEvent.contains("\"view_id\":\"" + nativeViewId + "\""));
+}
+
+void sendBrowserProbe(QWebEnginePage& page, const QString& viewId) {
+    evaluate(page, QStringLiteral(R"JS(
+      window.FTWebViewJavascriptBridge.sendEvent({name:'rum', data:{
+        measurement:'view', time:Date.now(),
+        tags:{view_id:'%1', is_web_view:'forged', container:'forged', webview_host_view_id:'forged'},
+        fields:{is_active:true, webview_url:'forged', webview_host_view_name:'forged'}
+      }});
+    )JS").arg(viewId));
+    pump(350);
+}
+
 int checkConfiguredPage(const QUrl& url, const QString& output, const QUrl& intake) {
     if (!url.isValid() || (url.scheme() != "http" && url.scheme() != "https") ||
         intake.scheme() != "http" || intake.host() != "127.0.0.1" || !QDir().mkpath(output)) return 2;
@@ -49,7 +103,7 @@ int checkConfiguredPage(const QUrl& url, const QString& output, const QUrl& inta
     config.rumAppId = "webview-visual-test";
     config.datakitUrl = intake.toString();
     config.sessionReplayEnabled = true;
-    config.sessionReplaySampleRate = 1;
+    config.sessionReplaySamplingRate = 100.0f;
     config.flushIntervalMs = 1000;
     auto& sdk = guance::qt::Sdk::instance();
     if (!cache.isValid() || !sdk.initialize(config)) return 3;
@@ -105,13 +159,12 @@ int main(int argc, char** argv) {
     if (argc==5 && QString::fromLocal8Bit(argv[1])=="--configured-page")
         return checkConfiguredPage(QUrl(QString::fromLocal8Bit(argv[2])), QString::fromLocal8Bit(argv[3]),
             QUrl(QString::fromLocal8Bit(argv[4])));
-    QTemporaryDir cache;
-    assert(cache.isValid());
     guance::qt::WebEngineOptions web;
     web.allowedHosts = QStringList{QStringLiteral("app.example.com")};
     guance::qt::WebEngineInstrumentation::configure(web);
 
     QWebEngineView view;
+    view.setAttribute(Qt::WA_DontShowOnScreen);
     QWebEnginePage page;
     view.setPage(&page);
     QEventLoop loading;
@@ -124,13 +177,15 @@ int main(int argc, char** argv) {
         loading.quit();
     });
     page.setHtml(QStringLiteral("<html><title>Qt split smoke</title><button id='probe'>Probe</button></html>"),
-                 QUrl(QStringLiteral("https://app.example.com/")));
+                 QUrl(QStringLiteral("https://app.example.com/orders?draft=1#details")));
     timeout.start(15'000);
     loading.exec();
     assert(loaded);
 
     auto& sdk = guance::qt::Sdk::instance();
     for (const bool replayEnabled : {false, true}) {
+        QTemporaryDir cache;
+        assert(cache.isValid());
         guance::qt::Config config;
         config.datakitUrl = QStringLiteral("http://127.0.0.1:1");
         config.rumAppId = QStringLiteral("qt-webengine-split-smoke");
@@ -138,6 +193,8 @@ int main(int argc, char** argv) {
         config.enableAppLaunchTracking = false;
         config.sessionReplayEnabled = replayEnabled;
         assert(sdk.initialize(config));
+        sdk.startView(QStringLiteral("unrelated-native-window"));
+        const auto beforeAttach = sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong();
         assert(guance::qt::WebEngineInstrumentation::install({}));
         assert(guance::qt::WebEngineInstrumentation::attach(&page));
         const QString capabilities = evaluate(page, QStringLiteral(
@@ -149,16 +206,22 @@ int main(int argc, char** argv) {
         const int slot = view.property(guance::qt::detail::replayWebViewSlotProperty).toInt();
         assert((slot > 0) == expected);
 
-        // Drain the initial fallback View before counting exactly one click.
-        QEventLoop initialCollection;
-        QTimer::singleShot(350, &initialCollection, &QEventLoop::quit);
-        initialCollection.exec();
-        const auto before = sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong();
-        evaluate(page, QStringLiteral("document.getElementById('probe').click()"));
-        QEventLoop collecting;
-        QTimer::singleShot(350, &collecting, &QEventLoop::quit);
-        collecting.exec();
-        assert(sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong() == before + 1);
+        // A page without the Browser SDK emits no Web RUM of its own.
+        evaluate(page, QStringLiteral(R"JS(
+          document.getElementById('probe').click();
+          window.dispatchEvent(new ErrorEvent('error', {message:'probe'}));
+          window.dispatchEvent(new Event('pagehide'));
+        )JS"));
+        pump(350);
+        assert(sdk.diagnostics().value(QStringLiteral("rumEventsEnqueued")).toLongLong() == beforeAttach);
+        sendBrowserProbe(page, QStringLiteral("official-probe"));
+        view.show();
+        QApplication::setActiveWindow(&view);
+        assert(view.isActiveWindow());
+        sdk.startView(QStringLiteral("page-host"));
+        sendBrowserProbe(page, QStringLiteral("official-linked"));
+        QApplication::setActiveWindow(nullptr);
+        view.hide();
         guance::qt::WebEngineInstrumentation::detach(&page);
         assert(!view.property(guance::qt::detail::replayWebViewSlotProperty).isValid());
         evaluate(page, QStringLiteral("true"));
@@ -168,6 +231,7 @@ int main(int argc, char** argv) {
         evaluate(page, QStringLiteral("true"));
         guance::qt::WebEngineInstrumentation::uninstall();
         sdk.shutdown();
+        checkQueuedBridgeEvents(cache.path());
     }
     return 0;
 }

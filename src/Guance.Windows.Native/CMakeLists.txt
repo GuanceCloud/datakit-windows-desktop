@@ -18,6 +18,15 @@ configure_file(
     "${CMAKE_CURRENT_BINARY_DIR}/generated/sdk_version.h"
     @ONLY)
 
+# Keep the native and managed RUM protocol exclusions in sync.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/rum_reserved_keys.txt")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/rum_reserved_keys.txt" RUM_RESERVED_KEYS)
+list(SORT RUM_RESERVED_KEYS)
+list(JOIN RUM_RESERVED_KEYS "\",\n        \"" RUM_RESERVED_KEYS)
+configure_file(src/rum_reserved_keys.h.in
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/rum_reserved_keys.h" @ONLY)
+
 include(CMakePackageConfigHelpers)
 include(CTest)
 include(GNUInstallDirs)

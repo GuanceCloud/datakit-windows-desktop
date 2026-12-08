@@ -50,9 +50,20 @@ for (const view of webViews) {
   const sessionIds = new Set(owned.map(segment => normalize(segment.session.id)));
   assert.equal(sessionIds.size, 1);
   const lines = capture.flatMap(item => (item.lines || '').split('\n'));
-  assert(lines.some(line => line.startsWith('view,') && line.includes(`view_id=${view},`) &&
-    line.includes(`session_id=${[...sessionIds][0]},`) && line.includes('source=browser')),
-  'Browser RUM View and replay must share View/Native Session IDs');
+  const webViewLines = lines.filter(line => line.startsWith('view,') && line.includes(`view_id=${view},`) &&
+    line.includes(`session_id=${[...sessionIds][0]},`) && line.includes('source=browser'));
+  assert(webViewLines.length, 'Browser RUM View and replay must share View/Native Session IDs');
+  assert(webViewLines.every(line => /,is_web_view=true[, ]/.test(line)), 'Missing WebView RUM marker');
+  const hostIds = new Set(segments.filter(segment => sessionIds.has(normalize(segment.session.id)) &&
+    segment.records.some(record => record.data?.wireframes?.some(frame => frame.type === 'webview' && frame.slotId === slot)))
+    .map(segment => normalize(segment.view.id)));
+  assert(webViewLines.some(line => {
+    const host = line.match(/,webview_host_view_id=([a-f0-9-]+)[, ]/)?.[1];
+    const containerTag = line.match(/,container=((?:\\.|[^ ,\\])+)[, ]/)?.[1];
+    if (!host || !hostIds.has(normalize(host)) || !containerTag) return false;
+    const container = JSON.parse(containerTag.replace(/\\([ ,=\\])/g, '$1'));
+    return container.source === 'windows' && normalize(container.view_id) === normalize(host);
+  }), 'Browser View must link to the native View that contains its slot');
   const nodes = new Map();
   for (const record of records.filter(record => record.type === 2)) {
     let count = 0;

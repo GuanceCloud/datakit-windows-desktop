@@ -244,8 +244,8 @@ public:
         config_.env = QStringLiteral("local");
         config_.version = QStringLiteral("qt-acceptance-1.0");
         config_.sessionReplayEnabled = true;
-        config_.sessionReplaySampleRate = 1.0;
-        config_.sampleRate = 1.0;
+        config_.sessionReplaySamplingRate = 100.0f;
+        config_.sessionSamplingRate = 100.0f;
         config_.debug = environmentFlag("GUANCE_QT_ACCEPTANCE_DEBUG", false);
         config_.compressIntakeRequests = environmentFlag("GUANCE_QT_ACCEPTANCE_COMPRESS_INTAKE", true);
         config_.flushIntervalMs = 2'000;
@@ -418,22 +418,22 @@ private:
         const QByteArray service = serviceName.toUtf8();
         const QByteArray environment = config_.env.toUtf8();
         const QByteArray version = config_.version.toUtf8();
-        guance_sdk_config native{};
-        guance_sdk_config_init(&native);
+        guance_sdk_config_v2 native{};
+        guance_sdk_config_v2_init(&native);
         native.datakit_url = datakit.isEmpty() ? nullptr : datakit.constData();
         native.dataway_url = dataway.isEmpty() ? nullptr : dataway.constData();
         native.client_token = token.isEmpty() ? nullptr : token.constData();
         native.rum_app_id = appId.isEmpty() ? nullptr : appId.constData();
         native.service_name = service.constData();
         native.env = environment.constData();
-        native.version = version.constData();
-        native.sample_rate = 1.0;
+        native.application_version = version.constData();
+        native.session_sampling_rate = config_.sessionSamplingRate;
         native.session_replay_enabled = 1;
-        native.session_replay_sample_rate = 1.0;
+        native.session_replay_sampling_rate = config_.sessionReplaySamplingRate;
         native.debug = config_.debug ? 1 : 0;
         native.compress_intake_requests = config_.compressIntakeRequests ? 1 : 0;
         native.flush_interval_ms = config_.flushIntervalMs;
-        return guance_sdk_init(&native);
+        return guance_sdk_init_v2(&native);
     }
 
     OwnershipMode mode_;

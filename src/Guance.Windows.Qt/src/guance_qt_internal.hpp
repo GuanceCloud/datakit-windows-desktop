@@ -48,6 +48,9 @@ QString maskedText(const QString& text);
 void activateAutomaticView(QObject* window, const QString& name);
 void deactivateAutomaticView(QObject* window);
 GUANCE_WINDOWS_QT_EXPORT bool isAutomaticViewWindow(const QObject* window);
+bool isPopupWindow(const QWidget* window);
+QWidget* viewWindowFor(QWidget* widget);
+bool ownsCurrentWebViewHost(QWidget* widget);
 void syncNativeReplayPrivacy(QObject* object);
 
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)

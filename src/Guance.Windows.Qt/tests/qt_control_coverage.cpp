@@ -449,6 +449,43 @@ void captureQml(QApplication& app, const QString& output, QJsonArray& results) {
         detail::ReplayNodeIds ids;
         ReplayOptions options;
         const auto scene = detail::collectQmlReplayScene(&window, options, ids);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        if (test.first == "TreeView") {
+            const QStringList rows{"record-0", "Tree child", "record-1", "record-2", "record-3"};
+            QStringList labels;
+            for (const auto& value : scene) {
+                const auto frame = value.toObject();
+                const auto label = frame.value("text").toString();
+                if (rows.contains(label)) labels.append(label);
+                // A full-row image in this text-only fixture would paint the row labels twice
+                // and could expose their original pixels even with text masking enabled.
+                if (frame.value("type") == "image" && frame.value("width").toDouble() >= 230)
+                    qFatal("Legacy TreeView captured a composited row image");
+            }
+            if (labels != (maskText ? QStringList{} : rows))
+                qFatal("Unexpected legacy TreeView row labels");
+        }
+#endif
+        if ((test.first == "HorizontalHeaderView" || test.first == "VerticalHeaderView") && !maskText) {
+            QStringList labels;
+            for (const auto& value : scene) {
+                const auto frame = value.toObject();
+                if (frame.value("type") == "text") labels.append(frame.value("text").toString());
+            }
+            labels.sort();
+            assert(labels == (QStringList{"record-0","record-1","record-2","record-3"}));
+        }
+        if (test.first == "MonthGrid" && !maskText) {
+            QStringList visibleDates;
+            for (const auto& value : scene) {
+                const auto frame = value.toObject();
+                if (frame.value("type") == "text" && frame.value("shapeStyle").toObject().value("opacity").toDouble(1) > 0)
+                    visibleDates.append(frame.value("text").toString());
+            }
+            QStringList expected;
+            for (int day = 1; day <= 30; ++day) expected.append(QString::number(day));
+            assert(visibleDates == expected);
+        }
         auto result = inspect(test.first, "qml", scene, {});
         result.insert("runtimeClass", root->metaObject()->className());
         result.insert("textPrivacy", maskText ? "mask all text" : "allow synthetic fixture text");

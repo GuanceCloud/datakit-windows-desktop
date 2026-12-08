@@ -1,0 +1,16 @@
+#pragma once
+
+#include <algorithm>
+#include <iterator>
+#include <string_view>
+
+namespace guance::rum {
+
+inline bool is_reserved_rum_key(std::string_view key) {
+    static constexpr std::string_view keys[] = {
+        "@RUM_RESERVED_KEYS@"
+    };
+    return std::binary_search(std::begin(keys), std::end(keys), key);
+}
+
+} // namespace guance::rum

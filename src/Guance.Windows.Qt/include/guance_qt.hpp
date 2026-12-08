@@ -24,11 +24,11 @@ struct Config {
     QString serviceName = QStringLiteral("df_rum_windows_qt");
     QString env = QStringLiteral("prod");
     QString version = QStringLiteral("1.0.0");
-    double sampleRate = 1.0;
-    double sessionErrorSampleRate = 0.0;
+    float sessionSamplingRate = 100.0f; ///< Session sampling percentage (0-100).
+    float sessionOnErrorSamplingRate = 0.0f;
     bool sessionReplayEnabled = false;
-    double sessionReplaySampleRate = 1.0;
-    double sessionReplayOnErrorSampleRate = 0.0;
+    float sessionReplaySamplingRate = 100.0f;
+    float sessionReplayOnErrorSamplingRate = 0.0f;
     bool debug = false;
     QString cachePath;
     qint64 maxCacheBytes = 128LL * 1024 * 1024;
@@ -61,7 +61,7 @@ enum class TraceType {
 struct TraceOptions {
     bool enabled = false;
     bool linkRumData = true;
-    double sampleRate = 1.0;
+    float samplingRate = 100.0f; ///< Sampling percentage (0-100).
     TraceType type = TraceType::traceparent;
     QString serviceName;
     QStringList allowedUrlPrefixes;
@@ -91,7 +91,7 @@ struct ResourceCollectionOptions {
 struct LogOptions {
     bool enabled = true;
     bool linkRumData = true;
-    double sampleRate = 1.0;
+    float samplingRate = 100.0f; ///< Sampling percentage (0-100).
     quint32 levelFilterMask = 0;
     bool discardOldest = false;
     QVariantMap globalContext;

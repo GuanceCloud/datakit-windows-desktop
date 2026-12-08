@@ -533,6 +533,11 @@ GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_get_diagnostics(guance_sdk_handle ha
 /** Enqueues one complete line-protocol record. Non-zero means accepted into bounded memory;
  *  guance_sdk_flush or shutdown provides the persistence barrier. */
 GUANCE_WINDOWS_NATIVE_EXPORT int guance_sdk_write_line(guance_sdk_handle handle, const char* line, size_t length);
+
+/** Enqueues Browser RUM from an embedded WebView. The adapter supplies the verified source URL.
+ * Set use_current_view only when the WebView belongs to the active native View. */
+GUANCE_WINDOWS_NATIVE_EXPORT int guance_rum_write_webview_line(
+    guance_sdk_handle handle, const char* line, size_t length, const char* source_url, int use_current_view);
 /**
  * Writes one validated Electron Native Bridge message to an existing SDK handle.
  * The message must not contain a trailing newline. Supported inputs are Browser

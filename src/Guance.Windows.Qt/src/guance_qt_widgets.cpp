@@ -32,6 +32,7 @@
 #include <QPlainTextEdit>
 #include <QPixmap>
 #include <QResizeEvent>
+#include <QScopedValueRollback>
 #include <QShortcutEvent>
 #include <QScrollBar>
 #include <QTabBar>
@@ -99,18 +100,8 @@ QString viewName(const QWidget* widget) {
     return QString::fromLatin1(widget->metaObject()->className());
 }
 
-bool isPopupWindow(const QWidget* window) {
-    return window->windowType() == Qt::Popup || window->windowType() == Qt::ToolTip;
-}
-
-QWidget* viewWindowFor(QWidget* widget) {
-    QWidget* window = widget->window();
-    while (window && isPopupWindow(window)) {
-        auto* owner = window->parentWidget();
-        window = owner ? owner->window() : nullptr;
-    }
-    return window;
-}
+using detail::isPopupWindow;
+using detail::viewWindowFor;
 
 bool isRawQtWindow(const QWindow* window) {
     if (window == nullptr) return false;
@@ -260,6 +251,7 @@ bool appendWidget(
     }
 
     auto mapping = detail::WidgetMapping::children;
+    detail::WidgetReplayMapper mapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes);
 #if defined(GUANCE_WINDOWS_QT_HAS_QUICK_WIDGETS)
     if (widget->inherits("QQuickWidget")) {
         auto* quick = static_cast<QQuickWidget*>(widget)->quickWindow();
@@ -269,7 +261,7 @@ bool appendWidget(
     } else
 #endif
     {
-        mapping = detail::WidgetReplayMapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes).collect();
+        mapping = mapper.collect();
     }
     if (mapping == detail::WidgetMapping::complete) return true;
     if (mapping == detail::WidgetMapping::none) {
@@ -347,6 +339,10 @@ bool appendWidget(
                     {"right", padding}, {"bottom", padding}}}});
         } else if (!emittedImage) {
             frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
+            if (textOwner == widget) {
+                const auto painting = mapper.unmappedPainting();
+                if (!painting.isEmpty()) frame = painting;
+            }
         }
         QJsonObject style;
         QColor background(Qt::transparent);
@@ -465,8 +461,9 @@ public:
     }
 
     void capture(QWidget* window) {
-        if (!installed || window == nullptr || !window->isVisible() ||
+        if (capturing || !installed || window == nullptr || !window->isVisible() ||
             !detail::isAutomaticViewWindow(window)) return;
+        QScopedValueRollback<bool> guard(capturing, true);
         bool truncated = false;
         const QJsonArray wireframes = detail::collectWidgetsReplayScene(window, options.replay, ids, &truncated);
         if (identityEpoch != ids.epoch()) {
@@ -588,7 +585,7 @@ public:
         auto* widget = qobject_cast<QWidget*>(watched);
         if (widget == nullptr) return false;
         QWidget* viewWindow = viewWindowFor(widget);
-        if (detail::isAutomaticViewWindow(viewWindow)) dirty = true;
+        if (!capturing && detail::isAutomaticViewWindow(viewWindow)) dirty = true;
         switch (event->type()) {
         case QEvent::Show:
             if (widget == viewWindow) {
@@ -741,6 +738,7 @@ private:
     QTimer changeTimer;
     detail::ReplayNodeIds ids;
     unsigned int identityEpoch = 0;
+    bool capturing = false;
     bool dirty = false;
 };
 

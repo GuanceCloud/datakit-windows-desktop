@@ -8,6 +8,8 @@
 #include <QBuffer>
 #include <QJSValue>
 #include <QQmlProperty>
+#include <QQmlListReference>
+#include <QPainter>
 #include <QColor>
 #include <QDateTime>
 #include <QDataStream>
@@ -33,6 +35,7 @@
 #include <QTimer>
 #include <QTouchEvent>
 #include <QTransform>
+#include <QUrl>
 
 #include <algorithm>
 #include <cmath>
@@ -131,10 +134,7 @@ QQuickItem* hitTest(QQuickItem* root, const QPointF& scenePoint) {
     return root;
 }
 
-QString itemText(QQuickItem* item, const ReplayPrivacy& privacy, int limit) {
-    if (item == nullptr) return {};
-    QString text = item->property("text").toString();
-    if (text.isEmpty()) text = item->property("title").toString();
+QString itemText(QQuickItem* item, QString text, const ReplayPrivacy& privacy, int limit) {
     const bool input = isInputItem(item);
     const bool password = item->property("echoMode").toInt() != 0;
     if (item->property("textFormat").toInt() != 0 && Qt::mightBeRichText(text)) {
@@ -388,6 +388,44 @@ bool isolatedQuickSurface(QQuickItem* target, const QRectF& scene, const QRectF&
     return true;
 }
 
+// A styled header cell may use a gradient instead of its Rectangle.color.
+// Paint just the color stops; its label stays a separate, maskable text frame.
+QColor headerGradient(QQuickItem* cell, QJsonObject& frame, const ReplayPrivacy& privacy,
+    const ReplayOptions& options, const QColor& fallback) {
+    const auto value = cell->property("gradient");
+    auto* gradient = value.userType() == qMetaTypeId<QJSValue>()
+        ? value.value<QJSValue>().toQObject() : value.value<QObject*>();
+    if (!gradient) return fallback;
+    QQmlListReference stops(gradient, "stops");
+    if (!stops.canCount() || !stops.canAt() || stops.count() == 0 || stops.count() > 64) return fallback;
+    const bool horizontal = gradient->property("orientation").toInt() == Qt::Horizontal;
+    const int length = std::min({qCeil(horizontal ? cell->width() : cell->height()), options.maxImageDimension, 256});
+    QLinearGradient brush(0, 0, horizontal ? length : 0, horizontal ? 0 : length);
+    for (int i = 0; i < stops.count(); ++i) {
+        auto* stop = stops.at(i);
+        if (!stop) return fallback;
+        brush.setColorAt(stop->property("position").toReal(), stop->property("color").value<QColor>());
+    }
+    const bool large = cell->width() * cell->height() >
+        options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
+    const QColor first = brush.stops().first().second;
+    if (length <= 0 || options.maxImageBytes <= 0 || privacy.image == ReplayImagePrivacy::maskAll ||
+        (large && privacy.image == ReplayImagePrivacy::maskLargeOnly)) return first;
+    QImage pixels(horizontal ? length : 1, horizontal ? 1 : length, QImage::Format_ARGB32_Premultiplied);
+    pixels.fill(Qt::transparent);
+    QPainter painter(&pixels);
+    painter.fillRect(pixels.rect(), brush);
+    painter.end();
+    QByteArray png;
+    QBuffer buffer(&png);
+    if (!buffer.open(QIODevice::WriteOnly) || !pixels.save(&buffer, "PNG") || png.size() > options.maxImageBytes) return first;
+    frame.insert("type", "image");
+    frame.insert("mimeType", "png");
+    frame.insert("base64", QString::fromLatin1(png.toBase64()));
+    frame.insert("isEmpty", false);
+    return Qt::transparent;
+}
+
 bool appendItem(
     QQuickItem* item,
     QQuickWindow* window,
@@ -398,7 +436,7 @@ bool appendItem(
     int& nodes,
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
-    const QRectF& viewport,
+    const QRectF& parentViewport,
     QJsonArray& frames, bool embeddedScene = false) {
     if (item == nullptr) return false;
     const QString typeName = QString::fromLatin1(item->metaObject()->className());
@@ -407,9 +445,19 @@ bool appendItem(
         depth > options.maxTreeDepth || nodes >= options.maxNodeCount || elapsed.elapsed() > 50) {
         return false;
     }
+    const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+    auto* content = item->parentItem();
+    auto* header = content ? content->parentItem() : nullptr;
+    const bool headerCell = header && header->inherits("QQuickHeaderViewBase") &&
+        header->property("contentItem").value<QQuickItem*>() == content;
+    QRectF viewport = parentViewport;
+    if (headerCell) {
+        viewport = viewport.intersected(header->mapRectToScene(header->boundingRect()));
+        // TableView keeps offscreen delegates instantiated for reuse.
+        if (!viewport.intersects(scene)) return true;
+    }
     ++nodes;
     const ReplayPrivacy privacy = detail::ReplayPrivacyResolver::resolve(item, options.privacy);
-    const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
     QJsonObject frame;
     frame.insert(QStringLiteral("id"), ids.get(item));
     frame.insert(QStringLiteral("x"), qRound(scene.x()));
@@ -440,13 +488,29 @@ bool appendItem(
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     QString rawText = item->property("text").toString();
-    if (rawText.isEmpty()) rawText = item->property("title").toString();
+    // MonthGrid exposes the formatted month for optional labels. Its grid paints only day delegates.
+    if (rawText.isEmpty() && !item->inherits("QQuickMonthGrid")) rawText = item->property("title").toString();
     // Controls and IconLabel expose the same text as their painted leaf item.
     const bool delegatedText = hasTextDescendant(item, rawText);
-    const QString text = delegatedText ? QString() : itemText(item, privacy, options.maxTextLength);
+    const QString text = delegatedText ? QString() : itemText(item, rawText, privacy, options.maxTextLength);
     const bool spriteOrEffect = item->inherits("QQuickAnimatedSprite") || item->inherits("QQuickSpriteSequence") ||
         item->inherits("QQuickShaderEffect");
-    if (item->inherits("QQuickCanvasItem")) {
+    QColor rowBackground;
+    if (item->inherits("QQuickBorderImage")) {
+        const auto source = item->property("source").toUrl();
+        if (source.scheme() == QStringLiteral("image") && source.host() == QStringLiteral("__tablerow")) {
+            // Controls 1 paints this background behind separate text delegates.
+            // Cropping the composited window would bake those labels into the row.
+            const auto state = source.path().mid(1).split(QLatin1Char('_'));
+            const auto group = state.contains(QStringLiteral("active")) ? QPalette::Active : QPalette::Inactive;
+            const auto role = state.contains(QStringLiteral("selected")) ? QPalette::Highlight :
+                state.contains(QStringLiteral("alternate")) ? QPalette::AlternateBase : QPalette::Base;
+            rowBackground = QGuiApplication::palette().color(group, role);
+        }
+    }
+    if (rowBackground.isValid()) {
+        frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
+    } else if (item->inherits("QQuickCanvasItem")) {
         mapCanvasImage(frame, item, privacy, options, scene, viewport);
     } else if (spriteOrEffect || typeName.contains(QStringLiteral("Image"), Qt::CaseInsensitive)) {
         const bool large = item->width() * item->height() >
@@ -524,7 +588,10 @@ bool appendItem(
     const bool nativeInput = nativeStyle && (typeName.contains(QStringLiteral("TextField")) ||
         typeName.contains(QStringLiteral("Edit")) || typeName.contains(QStringLiteral("ComboBox")) ||
         typeName.contains(QStringLiteral("SpinBox")));
-    const QColor background = nativeStyle ? nativeControlColor(item, nativeInput) : qvariant_cast<QColor>(item->property("color"));
+    QColor background = nativeStyle ? nativeControlColor(item, nativeInput) : qvariant_cast<QColor>(item->property("color"));
+    if (rowBackground.isValid()) background = rowBackground;
+    if (headerCell && item->inherits("QQuickRectangle") && frame.value("type") == "shape")
+        background = headerGradient(item, frame, privacy, options, background);
     style.insert(
         QStringLiteral("backgroundColor"),
         delegatedText || frame.value(QStringLiteral("type")).toString() == QStringLiteral("text")

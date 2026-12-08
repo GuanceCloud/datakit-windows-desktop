@@ -9,6 +9,7 @@
 #include <QDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -26,11 +27,13 @@
 
 using namespace guance::qt;
 
-QJsonObject findFrame(const QJsonArray& frames, int id) {
+QJsonObject findFrameAt(const QJsonArray& frames, int id, int line) {
     for (const auto value : frames) if (value.toObject().value("id").toInt() == id) return value.toObject();
+    qWarning("Expected frame %d at test line %d; captured %d frames", id, line, int(frames.size()));
     assert(false && "Missing frame");
     return {};
 }
+#define findFrame(frames, id) findFrameAt(frames, id, __LINE__)
 
 void testDiff() {
     const QJsonObject first{{"id", 1}, {"type", "shape"}, {"y", 0}, {"clip", QJsonObject{}}};
@@ -179,6 +182,69 @@ void testWidgets(QApplication& app) {
     assert(truncated && limited.size() <= 3);
 }
 
+void testCustomPainting(QApplication& app) {
+    class Chart final : public QWidget {
+    public:
+        using QWidget::QWidget;
+        QColor bar = Qt::blue;
+        void paintEvent(QPaintEvent*) override {
+            QPainter p(this);
+            p.fillRect(rect(), Qt::white);
+            p.fillRect(0, 30, width(), 12, bar);
+        }
+    };
+    QWidget window;
+    window.resize(120, 100);
+    QWidget viewport(&window);
+    viewport.setGeometry(10, 10, 80, 60);
+    Chart chart(&viewport);
+    chart.setGeometry(0, -20, 80, 100);
+    QLabel privateChild(&chart);
+    privateChild.setGeometry(0, 30, 80, 12);
+    privateChild.setStyleSheet("background:red");
+    privateChild.setText("private child");
+    auto& sdk = Sdk::instance();
+    sdk.setReplayHidden(&privateChild);
+    sdk.setReplayTextPrivacy(&window, ReplayTextPrivacy::allow);
+    sdk.setReplayImagePrivacy(&window, ReplayImagePrivacy::maskNone);
+    window.show();
+    app.processEvents();
+    detail::ReplayNodeIds ids;
+    ReplayOptions options;
+    auto collect = [&] { return detail::collectWidgetsReplayScene(&window, options, ids); };
+    const int chartId = ids.get(&chart);
+    const auto before = collect();
+    auto frame = findFrame(before, chartId);
+    assert(frame["type"] == "image" && frame["x"] == 10 && frame["y"] == 10);
+    assert(frame["width"] == 80 && frame["height"] == 60);
+    auto pixel = [](const QJsonObject& image) {
+        return QImage::fromData(QByteArray::fromBase64(image["base64"].toString().toLatin1()), "PNG").pixelColor(5, 12);
+    };
+    assert(pixel(frame) == QColor(Qt::blue));
+    assert(findFrame(before, ids.get(&privateChild))["type"] == "placeholder");
+    assert(findFrame(before, ids.get(&viewport))["type"] == "shape");
+    chart.bar = Qt::green;
+    chart.update();
+    const auto after = collect();
+    assert(pixel(findFrame(after, chartId)) == QColor(Qt::green));
+    bool full = true;
+    assert(!detail::replaySceneChange(before, after, 1000, full).isEmpty() && !full);
+    auto hasNoImage = [&] { return !findFrame(collect(), chartId).contains("base64"); };
+    sdk.setReplayTextPrivacy(&chart, ReplayTextPrivacy::maskAllInputs);
+    assert(hasNoImage());
+    sdk.clearReplayPrivacy(&chart);
+    sdk.setReplayImagePrivacy(&chart, ReplayImagePrivacy::maskAll);
+    assert(hasNoImage());
+    sdk.setReplayImagePrivacy(&chart, ReplayImagePrivacy::maskLargeOnly);
+    options.largeImagePrivacyThreshold = 10;
+    assert(hasNoImage());
+    sdk.clearReplayPrivacy(&chart);
+    options.maxImageBytes = 2;
+    assert(hasNoImage());
+    sdk.setReplayHidden(&chart);
+    assert(findFrame(collect(), chartId)["type"] == "placeholder");
+}
+
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
 void testQml(QApplication& app) {
     QQmlEngine engine;
@@ -263,6 +329,7 @@ int main(int argc, char** argv) {
     testDiff();
     testComboPopup(app);
     testWidgets(app);
+    testCustomPainting(app);
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
     testQml(app);
 #endif

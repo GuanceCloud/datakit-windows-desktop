@@ -20,7 +20,7 @@ guance::qt::Sdk::instance().enableAutomaticInstrumentation({}, &error);
 Mixed mode borrows a Handle created by application C++ code. Direct C++ and Qt events are both collected into the same Native Session. The adapter never destroys a borrowed Handle:
 
 ```cpp
-guance_sdk_handle handle = guance_sdk_init(&nativeConfig);
+guance_sdk_handle handle = guance_sdk_init_v2(&nativeConfig);
 guance::qt::Sdk::instance().attach(handle);
 guance::qt::Sdk::instance().enableAutomaticInstrumentation();
 
@@ -30,6 +30,8 @@ guance_sdk_shutdown(handle);
 ```
 
 The adapter is process-wide. Repeating `initialize`, or attaching the same Handle, is idempotent. Attaching a different Handle while one is active fails. `aboutToQuit` flushes both modes, shuts down an owned Handle, and only detaches a borrowed Handle.
+
+Qt sampling rates are percentages from 0 to 100. For example, `config.sessionReplaySamplingRate = 10.0f` samples 10% of normal sessions for Replay. `sessionSamplingRate`, `sessionOnErrorSamplingRate`, `sessionReplayOnErrorSamplingRate`, and the Trace and Log `samplingRate` options use the same units.
 
 ## CMake and vcpkg
 
@@ -93,9 +95,10 @@ An empty host list with no callback denies attachment. When both are present, th
 
 `WebEngineInstrumentation::attach(page)` pins an explicit integration. Disabling automatic instrumentation removes automatically discovered pages but leaves pinned pages active until `detach(page)` is called.
 
-For DOM replay, the trusted page must also load the official Browser RUM SDK and
-start its Session Replay recorder. The adapter supplies the bridge, not the Web
-recorder bundle. With Widgets replay enabled, the containing `QWebEngineView`
+To collect Web RUM, load and initialize the official Browser RUM SDK in the
+trusted page. It collects Web views, actions, resources, and errors. The Qt
+adapter forwards those events to the Windows SDK. For DOM replay, also start
+the Browser SDK's Session Replay recorder. With Widgets replay enabled, the containing `QWebEngineView`
 is represented as a WebView region with a stable slot ID; Browser replay records
 carry that same ID so the player embeds DOM inside the native window. Chromium
 internal widgets are excluded from that region. See
@@ -106,6 +109,8 @@ internal widgets are excluded from that region. See
 Widgets and Qt Quick use control-level mappers. Defaults mask all text and images while retaining touch locations. Per-object overrides inherit down the QObject tree; text, touch, and hidden-window policies are also synchronized to Native Replay for Qt windows collected by both paths. Captures default to 2,000 nodes, depth 64, 256 text characters, 512 attribute characters, a 10-second periodic reconciliation interval, 512 KiB per allowed image, and 1,024 pixels per image dimension.
 
 Visible Widgets changes and Qt Quick frames are reconciled at most once per 100 ms. The first scene in each View is a full snapshot; actual geometry, content and clipping changes use Mutation records with stable object IDs. Unchanged scenes produce no records. Viewport changes and painting-order changes establish a new full baseline. Scroll clipping is carried on each wireframe, including intersections of clipping ancestors. Serialization uses one worker with one replaceable pending scene; independent dependent deltas are never coalesced by the transport. Resize and input interaction records retain their existing coalescing keys.
+
+An embedded custom QWidget that paints a chart or report in `paintEvent()` can contribute its visible pixels as a PNG. This fallback runs on otherwise unmapped drawing surfaces without a layout when both text and image privacy permit raster capture. Qt renders the widget's own clipped surface. Child controls retain their individual privacy settings. Images follow the configured dimension and byte limits, and ordinary uniform backgrounds keep their shape representation.
 
 Tab labels and editor viewports are mapped explicitly. QML backgrounds follow negative-z painting order, and composite control text is emitted once from its painted leaf. Windows native QML theme items use palette-based shapes and borders; this is a semantic wireframe representation, not a pixel-exact reproduction of the operating-system theme or arbitrary custom painting.
 

@@ -15,8 +15,8 @@ int main(int argc, char** argv) {
     const QByteArray dataway = qEnvironmentVariable("GUANCE_RUM_DATAWAY_URL").toUtf8();
     const QByteArray token = qEnvironmentVariable("GUANCE_RUM_CLIENT_TOKEN").toUtf8();
     const QByteArray appId = qEnvironmentVariable("GUANCE_RUM_APP_ID").toUtf8();
-    guance_sdk_config native{};
-    guance_sdk_config_init(&native);
+    guance_sdk_config_v2 native{};
+    guance_sdk_config_v2_init(&native);
     native.datakit_url = datakit.isEmpty() ? nullptr : datakit.constData();
     native.dataway_url = dataway.isEmpty() ? nullptr : dataway.constData();
     native.client_token = token.isEmpty() ? nullptr : token.constData();
@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
     native.service_name = "qt-mixed-sample";
     native.session_replay_enabled = 1;
 
-    guance_sdk_handle handle = guance_sdk_init(&native);
+    guance_sdk_handle handle = guance_sdk_init_v2(&native);
     if (handle == nullptr || !guance::qt::Sdk::instance().attach(handle)) return 1;
     guance::qt::Sdk::instance().enableAutomaticInstrumentation();
 

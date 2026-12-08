@@ -279,6 +279,16 @@ int guance_sdk_write_line(guance_sdk_handle handle, const char* line, size_t len
     }
 }
 
+int guance_rum_write_webview_line(
+    guance_sdk_handle handle, const char* line, size_t length, const char* source_url, int use_current_view) {
+    if (handle == nullptr || source_url == nullptr) return 0;
+    try {
+        return static_cast<RumCore*>(handle)->write_line(line, length, source_url, use_current_view != 0) ? 1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
 int guance_sdk_enable_native_monitoring(
     guance_sdk_handle handle,
     const guance_sdk_native_monitoring_config* config) {

@@ -1,5 +1,7 @@
 #include "rum_core.h"
 #include "cache_namespace.h"
+#include "json_validator.h"
+#include "rum_reserved_keys.h"
 
 #include "application_launch_monitor.h"
 #include "application_version.h"
@@ -728,7 +730,28 @@ void RumCore::apply_sdk_package_info_locked(RumEvent& event, const std::string& 
     else event.tags["sdk_pkg_info"] = info;
 }
 
-bool RumCore::write_line(const char* line, std::size_t length) {
+static void take_browser_custom_keys(RumEvent& event) {
+    event.tags.erase("_ft_user_custom_keys");
+    event.fields.erase("_ft_user_custom_keys");
+    const auto collect = [&event](const std::string& encoded) {
+        for (const auto& key : guance::json::JsonValidator(encoded).string_array()) {
+            if (!key.empty() && !is_reserved_rum_key(key)) event.browser_custom_candidates.insert(key);
+        }
+    };
+    const auto tag = event.tags.find("custom_keys");
+    if (tag != event.tags.end()) {
+        collect(tag->second);
+        event.tags.erase(tag);
+    }
+    const auto field = event.fields.find("custom_keys");
+    if (field != event.fields.end()) {
+        event.browser_custom_keys_field = true;
+        if (const auto* text = std::get_if<std::string>(&field->second)) collect(*text);
+        event.fields.erase(field);
+    }
+}
+
+bool RumCore::write_line(const char* line, std::size_t length, const char* webview_url, bool use_current_view) {
     const auto measurement = bridge_measurement(line, length);
     if (!measurement) {
         return false;
@@ -744,28 +767,58 @@ bool RumCore::write_line(const char* line, std::size_t length) {
 
     const auto browser_version = event.tags.find("sdk_version");
     const auto web_sdk_version = browser_version == event.tags.end() ? std::string{} : browser_version->second;
-    event.tags["app_id"] = config_.rum_app_id;
-    event.tags["service"] = config_.service_name;
-    event.tags["env"] = config_.env;
-    event.tags["version"] = config_.version;
-    event.tags["session_id"] = session_id_;
-    event.tags["sdk_name"] = kWindowsSdkName;
-    event.tags["sdk_version"] = kWindowsSdkVersion;
-    event.fields["session_sample_rate"] = config_.sample_rate;
-    event.fields["session_on_error_sample_rate"] = config_.session_error_sample_rate;
+    take_browser_custom_keys(event);
     {
         std::lock_guard lock(mutex_);
+        event.tags["app_id"] = config_.rum_app_id;
+        event.tags["service"] = config_.service_name;
+        event.tags["env"] = config_.env;
+        event.tags["version"] = config_.version;
+        event.tags["session_id"] = session_id_;
+        event.tags["sdk_name"] = kWindowsSdkName;
+        event.tags["sdk_version"] = kWindowsSdkVersion;
+        merge_rum_context_locked(event, webview_url != nullptr);
         event.fields["session_has_replay"] = replay_ && replay_->state().sampled != 0;
-        for (const auto& [key, value] : global_context_) {
-            event.tags[key] = value;
-        }
-        for (const auto& [key, value] : rum_context_) {
-            event.tags[key] = value;
+        if (webview_url) {
+            event.fields.try_emplace("session_sample_rate", config_.sample_rate);
+            event.fields.try_emplace("session_on_error_sample_rate", config_.session_error_sample_rate);
+            // Remove untrusted tag and field copies before writing native association.
+            for (const char* key : {"is_web_view", "container", "webview_url",
+                                    "webview_host_view_id", "webview_host_view_name"}) {
+                event.tags.erase(key);
+                event.fields.erase(key);
+            }
+            for (const char* key : {"app_id", "service", "env", "version", "session_id", "sdk_name", "sdk_version",
+                                    "sdk_data_id", "userid", "is_signin", "user_name", "user_email"}) {
+                event.fields.erase(key);
+            }
+            event.tags.erase("sdk_data_id");
+            for (const char* key : {"session_has_replay", "session_sample_rate", "session_on_error_sample_rate",
+                                    "session_replay_sample_rate", "session_replay_on_error_sample_rate", "sampled_for_error_session"}) {
+                event.tags.erase(key);
+            }
+            event.fields.erase("sampled_for_error_session");
+            if (session_error_sampled_) event.fields["sampled_for_error_session"] = true;
+            event.tags["is_web_view"] = "true";
+            event.tags["webview_url"] = webview_url;
+            if (use_current_view && active_view_) {
+                event.tags["webview_host_view_id"] = active_view_->id;
+                event.tags["webview_host_view_name"] = active_view_->name;
+                if (event.tags["view_referrer"].empty()) event.tags["view_referrer"] = active_view_->name;
+                event.tags["container"] = "{\"source\":\"windows\",\"view_id\":" + json_quote_string(active_view_->id) + "}";
+            }
+            if (event.measurement == "view") {
+                event.tags.erase("is_active");
+                event.fields["is_active"] = false;
+            }
+        } else {
+            event.fields["session_sample_rate"] = config_.sample_rate;
+            event.fields["session_on_error_sample_rate"] = config_.session_error_sample_rate;
         }
         apply_user_identity_locked(event, true, true);
         apply_sdk_package_info_locked(event, web_sdk_version);
     }
-    apply_modifiers(event);
+    apply_modifiers(event, webview_url != nullptr);
     const auto modified_line = format_event_line(event);
     const auto outcome = persistence_->enqueue(AsyncQueueStream::rum, modified_line);
     if (!outcome.accepted) return false;
@@ -1645,6 +1698,7 @@ void RumCore::set_session_replay_hidden(uintptr_t hwnd, bool hidden) {
 }
 RumEvent RumCore::base_event_locked(const std::string& measurement, int64_t timestamp_ns) {
     RumEvent event{measurement, {}, {}, timestamp_ns};
+    merge_rum_context_locked(event);
     event.tags["app_id"] = config_.rum_app_id;
     event.tags["service"] = config_.service_name;
     event.tags["env"] = config_.env;
@@ -1654,15 +1708,22 @@ RumEvent RumCore::base_event_locked(const std::string& measurement, int64_t time
     event.fields["session_sample_rate"] = config_.sample_rate;
     event.fields["session_on_error_sample_rate"] = config_.session_error_sample_rate;
     event.fields["session_has_replay"] = replay_ && replay_->state().sampled != 0;
-    for (const auto& [key, value] : global_context_) {
-        event.tags[key] = value;
-    }
-    for (const auto& [key, value] : rum_context_) {
-        event.tags[key] = value;
-    }
     apply_user_identity_locked(event, false, true);
     apply_sdk_package_info_locked(event);
     return event;
+}
+
+void RumCore::merge_rum_context_locked(RumEvent& event, bool embedded_webview) const {
+    for (const auto* context : {&global_context_, &rum_context_}) {
+        for (const auto& [key, value] : *context) {
+            if (key.empty() || key == "custom_keys" || key == "_ft_user_custom_keys") continue;
+            const bool reserved = is_reserved_rum_key(key);
+            // Keep Browser protocol tags (including its replay View identity) and host-owned routing.
+            if (embedded_webview && reserved) continue;
+            event.tags[key] = value;
+            if (!reserved) event.custom_tag_candidates.insert(key);
+        }
+    }
 }
 
 void RumCore::apply_user_identity_locked(
@@ -1708,9 +1769,9 @@ bool RumCore::enqueue(RumEvent event) {
     return outcome.accepted;
 }
 
-void RumCore::apply_modifiers(RumEvent& event) {
+void RumCore::apply_modifiers(RumEvent& event, bool embedded_webview) {
     std::shared_lock lock(data_modifier_mutex_);
-    apply_data_modifiers(event, modifier_privacy_config_, data_modifier_config_);
+    apply_data_modifiers(event, modifier_privacy_config_, data_modifier_config_, embedded_webview);
 }
 
 std::string RumCore::format_event_line(const RumEvent& event) const {

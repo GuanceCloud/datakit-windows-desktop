@@ -11,6 +11,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -45,9 +46,123 @@ int modify_browser_data(
     return 0;
 }
 
+void test_webview_custom_keys() {
+    const auto queue = unique_queue_path();
+    const auto path = queue.string();
+    guance_sdk_config config{};
+    guance_sdk_config_init(&config);
+    config.datakit_url = "http://127.0.0.1:9";
+    config.rum_app_id = "qt-webview-smoke";
+    config.cache_path = path.c_str();
+    config.http_timeout_ms = 50;
+    auto sdk = guance_sdk_init(&config);
+    require(sdk != nullptr, "embedded browser test SDK initialization failed");
+    guance_rum_start_view(sdk, "Qt Host");
+    auto submit = [&](std::string line, bool owned) {
+        line += " 1722300000000000000\n";
+        require(guance_rum_write_webview_line(sdk, line.data(), line.size(),
+            "https://qt.example.test/home", owned) == 1, "embedded browser record rejected");
+    };
+    submit(R"(view,view_id=web-empty,custom_keys=broken is_active=true)", true);
+    guance_sdk_add_global_context(sdk, "channel", "sdk");
+    guance_rum_add_rum_context(sdk, "channel", "native");
+    guance_rum_add_rum_context(sdk, "empty_tag", "");
+    guance_rum_add_rum_context(sdk, "error_business", "set");
+    guance_rum_add_rum_context(sdk, "custom_keys", "forged-list");
+    guance_rum_add_rum_context(sdk, "view_id", "forged-view");
+    guance_rum_add_rum_context(sdk, "visitor_id", "forged-visitor");
+    guance_rum_add_rum_context(sdk, "source", "forged-source");
+    guance_rum_add_action(sdk, "custom-list-action", "click", 1);
+    submit(R"(view,view_id=web-declared,source=browser,channel=browser,userid=web-user,container=forged,is_web_view=false,custom_keys=["tagged"\,"missing"],tagged=one channel="child",case_count=0i,empty_field="",custom_keys="[\"case_\\u0063ount\",12,{\"ignored\":1},\"channel\",\"empty_field\",\"missing\",\"view_id\"]",is_active=true,is_web_view=false,container="forged",sdk_data_id="forged-data",userid="forged-field",visitor_id="web-visitor",session_sample_rate=17i)", true);
+    submit(R"(view,view_id=web-malformed,container=foreign,webview_host_view_name=foreign custom_keys="[broken",is_active=true)", false);
+    guance_data_modifier_config modifier{};
+    guance_data_modifier_config_init(&modifier);
+    modifier.data_modifier = [](const char* key, const guance_data_value* input,
+                                guance_data_value* out, void*) -> int {
+        const auto name = std::string(key);
+        if (name == "channel") {
+            out->type = GUANCE_DATA_VALUE_STRING;
+            out->value.string_value = "";
+            return 1;
+        }
+        if (name == "custom_keys" && input->type == GUANCE_DATA_VALUE_STRING &&
+            std::string(input->value.string_value) == R"(["error_business"])") {
+            out->type = GUANCE_DATA_VALUE_STRING;
+            out->value.string_value = "data-modified";
+            return 1;
+        }
+        return 0;
+    };
+    modifier.line_data_modifier = [](const char*, guance_data_item* values, uint32_t count, void*) {
+        for (uint32_t i = 0; i < count; ++i) {
+            if (std::string(values[i].key) == "custom_keys" && values[i].value.type == GUANCE_DATA_VALUE_STRING &&
+                std::string(values[i].value.value.string_value) == "data-modified") {
+                values[i].value.value.string_value = "line-modified";
+            }
+            if (std::string(values[i].key) == "edit_label" && values[i].value.type == GUANCE_DATA_VALUE_STRING &&
+                std::string(values[i].value.value.string_value) == "browser-field") {
+                values[i].value.value.string_value = "changed";
+            }
+        }
+    };
+    require(guance_configure_data_modifiers(sdk, &modifier) == 1, "custom keys modifiers rejected");
+    submit(R"(view,view_id=web-modifier,edit_label=native-tag,keep_label=original-tag edit_label="browser-field",keep_label="as-is")", false);
+    const std::string generic = "action,test_case=generic-collision,edit_label=native-tag edit_label=\"browser-field\" 1722300000000000000\n";
+    require(guance_sdk_write_line(sdk, generic.data(), generic.size()) == 1, "generic bridge record rejected");
+    guance_sdk_shutdown(sdk);
+
+    std::vector<std::string> lines;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(queue)) {
+        if (!entry.is_regular_file()) continue;
+        std::ifstream input(entry.path(), std::ios::binary);
+        for (std::string line; std::getline(input, line);) lines.push_back(std::move(line));
+    }
+    const auto find = [&](const char* marker) -> const std::string& {
+        const auto it = std::find_if(lines.begin(), lines.end(), [marker](const auto& line) {
+            return line.find(marker) != std::string::npos;
+        });
+        require(it != lines.end(), "missing RUM custom keys test row");
+        return *it;
+    };
+    require(find("view_id=web-empty").find("custom_keys=") == std::string::npos, "empty declaration survived");
+    const auto& native = find("action_name=custom-list-action");
+    require(native.find(R"(,custom_keys=["channel"\,"error_business"])") != std::string::npos,
+        "native context did not produce exactly the surviving non-protocol keys as a tag");
+    const auto& web = find("view_id=web-declared");
+    require(web.find(R"(custom_keys="[\"case_count\",\"channel\",\"empty_field\",\"error_business\",\"tagged\"]")") != std::string::npos &&
+        web.find(",custom_keys=[") == std::string::npos, "Browser/Native declarations did not merge into a single field");
+    require(web.find("channel=native") != std::string::npos && web.find("channel=\"child\"") != std::string::npos,
+        "same-named tag and field did not retain independent values");
+    require(web.find("source=browser") != std::string::npos && web.find("userid=web-user") != std::string::npos,
+        "host context or conflicting fields replaced a Browser protocol tag");
+    require(web.find("is_web_view=true") != std::string::npos && web.find("is_web_view=false") == std::string::npos &&
+        web.find("container={\"source\":\"windows\"") != std::string::npos && web.find("webview_host_view_name=Qt\\ Host") != std::string::npos &&
+        web.find("webview_url=https://qt.example.test/home") != std::string::npos && web.find("forged") == std::string::npos,
+        "trusted WebView association was overwritten");
+    require(web.find("is_active=false") != std::string::npos && web.find("session_sample_rate=17i") != std::string::npos,
+        "WebView ownership or Browser sample metadata changed");
+    const auto& no_host = find("view_id=web-malformed");
+    require(no_host.find("container=") == std::string::npos && no_host.find("webview_host_view_name=") == std::string::npos &&
+        no_host.find("is_web_view=true") != std::string::npos &&
+        no_host.find(R"(custom_keys="[\"channel\",\"error_business\"]")") != std::string::npos,
+        "unowned WebView kept a false association or lost its Native custom keys");
+    const auto& modified = find("view_id=web-modifier");
+    require(modified.find("custom_keys=line-modified") != std::string::npos,
+        "generated list did not reflect ordinary value changes before data and line modifiers");
+    require(modified.find("edit_label=changed") != std::string::npos &&
+        modified.find("edit_label=\"browser-field\"") != std::string::npos,
+        "WebView line modifier must read the colliding field and write its replacement to the tag");
+    require(modified.find("keep_label=original-tag") != std::string::npos && modified.find("keep_label=\"as-is\"") != std::string::npos,
+        "unchanged WebView callback input must preserve both sides of a collision");
+    const auto& generic_result = find("test_case=generic-collision");
+    require(generic_result.find("edit_label=native-tag") != std::string::npos && generic_result.find("edit_label=\"changed\"") != std::string::npos,
+        "generic Browser bridge no longer writes the modified field");
+    std::filesystem::remove_all(queue);
+}
 } // namespace
 
 int main() {
+    test_webview_custom_keys();
     const auto queue_path = unique_queue_path();
     const auto queue_path_text = queue_path.string();
 

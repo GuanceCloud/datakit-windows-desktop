@@ -243,48 +243,12 @@ QString bridgeScript(
     objects[OBJECT_NAME] = native;
     ready({objects});
   };
-  const cleanup = [];
-  const id = () => (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID().replace(/-/g, '') : Math.random().toString(16).slice(2));
-  const text = value => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 512);
-  const now = () => Date.now();
-  const viewId = id();
-  const viewStarted = now();
-  let officialRumActive = false;
-  const on = (target, name, handler, options) => {
-    target.addEventListener(name, handler, options);
-    cleanup.push(() => target.removeEventListener(name, handler, options));
-  };
   new ChannelConstructor(USE_WEB_CHANNEL ? window.qt.webChannelTransport : {}, channel => {
     const native = channel.objects[OBJECT_NAME];
     if (!native || typeof native.postMessage !== 'function') return;
     const post = (kind, data) => {
       try { native.postMessage(JSON.stringify({version:1, token:TOKEN, source:location.href, kind, data})); } catch (_) {}
     };
-    const sendRum = record => post('rum', record);
-    const viewTags = () => ({view_id:viewId, view_name:text(document.title || location.href), view_referrer:document.referrer || '', view_url:location.href, view_type:'webview'});
-    const emitView = active => sendRum({measurement:'view', time:now(), tags:viewTags(), fields:{is_active:active, time_spent:Math.max(0, (now()-viewStarted)*1000000)}});
-    emitView(true);
-    on(window, 'pagehide', () => emitView(false), true);
-    on(document, 'click', event => {
-      if (officialRumActive) return;
-      const target = event.target;
-      const name = text(target && (target.getAttribute('aria-label') || target.innerText || target.id || target.tagName)) || 'document';
-      sendRum({measurement:'action', time:now(), tags:Object.assign(viewTags(), {action_id:id(), action_name:name, action_type:'click'}), fields:{duration:0, resource_count:0, error_count:0, long_task_count:0}});
-    }, true);
-    on(window, 'error', event => {
-      if (officialRumActive) return;
-      sendRum({measurement:'error', time:now(), tags:Object.assign(viewTags(), {error_type:'JavaScriptError', error_source:'webview'}), fields:{error_message:text(event.message), error_stack:String(event.error && event.error.stack || '')}});
-    }, true);
-    try {
-      const observer = new PerformanceObserver(list => {
-        if (officialRumActive) return;
-        for (const entry of list.getEntries()) {
-          sendRum({measurement:'resource', time:Math.max(1, Math.round(performance.timeOrigin + entry.startTime)), tags:Object.assign(viewTags(), {resource_id:id(), resource_url:String(entry.name), resource_method:'GET', resource_type:String(entry.initiatorType || 'other'), resource_status_group:'0xx'}), fields:{resource_status:0, resource_duration:Math.max(0, Math.round(entry.duration*1000000)), resource_size:Math.max(0, Math.round(entry.transferSize || 0))}});
-        }
-      });
-      observer.observe({type:'resource', buffered:true});
-      cleanup.push(() => observer.disconnect());
-    } catch (_) {}
     const previous = window.FTWebViewJavascriptBridge;
     window.FTWebViewJavascriptBridge = {
       getCapabilities() {
@@ -314,12 +278,7 @@ QString bridgeScript(
         try {
           const value = typeof event === 'string' ? JSON.parse(event) : event;
           if (!value || typeof value !== 'object') return;
-          if (value.name === 'rum') {
-            officialRumActive = true;
-            post('rum', value.data);
-          } else {
-            post(value.name === 'session_replay' ? 'session_replay' : value.name, value);
-          }
+          post(value.name, value.name === 'rum' ? value.data : value);
         } catch (_) {}
         try {
           if (previous && typeof previous.sendEvent === 'function') previous.sendEvent(event);
@@ -327,10 +286,9 @@ QString bridgeScript(
       }
     };
     const installedBridge = window.FTWebViewJavascriptBridge;
-    cleanup.push(() => { if (window.FTWebViewJavascriptBridge === installedBridge) window.FTWebViewJavascriptBridge = previous; });
-    if (!USE_WEB_CHANNEL) cleanup.push(() => { try { delete window[QUEUE_NAME]; } catch (_) {} });
     window[CLEANUP_NAME] = () => {
-      while (cleanup.length) { try { cleanup.pop()(); } catch (_) {} }
+      if (!USE_WEB_CHANNEL) { try { delete window[QUEUE_NAME]; } catch (_) {} }
+      try { if (window.FTWebViewJavascriptBridge === installedBridge) window.FTWebViewJavascriptBridge = previous; } catch (_) {}
       try { delete window[CLEANUP_NAME]; } catch (_) {}
     };
   });
@@ -380,16 +338,19 @@ public:
         return page != nullptr && urlAllowed(source, options) && sameOrigin(source, page->url());
     }
 
-    void bindReplaySlot() {
-        QWidget* view = nullptr;
-        if (page != nullptr && options.sessionReplayEnabled &&
-            guance_rum_is_session_replay_available(Sdk::instance().nativeHandle()) != 0) {
+    QWidget* pageWidget() const {
+        if (!page) return nullptr;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-            view = QWebEngineView::forPage(page);
+        return QWebEngineView::forPage(page);
 #else
-            view = page->view();
+        return page->view();
 #endif
-        }
+    }
+
+    void bindReplaySlot() {
+        QWidget* view = options.sessionReplayEnabled &&
+            guance_rum_is_session_replay_available(Sdk::instance().nativeHandle()) != 0
+                ? pageWidget() : nullptr;
         if (replayView == view) return;
         clearReplaySlot();
         if (view == nullptr) return;
@@ -443,10 +404,11 @@ public:
             QByteArray line = rumLine(data.toObject());
             if (!line.isEmpty() && line.size() < options.maxMessageBytes) {
                 line.append('\n');
-                guance_sdk_write_line(
+                const QByteArray pageUrl = page->url().toEncoded();
+                guance_rum_write_webview_line(
                     Sdk::instance().nativeHandle(),
                     line.constData(),
-                    static_cast<std::size_t>(line.size()));
+                    static_cast<std::size_t>(line.size()), pageUrl.constData(), detail::ownsCurrentWebViewHost(pageWidget()));
             }
         } else if (kind == QStringLiteral("log") && data.isObject()) {
             const QJsonObject event = data.toObject().value(QStringLiteral("data")).toObject();

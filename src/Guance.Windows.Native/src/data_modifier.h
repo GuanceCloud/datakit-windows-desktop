@@ -19,6 +19,7 @@ bool data_modifier_config_from_c(
 void apply_data_modifiers(
     RumEvent& event,
     const ResourceCollectionConfig& privacy,
-    const DataModifierConfig& modifiers);
+    const DataModifierConfig& modifiers,
+    bool embedded_webview = false);
 
 } // namespace guance::rum

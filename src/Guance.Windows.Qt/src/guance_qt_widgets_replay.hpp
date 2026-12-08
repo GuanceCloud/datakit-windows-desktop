@@ -38,8 +38,8 @@ namespace guance::qt::detail {
 
 enum class WidgetMapping { none, children, complete };
 
-// Collect public control semantics, never screenshots of a business widget.
-// Every synthetic part shares the same clipping, privacy and capture budget.
+// Prefer control semantics. Raster surfaces contain only the widget's own
+// visible painting and share the same clipping, privacy and capture budget.
 class WidgetReplayMapper {
 public:
     WidgetReplayMapper(QWidget* widget, const QJsonObject& base, const QRectF& viewport,
@@ -50,7 +50,7 @@ public:
 
     WidgetMapping collect() {
         if (auto* view = qobject_cast<QGraphicsView*>(widget->parentWidget()); view && view->viewport() == widget) {
-            paintedSurface(view->parentWidget() && view->parentWidget()->inherits("QPrintPreviewWidget")
+            appendSurface(view->parentWidget() && view->parentWidget()->inherits("QPrintPreviewWidget")
                 ? QStringLiteral("Print preview") : QStringLiteral("Graphics view"), view);
             return WidgetMapping::children;
         }
@@ -61,7 +61,7 @@ public:
             widget->inherits("QColorShowLabel") || widget->inherits("QWellArray") ||
             widget->inherits("QtPrivate::QColorPicker") || widget->inherits("QtPrivate::QColorLuminancePicker") ||
             widget->inherits("QtPrivate::QColorShowLabel") || widget->inherits("QtPrivate::QWellArray")) {
-            paintedSurface(QStringLiteral("Graphic"));
+            appendSurface(QStringLiteral("Graphic"));
             return WidgetMapping::children;
         }
         if (auto* view = qobject_cast<QAbstractItemView*>(widget->parentWidget());
@@ -185,6 +185,28 @@ public:
         return WidgetMapping::none;
     }
 
+    // Called only for a fallback shape. A custom paintEvent can have no Qt
+    // metaobject or child nodes, so look for actual drawing, not class names.
+    QJsonObject unmappedPainting() const {
+        if (privacy.text != ReplayTextPrivacy::allow || privacy.image == ReplayImagePrivacy::maskAll ||
+            widget->isWindow() || widget->layout() || qobject_cast<QFrame*>(widget) ||
+            widget->inherits("QTabBar") || widget->inherits("QSplitterHandle") ||
+            widget->testAttribute(Qt::WA_PaintOnScreen) || !available()) return {};
+        if (const auto* scroll = qobject_cast<QAbstractScrollArea*>(widget->parentWidget());
+            scroll && scroll->viewport() == widget) return {};
+        // Editors and foreign renderers own their privacy and content mappings,
+        // including any private implementation widgets beneath them.
+        for (auto* owner = widget; owner; owner = owner->parentWidget()) {
+            if (owner->inherits("QWebEngineView") || owner->inherits("QQuickWidget") ||
+                owner->inherits("QWindowContainer") || qobject_cast<QLineEdit*>(owner) ||
+                qobject_cast<QAbstractSpinBox*>(owner) || qobject_cast<QComboBox*>(owner) ||
+                owner->inherits("QTextEdit") || owner->inherits("QPlainTextEdit") ||
+                qobject_cast<QAbstractItemView*>(owner)) return {};
+            if (owner->isWindow()) break;
+        }
+        return paintedSurface({}, nullptr);
+    }
+
 private:
     QWidget* widget;
     QJsonObject base;
@@ -220,27 +242,34 @@ private:
         if (!available()) return;
         frames.append(frame); ++nodes;
     }
-    void paintedSurface(const QString& label, QGraphicsView* view = nullptr) {
+    void appendSurface(const QString& label, QGraphicsView* view = nullptr) {
+        const auto surface = paintedSurface(label, view);
+        if (!surface.isEmpty()) appendFrame(surface);
+    }
+    QJsonObject paintedSurface(const QString& label, QGraphicsView* view) const {
         const QPoint origin(base.value("x").toInt(), base.value("y").toInt());
         const QRect source = widget->rect().intersected(viewport.toRect().translated(-origin));
-        if (source.isEmpty()) return;
+        if (source.isEmpty()) return {};
         auto frame = part(base.value("id").toInt(), source);
         frame.insert("type", "placeholder");
         frame.insert("label", label);
+        // Keep the existing semantic shape if an optional fallback has no
+        // permitted image. Known graphics controls have a labelled placeholder.
+        const QJsonObject fallback = label.isEmpty() ? QJsonObject{} : frame;
         const bool large = qint64(widget->width()) * widget->height() >
             options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
         // Page text and images share one paint surface and must be masked together.
         if (privacy.text == ReplayTextPrivacy::allow && privacy.image != ReplayImagePrivacy::maskAll &&
             !(privacy.image == ReplayImagePrivacy::maskLargeOnly && large) &&
             options.maxImageDimension > 0 && options.maxImageBytes > 0) {
-            if (widget->graphicsEffect()) { appendFrame(frame); return; }
+            if (widget->graphicsEffect() || widget->testAttribute(Qt::WA_WState_InPaintEvent)) return fallback;
             if (view && view->scene()) {
                 const auto scenePrivacy = ReplayPrivacyResolver::resolve(view->scene(), privacy);
                 const auto allowed = [large](const ReplayPrivacy& p) {
                     return !p.hidden && p.text == ReplayTextPrivacy::allow &&
                         (p.image == ReplayImagePrivacy::maskNone || (!large && p.image == ReplayImagePrivacy::maskLargeOnly));
                 };
-                if (!allowed(scenePrivacy)) { appendFrame(frame); return; }
+                if (!allowed(scenePrivacy)) return fallback;
                 QSet<QGraphicsItem*> checked;
                 for (auto* visible : view->items(source, Qt::IntersectsItemBoundingRect)) {
                     for (auto* item = visible; item && !checked.contains(item); item = item->parentItem()) {
@@ -248,8 +277,7 @@ private:
                         if (checked.size() >= options.maxNodeCount || !available() || item->graphicsEffect() ||
                             qobject_cast<QGraphicsProxyWidget*>(object) ||
                             (object && !allowed(ReplayPrivacyResolver::resolve(object, scenePrivacy)))) {
-                            appendFrame(frame);
-                            return;
+                            return fallback;
                         }
                         checked.insert(item);
                     }
@@ -271,6 +299,14 @@ private:
                     widget->render(&painter, QPoint(), QRegion(source), QWidget::RenderFlags());
                 }
                 painter.end();
+                if (label.isEmpty()) {
+                    // Blank and uniformly filled containers retain their cheap
+                    // shape; emit a PNG only if paintEvent supplied detail.
+                    const auto* pixels = reinterpret_cast<const QRgb*>(image.constBits());
+                    const auto* end = pixels + size_t(image.width()) * image.height();
+                    if (std::all_of(pixels + 1, end, [first = *pixels](QRgb pixel) { return pixel == first; }))
+                        return {};
+                }
                 QByteArray bytes;
                 QBuffer buffer(&bytes);
                 if (buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG") && bytes.size() <= options.maxImageBytes) {
@@ -279,10 +315,11 @@ private:
                     frame.insert("mimeType", "png");
                     frame.insert("base64", QString::fromLatin1(bytes.toBase64()));
                     frame.insert("isEmpty", false);
+                    return frame;
                 }
             }
         }
-        appendFrame(frame);
+        return fallback;
     }
     void symbol(int slot, const QRectF& local, const QString& value, int id = 0) {
         auto frame = part(id ? id : ids.get(widget, slot), local);

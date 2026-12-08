@@ -18,7 +18,7 @@
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
 #include <QWindow>
 #endif
-#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
 #include <QWidget>
 #endif
 #if defined(GUANCE_WINDOWS_QT_HAS_QML)
@@ -361,20 +361,20 @@ bool Sdk::initialize(const Config& config, QString* errorMessage) {
     const QByteArray cache = config.cachePath.toUtf8();
     const QByteArray proxy = config.proxyUrl.toUtf8();
 
-    guance_sdk_config native{};
-    guance_sdk_config_init(&native);
+    guance_sdk_config_v2 native{};
+    guance_sdk_config_v2_init(&native);
     native.dataway_url = dataway.isEmpty() ? nullptr : dataway.constData();
     native.datakit_url = datakit.isEmpty() ? nullptr : datakit.constData();
     native.client_token = token.isEmpty() ? nullptr : token.constData();
     native.rum_app_id = appId.isEmpty() ? nullptr : appId.constData();
     native.service_name = service.constData();
     native.env = env.constData();
-    native.version = versionValue.constData();
-    native.sample_rate = config.sampleRate;
-    native.session_error_sample_rate = config.sessionErrorSampleRate;
+    native.application_version = versionValue.constData();
+    native.session_sampling_rate = config.sessionSamplingRate;
+    native.session_on_error_sampling_rate = config.sessionOnErrorSamplingRate;
     native.session_replay_enabled = config.sessionReplayEnabled ? 1 : 0;
-    native.session_replay_sample_rate = config.sessionReplaySampleRate;
-    native.session_replay_on_error_sample_rate = config.sessionReplayOnErrorSampleRate;
+    native.session_replay_sampling_rate = config.sessionReplaySamplingRate;
+    native.session_replay_on_error_sampling_rate = config.sessionReplayOnErrorSamplingRate;
     native.debug = config.debug ? 1 : 0;
     native.cache_path = cache.isEmpty() ? nullptr : cache.constData();
     native.max_cache_bytes = config.maxCacheBytes;
@@ -394,10 +394,10 @@ bool Sdk::initialize(const Config& config, QString* errorMessage) {
     native.flush_interval_ms = config.flushIntervalMs;
     native.enable_app_launch_tracking = config.enableAppLaunchTracking ? 1 : 0;
 
-    d_->handle = guance_sdk_init(&native);
+    d_->handle = guance_sdk_init_v2(&native);
     if (d_->handle == nullptr) {
         if (errorMessage != nullptr) {
-            *errorMessage = QStringLiteral("Native Core initialization failed. Check the intake and RUM App ID configuration.");
+            *errorMessage = QStringLiteral("Native Core initialization failed. Check the intake, RUM App ID, and sampling percentages (0-100).");
         }
         return false;
     }
@@ -654,25 +654,22 @@ bool Sdk::configureResourceCollection(const ResourceCollectionOptions& options) 
 }
 
 bool Sdk::configureTrace(const TraceOptions& options) {
-    const auto handle = nativeHandle();
-    if (handle == nullptr) {
-        return false;
-    }
     const QByteArray service = options.serviceName.toUtf8();
-    {
-        QMutexLocker lock(&d_->mutex);
-        d_->traceOptions = options;
-    }
-    guance_trace_config native{};
-    guance_trace_config_init(&native);
+    guance_trace_config_v2 native{};
+    guance_trace_config_v2_init(&native);
     native.enable_auto_trace = options.enabled ? 1 : 0;
     native.enable_link_rum_data = options.linkRumData ? 1 : 0;
-    native.sample_rate = options.sampleRate;
+    native.sampling_rate = options.samplingRate;
     native.trace_type = traceTypeToNative(options.type);
     native.service_name = service.isEmpty() ? nullptr : service.constData();
     native.should_trace = &Private::shouldTrace;
     native.user_data = d_.get();
-    return guance_trace_configure(handle, &native) != 0;
+    QMutexLocker lock(&d_->mutex);
+    if (!guance_trace_configure_v2(d_->handle, &native)) {
+        return false;
+    }
+    d_->traceOptions = options;
+    return true;
 }
 
 TraceContext Sdk::createTraceContext(const QString& url, const QString& method) const {
@@ -708,16 +705,16 @@ bool Sdk::configureLogging(const LogOptions& options) {
     for (std::size_t index = 0; index < keys.size(); ++index) {
         properties.push_back({keys[index].constData(), values[index].constData()});
     }
-    guance_log_config native{};
-    guance_log_config_init(&native);
+    guance_log_config_v2 native{};
+    guance_log_config_v2_init(&native);
     native.enable_custom_log = options.enabled ? 1 : 0;
     native.enable_link_rum_data = options.linkRumData ? 1 : 0;
-    native.sample_rate = options.sampleRate;
+    native.sampling_rate = options.samplingRate;
     native.level_filter_mask = options.levelFilterMask;
     native.global_context = properties.empty() ? nullptr : properties.data();
     native.global_context_count = static_cast<uint32_t>(properties.size());
     native.discard_strategy = options.discardOldest ? GUANCE_LOG_DISCARD_OLDEST : GUANCE_LOG_DISCARD_NEW;
-    return guance_log_configure(nativeHandle(), &native) != 0;
+    return guance_log_configure_v2(nativeHandle(), &native) != 0;
 }
 
 bool Sdk::addLog(const QString& content, const QString& status, const QVariantMap& values) {
@@ -1019,6 +1016,27 @@ void deactivateAutomaticView(QObject* window) {
 bool isAutomaticViewWindow(const QObject* window) {
     return window != nullptr && activeAutomaticWindow == window;
 }
+
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
+bool isPopupWindow(const QWidget* window) {
+    return window->windowType() == Qt::Popup || window->windowType() == Qt::ToolTip;
+}
+
+QWidget* viewWindowFor(QWidget* widget) {
+    QWidget* window = widget ? widget->window() : nullptr;
+    while (window && isPopupWindow(window)) {
+        auto* owner = window->parentWidget();
+        window = owner ? owner->window() : nullptr;
+    }
+    return window;
+}
+
+bool ownsCurrentWebViewHost(QWidget* widget) {
+    QWidget* window = viewWindowFor(widget);
+    // Background pages may still send events after a different window becomes the Native View.
+    return window && (activeAutomaticWindow ? isAutomaticViewWindow(window) : window->isActiveWindow());
+}
+#endif
 
 void syncNativeReplayPrivacy(QObject* object) {
 #if defined(_WIN32) && (defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML))
