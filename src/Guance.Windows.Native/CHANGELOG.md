@@ -14,6 +14,7 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 ### Integration notes
 
 - For a dynamic `x64-windows` vcpkg build, select `guance-windows-native[qt-widgets]` for Widgets or `[qt-adapter]` for Core, Widgets, QML and Network. Select `qt-webengine` separately for embedded pages. To record Replay, add the `replay` feature and enable recording in the SDK.
+- Applications that manage business pages with `startView` and `stopView` can set `AutomaticInstrumentationOptions::enableAutomaticViews` to `false` so floating panels and dialogs retain their page, Action and Log associations. Automatic window Views remain enabled by default.
 - Qt sampling rates use percentages from `0` through `100`. For example, setting `Config::sessionReplaySamplingRate` to `10.0f` selects 10% of ordinary sessions for Replay when recording is enabled.
 
 ## [0.1.0-alpha.11]

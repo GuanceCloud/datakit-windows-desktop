@@ -428,14 +428,14 @@ public:
             if (!widget->isVisible() || isPopupWindow(widget)) continue;
             registerWindow(widget);
             if (widget->isActiveWindow()) {
-                detail::activateAutomaticView(widget, viewName(widget));
+                detail::activateAutomaticView(widget, viewName(widget), options.enableAutomaticViews);
             }
         }
         for (QWindow* window : QGuiApplication::topLevelWindows()) {
             if (!isRawQtWindow(window) || !window->isVisible()) continue;
             registerReplayWindow(window);
             if (window->isActive()) {
-                detail::activateAutomaticView(window, viewName(window));
+                detail::activateAutomaticView(window, viewName(window), options.enableAutomaticViews);
             }
         }
         return true;
@@ -497,12 +497,12 @@ public:
             case QEvent::Show:
             case QEvent::Expose:
                 if (window->isVisible()) {
-                    detail::activateAutomaticView(window, viewName(window));
+                    detail::activateAutomaticView(window, viewName(window), options.enableAutomaticViews);
                     registerReplayWindow(window);
                 }
                 break;
             case QEvent::WindowActivate:
-                detail::activateAutomaticView(window, viewName(window));
+                detail::activateAutomaticView(window, viewName(window), options.enableAutomaticViews);
                 break;
             case QEvent::Close:
                 detail::deactivateAutomaticView(window);
@@ -589,12 +589,12 @@ public:
         switch (event->type()) {
         case QEvent::Show:
             if (widget == viewWindow) {
-                detail::activateAutomaticView(widget, viewName(widget));
+                detail::activateAutomaticView(widget, viewName(widget), options.enableAutomaticViews);
                 registerWindow(widget);
             }
             break;
         case QEvent::WindowActivate:
-            if (widget == viewWindow) detail::activateAutomaticView(widget, viewName(widget));
+            if (widget == viewWindow) detail::activateAutomaticView(widget, viewName(widget), options.enableAutomaticViews);
             break;
         case QEvent::Close:
             if (widget->isWindow()) detail::deactivateAutomaticView(widget);

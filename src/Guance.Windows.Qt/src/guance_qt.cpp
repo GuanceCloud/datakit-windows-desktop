@@ -999,18 +999,24 @@ namespace detail {
 
 namespace {
 QPointer<QObject> activeAutomaticWindow;
+bool trackWindowView = false;
 }
 
-void activateAutomaticView(QObject* window, const QString& name) {
-    if (window == nullptr || activeAutomaticWindow == window) return;
+void activateAutomaticView(QObject* window, const QString& name, bool trackView) {
+    if (window == nullptr || (activeAutomaticWindow == window && trackWindowView == trackView)) return;
+    // Replay follows the foreground window even when the application owns the RUM View.
     activeAutomaticWindow = window;
-    Sdk::instance().startView(name);
+    trackWindowView = trackView;
+    if (trackView) Sdk::instance().startView(name);
+    else ++replayViewGeneration;
 }
 
 void deactivateAutomaticView(QObject* window) {
     if (window == nullptr || activeAutomaticWindow != window) return;
     activeAutomaticWindow.clear();
-    Sdk::instance().stopView();
+    if (trackWindowView) Sdk::instance().stopView();
+    else ++replayViewGeneration;
+    trackWindowView = false;
 }
 
 bool isAutomaticViewWindow(const QObject* window) {

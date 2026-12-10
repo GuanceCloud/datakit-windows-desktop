@@ -138,6 +138,8 @@ struct AutomaticInstrumentationOptions {
     int longTaskThresholdMs = 500;
     int longTaskCooldownMs = 5'000;
     ReplayOptions replay;
+    // Set false when the application owns View lifetimes through startView/stopView.
+    bool enableAutomaticViews = true;
 };
 
 class Sdk;

@@ -45,7 +45,7 @@ QByteArray replayIncrementalRecord(
     qint64 timestampMs,
     const QSizeF& size = {});
 QString maskedText(const QString& text);
-void activateAutomaticView(QObject* window, const QString& name);
+void activateAutomaticView(QObject* window, const QString& name, bool trackView);
 void deactivateAutomaticView(QObject* window);
 GUANCE_WINDOWS_QT_EXPORT bool isAutomaticViewWindow(const QObject* window);
 bool isPopupWindow(const QWidget* window);

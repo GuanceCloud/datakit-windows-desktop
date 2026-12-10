@@ -670,7 +670,7 @@ public:
             registerWindow(quick);
             capture(quick);
             if (quick->isActive()) {
-                detail::activateAutomaticView(quick, windowName(quick));
+                detail::activateAutomaticView(quick, windowName(quick), options.enableAutomaticViews);
             }
         }
         return true;
@@ -745,12 +745,12 @@ public:
             case QEvent::Show:
             case QEvent::Expose:
                 if (window->isVisible()) {
-                    detail::activateAutomaticView(window, windowName(window));
+                    detail::activateAutomaticView(window, windowName(window), options.enableAutomaticViews);
                     registerWindow(window);
                 }
                 break;
             case QEvent::WindowActivate:
-                detail::activateAutomaticView(window, windowName(window));
+                detail::activateAutomaticView(window, windowName(window), options.enableAutomaticViews);
                 break;
             case QEvent::Close:
                 detail::deactivateAutomaticView(window);

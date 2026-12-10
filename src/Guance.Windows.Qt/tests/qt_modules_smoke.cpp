@@ -14,8 +14,69 @@
 #endif
 
 #include <QApplication>
+#include <QDialog>
+#include <QTemporaryDir>
 
 #include <cassert>
+
+namespace {
+void recordLogContext(const char* measurement, guance_data_item* data, uint32_t count, void* userData) {
+    if (QByteArray(measurement) != "df_rum_windows_log") return;
+    auto& context = *static_cast<QVariantMap*>(userData);
+    context.clear();
+    for (uint32_t i = 0; i < count; ++i) {
+        if (data[i].value.type == GUANCE_DATA_VALUE_STRING) {
+            context.insert(QString::fromUtf8(data[i].key), QString::fromUtf8(data[i].value.value.string_value));
+        }
+    }
+}
+
+void testBusinessPageAcrossDialog(QApplication& app) {
+    using namespace guance::qt;
+    QTemporaryDir cache;
+    assert(cache.isValid());
+    Config config;
+    config.datakitUrl = QStringLiteral("http://127.0.0.1:1");
+    config.rumAppId = QStringLiteral("qt-dialog-view-test");
+    config.cachePath = cache.path();
+    auto& sdk = Sdk::instance();
+    assert(sdk.initialize(config));
+    assert(sdk.configureLogging({}));
+    QVariantMap log;
+    guance_data_modifier_config observer{};
+    guance_data_modifier_config_init(&observer);
+    observer.line_data_modifier = recordLogContext;
+    observer.user_data = &log;
+    assert(guance_configure_data_modifiers(sdk.nativeHandle(), &observer));
+    AutomaticInstrumentationOptions options;
+    options.enableAutomaticViews = false;
+    assert(WidgetsInstrumentation::install(options));
+    QWidget window;
+    window.show();
+    app.processEvents();
+    sdk.startView("business-page");
+    const QString action = sdk.beginAction("open-dialog", "click", true);
+    assert(!action.isEmpty());
+    assert(sdk.addLog("before", "info", {}));
+    const QString view = log.value("view_id").toString();
+    assert(!view.isEmpty());
+    QDialog dialog(&window);
+    for (bool visible : {true, false}) {
+        if (visible) dialog.show();
+        else dialog.close();
+        app.processEvents();
+        log.clear();
+        assert(sdk.addLog("transition", "info", {}));
+        assert(log.value("view_name").toString() == "business-page");
+        assert(log.value("view_id").toString() == view);
+        assert(log.value("action_id").toString() == action);
+    }
+    sdk.stopAction(action);
+    sdk.stopView();
+    WidgetsInstrumentation::uninstall();
+    sdk.shutdown();
+}
+}
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
@@ -73,5 +134,6 @@ int main(int argc, char** argv) {
 #endif
 
     guance::qt::WidgetsInstrumentation::uninstall();
+    testBusinessPageAcrossDialog(application);
     return 0;
 }

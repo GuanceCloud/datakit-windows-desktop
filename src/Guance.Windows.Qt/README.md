@@ -73,7 +73,7 @@ TextField {
 }
 ```
 
-Top-level Qt Quick windows are discovered automatically. Business routes remain explicit through `GuanceRum.startView` or `Sdk::startView`; explicit and automatic View calls are both recorded according to Native Core View lifecycle semantics.
+Top-level Qt Quick windows are discovered automatically. Business routes remain explicit through `GuanceRum.startView` or `Sdk::startView`; by default both explicit and automatic View calls follow the Native Core View lifecycle. For a business page that spans floating panels and dialogs, set `AutomaticInstrumentationOptions::enableAutomaticViews` to `false` and manage the page with `startView` and `stopView`. Window changes then preserve the page and its Action and Log associations while Replay follows the foreground window.
 
 ## Network instrumentation
 
