@@ -17,6 +17,10 @@ All notable changes to `Guance.Windows.Native`, distributed through the
 - Applications that manage business pages with `startView` and `stopView` can set `AutomaticInstrumentationOptions::enableAutomaticViews` to `false` so floating panels and dialogs retain their page, Action and Log associations. Automatic window Views remain enabled by default.
 - Qt sampling rates use percentages from `0` through `100`. For example, setting `Config::sessionReplaySamplingRate` to `10.0f` selects 10% of ordinary sessions for Replay when recording is enabled.
 
+### Known limitations
+
+- In experimental Qt Widgets Replay, selection colors can differ in tables and calendars. Sort indicators and content drawn by custom item delegates, including rich text and cell buttons, may be missing.
+
 ## [0.1.0-alpha.11]
 
 ### Added

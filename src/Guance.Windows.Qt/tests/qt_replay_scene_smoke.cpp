@@ -17,6 +17,7 @@
 #include <QTabBar>
 #include <QVBoxLayout>
 #include <cassert>
+#include <cstdio>
 
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
 #include <QQmlComponent>
@@ -29,7 +30,7 @@ using namespace guance::qt;
 
 QJsonObject findFrameAt(const QJsonArray& frames, int id, int line) {
     for (const auto value : frames) if (value.toObject().value("id").toInt() == id) return value.toObject();
-    qWarning("Expected frame %d at test line %d; captured %d frames", id, line, int(frames.size()));
+    std::fprintf(stderr, "Expected frame %d at test line %d; captured %d frames\n", id, line, int(frames.size()));
     assert(false && "Missing frame");
     return {};
 }
@@ -211,7 +212,18 @@ void testCustomPainting(QApplication& app) {
     app.processEvents();
     detail::ReplayNodeIds ids;
     ReplayOptions options;
-    auto collect = [&] { return detail::collectWidgetsReplayScene(&window, options, ids); };
+    auto collect = [&] {
+        // Cold image encoding may consume the capture budget before the child is visited.
+        // Compare complete scenes; a missing frame in a complete capture must still fail.
+        QJsonArray frames;
+        bool truncated = false;
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            frames = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
+            if (!truncated) return frames;
+        }
+        assert(!truncated && "Custom painting did not produce a complete capture");
+        return frames;
+    };
     const int chartId = ids.get(&chart);
     const auto before = collect();
     auto frame = findFrame(before, chartId);
