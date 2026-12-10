@@ -1,0 +1,1017 @@
+{
+    "capturedAtUtc": "2026-12-04T11:51:55.355Z",
+    "height": 590,
+    "width": 930,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 590,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 930,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 22,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 930,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 2,
+            "y": 2
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "首页",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 35,
+            "x": 6,
+            "y": 4
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 45,
+            "y": 2
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "板块",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 35,
+            "x": 49,
+            "y": 4
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 88,
+            "y": 2
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "个股",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 35,
+            "x": 92,
+            "y": 4
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 43,
+            "x": 131,
+            "y": 2
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "自选",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 35,
+            "x": 135,
+            "y": 4
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 18,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 67,
+            "x": 174,
+            "y": 2
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "风险测评",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 59,
+            "x": 178,
+            "y": 4
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 538,
+            "id": 13,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 930,
+            "x": 0,
+            "y": 22
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 14,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 922,
+            "x": 4,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 15,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "opacity": 1
+            },
+            "text": "行情",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 4,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "opacity": 1
+            },
+            "text": "选股",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 52,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 17,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "opacity": 1
+            },
+            "text": "报表",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 100,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "opacity": 1
+            },
+            "text": "布局",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 48,
+            "x": 148,
+            "y": 26
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 20,
+            "id": 19,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "opacity": 1
+            },
+            "text": "交易日历",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 72,
+            "x": 196,
+            "y": 26
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 2
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 492,
+            "id": 20,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 100,
+            "x": 4,
+            "y": 49
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 488,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 96,
+            "x": 6,
+            "y": 51
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 22,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 96,
+            "x": 6,
+            "y": 51
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 23,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "盯盘宝",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 90,
+            "x": 9,
+            "y": 51
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 24,
+            "shapeStyle": {
+                "backgroundColor": "#0078d7",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 96,
+            "x": 6,
+            "y": 70
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 25,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "异动宝",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 90,
+            "x": 9,
+            "y": 70
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 26,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 96,
+            "x": 6,
+            "y": 89
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 27,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "市场热点",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 90,
+            "x": 9,
+            "y": 89
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 492,
+            "id": 28,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 819,
+            "x": 107,
+            "y": 49
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 492,
+            "id": 29,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 819,
+            "x": 107,
+            "y": 49
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 490,
+            "id": 30,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 800,
+            "x": 108,
+            "y": 50
+        },
+        {
+            "base64": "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",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 490,
+            "id": 31,
+            "isEmpty": false,
+            "mimeType": "png",
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "image",
+            "width": 800,
+            "x": 108,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 490,
+            "id": 32,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 17,
+            "x": 908,
+            "y": 50
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 490,
+            "id": 33,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 17,
+            "x": 908,
+            "y": 50
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 456,
+            "id": 34,
+            "shapeStyle": {
+                "backgroundColor": "#e3e3e3",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 17,
+            "x": 908,
+            "y": 67
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 415,
+            "id": 35,
+            "shapeStyle": {
+                "backgroundColor": "#0078d7",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 17,
+            "x": 908,
+            "y": 108
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 12,
+            "id": 36,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "上证指数 3281.12   +0.64%     成交额 3286 亿",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 922,
+            "x": 4,
+            "y": 544
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 30,
+            "id": 37,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 930,
+            "x": 0,
+            "y": 560
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAKUlEQVQokWNgGNpg//79//fv3/8fWYxpoBwDAchOGiTOw+WkQeI8UgAA7GIm1xpi6TcAAAAASUVORK5CYII=",
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 13,
+            "id": 38,
+            "isEmpty": false,
+            "mimeType": "png",
+            "type": "image",
+            "width": 13,
+            "x": 917,
+            "y": 577
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 39,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "风险提示：本终端使用模拟行情，市场有风险，投资需谨慎。",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 822,
+            "x": 2,
+            "y": 563
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 40,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 80,
+            "x": 830,
+            "y": 563
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 21,
+            "id": 41,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "● 行情已连接",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 72,
+            "x": 834,
+            "y": 565
+        }
+    ]
+}

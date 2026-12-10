@@ -1,0 +1,664 @@
+{
+    "capturedAtUtc": "2026-12-04T11:51:56.037Z",
+    "height": 230,
+    "width": 315,
+    "wireframes": [
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 230,
+            "id": 1,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 315,
+            "x": 0,
+            "y": 0
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 27,
+            "id": 2,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 309,
+            "x": 3,
+            "y": 3
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 3,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "text": "组件管理",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                },
+                "padding": {
+                    "bottom": 0,
+                    "left": 0,
+                    "right": 0,
+                    "top": 0
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 60,
+            "x": 7,
+            "y": 5
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 4,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 73,
+            "y": 5
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 5,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "嵌入",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 77,
+            "y": 7
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 6,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 235,
+            "y": 5
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 7,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "最大化",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 239,
+            "y": 7
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 23,
+            "id": 8,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 2,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 75,
+            "x": 154,
+            "y": 5
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 9,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "置顶",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "宋体",
+                "size": 12
+            },
+            "type": "text",
+            "width": 67,
+            "x": 158,
+            "y": 7
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 197,
+            "id": 10,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 309,
+            "x": 3,
+            "y": 30
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 189,
+            "id": 11,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 301,
+            "x": 7,
+            "y": 34
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 162,
+            "id": 12,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 299,
+            "x": 8,
+            "y": 60
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 13,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 279,
+            "x": 28,
+            "y": 60
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 14,
+            "id": 14,
+            "text": "▾",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "center",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Segoe UI Symbol",
+                "size": 14
+            },
+            "type": "text",
+            "width": 13,
+            "x": 13,
+            "y": 62
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 15,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "技术指标",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 273,
+            "x": 31,
+            "y": 60
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 16,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 259,
+            "x": 48,
+            "y": 79
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 17,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "分时走势",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 253,
+            "x": 51,
+            "y": 79
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 18,
+            "shapeStyle": {
+                "backgroundColor": "#0078d7",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 259,
+            "x": 48,
+            "y": 98
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 19,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "成交量 VOL",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#ffffff",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 253,
+            "x": 51,
+            "y": 98
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 20,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 259,
+            "x": 48,
+            "y": 117
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 21,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "动量 MACD",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 253,
+            "x": 51,
+            "y": 117
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 22,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 279,
+            "x": 28,
+            "y": 136
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 19,
+            "id": 23,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "市场统计",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 273,
+            "x": 31,
+            "y": 136
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 24,
+            "shapeStyle": {
+                "backgroundColor": "#00000000",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 299,
+            "x": 8,
+            "y": 35
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 25,
+            "shapeStyle": {
+                "backgroundColor": "#ffffff",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 299,
+            "x": 8,
+            "y": 35
+        },
+        {
+            "border": {
+                "color": "#a0a0a0",
+                "width": 1
+            },
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 26,
+            "shapeStyle": {
+                "backgroundColor": "#f0f0f0",
+                "cornerRadius": 0,
+                "opacity": 1
+            },
+            "type": "shape",
+            "width": 299,
+            "x": 8,
+            "y": 35
+        },
+        {
+            "clip": {
+                "bottom": 0,
+                "left": 0,
+                "right": 0,
+                "top": 0
+            },
+            "height": 25,
+            "id": 27,
+            "shapeStyle": {
+                "backgroundColor": "transparent",
+                "opacity": 1
+            },
+            "text": "可用组件",
+            "textPosition": {
+                "alignment": {
+                    "horizontal": "left",
+                    "vertical": "center"
+                }
+            },
+            "textStyle": {
+                "color": "#000000",
+                "family": "Microsoft YaHei UI",
+                "size": 12
+            },
+            "type": "text",
+            "width": 293,
+            "x": 11,
+            "y": 35
+        }
+    ]
+}

@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "issues": [],
+  "checks": [
+    {
+      "scenario": "risk",
+      "requiredText": [
+        "投资者风险问卷",
+        "第一部分"
+      ],
+      "recorderStatus": "started",
+      "bridgeFull": true,
+      "bridgeScroll": false,
+      "observedScroll": 0,
+      "observedMaxScroll": 706,
+      "issues": [],
+      "slotId": "1000001",
+      "bounds": [
+        4,
+        19,
+        532,
+        291
+      ],
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+      "baselineTimestamp": 1796385117183,
+      "domNodes": 57,
+      "receivedScroll": 0,
+      "scrollRecords": 0
+    },
+    {
+      "scenario": "risk-scroll",
+      "requiredText": [
+        "风险确认条款",
+        "请确认已阅读"
+      ],
+      "recorderStatus": "started",
+      "bridgeFull": true,
+      "bridgeScroll": true,
+      "observedScroll": 706,
+      "observedMaxScroll": 706,
+      "issues": [],
+      "slotId": "1000001",
+      "bounds": [
+        4,
+        19,
+        532,
+        291
+      ],
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+      "baselineTimestamp": 1796385117183,
+      "domNodes": 57,
+      "receivedScroll": 706,
+      "scrollRecords": 1
+    }
+  ],
+  "comparison": "risk-dom.html"
+}

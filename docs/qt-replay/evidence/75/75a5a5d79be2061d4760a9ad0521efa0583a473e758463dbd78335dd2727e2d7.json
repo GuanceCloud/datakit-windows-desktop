@@ -1,0 +1,1152 @@
+{
+    "env": "regression",
+    "events": [
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "8332f82aa43644d7",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "8332f82aa43644d7ae602a1e4995b81b",
+            "view_name": "好人好股 · 模拟行情终端"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "6342e88b04e74a3a",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "2b0681bcdd41e",
+            "view_name": "http://127.0.0.1/hrhg-fixture/risk.html"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "8332f82aa43644d7",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "8332f82aa43644d7ae602a1e4995b81b",
+            "view_name": "好人好股 · 模拟行情终端"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "55077e4bfc02489b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "b87da1c277d844a19d7c1bd10551c87a",
+            "action_name": "market",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "a4127a87ad9d4b1e",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "b87da1c277d844a19d7c1bd10551c87a",
+            "action_name": "market",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "f90915de0f5a4ef5",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "0ec06db2ca934a138767de831c7926ad",
+            "action_name": "toolbar-menu",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "83dc22eaffed44d4",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "0ec06db2ca934a138767de831c7926ad",
+            "action_name": "toolbar-menu",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "5181569ae3fd40c9",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "e879d8acbbc54b91b6b44e5d5f284783",
+            "action_name": "market-resized",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "06394ee3bbf64aae",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "e879d8acbbc54b91b6b44e5d5f284783",
+            "action_name": "market-resized",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "09437fcc5ef7474a",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "5e7ba7eeb3a4495fa6ce5567844f53ae",
+            "action_name": "market-sorted",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "5478bba03fb14be2",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "5e7ba7eeb3a4495fa6ce5567844f53ae",
+            "action_name": "market-sorted",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "b62d7503507e4dd0",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "63f96d2e1c7a43f492fd2b8af6ee09bb",
+            "action_name": "market-scroll",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "015a308b52774cf1",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "63f96d2e1c7a43f492fd2b8af6ee09bb",
+            "action_name": "market-scroll",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "c505d443a9e84370",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "d51a9fcf61e24af7b10891973cb195ce",
+            "action_name": "market-switch",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "resource",
+            "resource_status": "200",
+            "resource_url_path": "/quotes/300750",
+            "sdk_data_id": "c66fb9aaa3134f8f",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "span_id": "9ca99c7a462803a9",
+            "trace_id": "1d41c47dffe58630912fa4598b2a4cb7",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "d51a9fcf61e24af7b10891973cb195ce",
+            "action_name": "market-switch",
+            "business_event": "quote.received",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "quote_parent_id": "9ca99c7a462803a9",
+            "quote_trace_id": "1d41c47dffe58630912fa4598b2a4cb7",
+            "sdk_data_id": "d4aeac077c784a76",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "d51a9fcf61e24af7b10891973cb195ce",
+            "action_name": "market-switch",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "220db07bf93a4681",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "d51a9fcf61e24af7b10891973cb195ce",
+            "action_name": "market-switch",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "3a4396a2fce345a3",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "0b58fa50ab1242a5930a4f5cad30560f",
+            "action_name": "indicators",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "1d6bfc2e0b6440d7",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "0b58fa50ab1242a5930a4f5cad30560f",
+            "action_name": "indicators",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "68dfd86b3b31488c",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "55077e4bfc02489b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "55077e4bfc02489bb9ff7be3f8e22669",
+            "view_name": "hrhg/market"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "d315385641fa4965",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "action_id": "cf99252a3cb046a886fbfc7aa098d395",
+            "action_name": "watchlist-menu",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "21f53e6c6fea477d",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "action_id": "cf99252a3cb046a886fbfc7aa098d395",
+            "action_name": "watchlist-menu",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "84c393a4250346d9",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "resource",
+            "sdk_data_id": "2f6fd40ed78240d8",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "2b0681bcdd41e",
+            "view_name": "组合风险测评"
+        },
+        {
+            "action_id": "cb54ee1846db4c76b8d148be8ad76659",
+            "action_name": "watchlist",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "e758b471e588420a",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "action_id": "cb54ee1846db4c76b8d148be8ad76659",
+            "action_name": "watchlist",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "cba7da19a7304d10",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "d315385641fa4965",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d315385641fa49659db6bf3a3872038a",
+            "view_name": "hrhg/watchlist"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "97ee274e8979467d",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "action_id": "7c7cedad63764e3fbfed2bbf2e66a1d5",
+            "action_name": "reports",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "d7decc71f6154608",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "action_id": "7c7cedad63764e3fbfed2bbf2e66a1d5",
+            "action_name": "reports",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "c4ccd04886f540d2",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "action_id": "a5c2f956b2074db59ad624d6c21901a4",
+            "action_name": "reports-scroll",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "df16c2035ad24e24",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "action_id": "a5c2f956b2074db59ad624d6c21901a4",
+            "action_name": "reports-scroll",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "a77cf76410e149ad",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "97ee274e8979467d",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "97ee274e8979467d9c7fa4cd93b99a73",
+            "view_name": "hrhg/reports"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "92e706bcac964663",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "action_id": "987c1c149d254145b13fbaa3b8013bee",
+            "action_name": "components",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "7c106a3e1b0f46c9",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "action_id": "987c1c149d254145b13fbaa3b8013bee",
+            "action_name": "components",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "c4e2a65c07784fbd",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "action_id": "13a5a1e29dc54cd4af5a2fb97254549a",
+            "action_name": "components-collapsed",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "9a3ddc89f24645cc",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "action_id": "13a5a1e29dc54cd4af5a2fb97254549a",
+            "action_name": "components-collapsed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "8a16438d7d674acc",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "action_id": "470bbd1448244a7c9e10ffd20ed14a12",
+            "action_name": "floating",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "ffca7b61992c408b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "92e706bcac964663",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "92e706bcac964663a3e65576fa8db4ab",
+            "view_name": "hrhg/layout"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "7bffbf07c7274ae0",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "7bffbf07c7274ae09ec398f3b2fb7baf",
+            "view_name": "组件管理"
+        },
+        {
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "61bf8b7e64794fcc",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "7bffbf07c7274ae09ec398f3b2fb7baf",
+            "view_name": "组件管理"
+        },
+        {
+            "action_id": "b4684bfb42084d599929e173fcf7b92f",
+            "action_name": "components-redocked",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "b601133579774c1a",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "7bffbf07c7274ae09ec398f3b2fb7baf",
+            "view_name": "组件管理"
+        },
+        {
+            "action_id": "b4684bfb42084d599929e173fcf7b92f",
+            "action_name": "components-redocked",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "47526115cbd94415",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "7bffbf07c7274ae09ec398f3b2fb7baf",
+            "view_name": "组件管理"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "7bffbf07c7274ae0",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "7bffbf07c7274ae09ec398f3b2fb7baf",
+            "view_name": "组件管理"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "d468ec1db2ae42bc",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "action_id": "0e0b89400e14462cac71b5fc539d4c38",
+            "action_name": "calendar-before",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "020d70646dcd4894",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "action_id": "0e0b89400e14462cac71b5fc539d4c38",
+            "action_name": "calendar-before",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "64bd0f3b7c214987",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "action_id": "79ec0006fde0496893d826a0e7f15591",
+            "action_name": "calendar",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "cedb8a168d244d56",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "action_id": "79ec0006fde0496893d826a0e7f15591",
+            "action_name": "calendar",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "4c8967e8e265427e",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "d468ec1db2ae42bc",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d468ec1db2ae42bc9facdddc041372ee",
+            "view_name": "hrhg/calendar"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "4117d3dfa7394b25",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "4117d3dfa7394b2589a317b2fa2e5f6b",
+            "view_name": "hrhg/status-dialog"
+        },
+        {
+            "action_id": "d40bb11710854c92980cd3175c170c15",
+            "action_name": "status-dialog",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "e69efa08ce5b4c11",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "4117d3dfa7394b2589a317b2fa2e5f6b",
+            "view_name": "hrhg/status-dialog"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "4117d3dfa7394b25",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "4117d3dfa7394b2589a317b2fa2e5f6b",
+            "view_name": "hrhg/status-dialog"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "d1f7679f0efe49a4",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d1f7679f0efe49a490ba7cb526658e9f",
+            "view_name": "行情连接状态"
+        },
+        {
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "59bd9ac9f2724ddb",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "d1f7679f0efe49a490ba7cb526658e9f",
+            "view_name": "行情连接状态"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "d1f7679f0efe49a4",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "d1f7679f0efe49a490ba7cb526658e9f",
+            "view_name": "行情连接状态"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "f2db3931aa0d4b7b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "f2db3931aa0d4b7bb8dcfbd97bd2055a",
+            "view_name": "hrhg/risk"
+        },
+        {
+            "action_id": "6d520382552a499eb192a352793ca9d2",
+            "action_name": "risk",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "de7899ebdeef4f8b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "f2db3931aa0d4b7bb8dcfbd97bd2055a",
+            "view_name": "hrhg/risk"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "f2db3931aa0d4b7b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "f2db3931aa0d4b7bb8dcfbd97bd2055a",
+            "view_name": "hrhg/risk"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "036a8de740c94cf7",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "036a8de740c94cf7b97994a972675df6",
+            "view_name": "组合风险测评"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "52b9a3e5-df9b-43",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+            "view_name": "/hrhg-fixture/risk.html"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "long_task",
+            "sdk_data_id": "cb3d263dc2044e73",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+            "view_name": "/hrhg-fixture/risk.html"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "resource",
+            "resource_url_path": "/hrhg-fixture/risk.html",
+            "sdk_data_id": "88402d1e5ed34aa4",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+            "view_name": "/hrhg-fixture/risk.html"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "resource",
+            "resource_url_path": "/favicon.ico",
+            "sdk_data_id": "2d26d66ed9894a63",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+            "view_name": "/hrhg-fixture/risk.html"
+        },
+        {
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "262595a1a18c4613",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "036a8de740c94cf7b97994a972675df6",
+            "view_name": "组合风险测评"
+        },
+        {
+            "action_id": "0aa0262fbfed4587bf6e7c467eb10908",
+            "action_name": "risk-scroll",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "fc9848a730a648e0",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "036a8de740c94cf7b97994a972675df6",
+            "view_name": "组合风险测评"
+        },
+        {
+            "action_id": "0aa0262fbfed4587bf6e7c467eb10908",
+            "action_name": "risk-scroll",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "fb910beeeded4622",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "036a8de740c94cf7b97994a972675df6",
+            "view_name": "组合风险测评"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "036a8de740c94cf7",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "036a8de740c94cf7b97994a972675df6",
+            "view_name": "组合风险测评"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": true,
+            "measurement": "view",
+            "sdk_data_id": "5fb0bea1eeb94f40",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "5fb0bea1eeb94f408b433e486a95b997",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "7160e71131014da183cf6b113d0b1375",
+            "action_name": "restored",
+            "business_event": "scene.completed",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "df_rum_windows_log",
+            "sdk_data_id": "c4acbb30f30b44b1",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "version": "1.0.0",
+            "view_id": "5fb0bea1eeb94f408b433e486a95b997",
+            "view_name": "hrhg/market"
+        },
+        {
+            "action_id": "7160e71131014da183cf6b113d0b1375",
+            "action_name": "restored",
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "measurement": "action",
+            "sdk_data_id": "ac9a8929f05d418b",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "5fb0bea1eeb94f408b433e486a95b997",
+            "view_name": "hrhg/market"
+        },
+        {
+            "env": "regression",
+            "hrhg_run": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+            "is_active": false,
+            "measurement": "view",
+            "sdk_data_id": "5fb0bea1eeb94f40",
+            "session_id": "34962ddc319f4f6d9068b01088968348",
+            "view_id": "5fb0bea1eeb94f408b433e486a95b997",
+            "view_name": "hrhg/market"
+        }
+    ],
+    "failures": [
+        "Scene view, action or log association changed: floating",
+        "Scene view, action or log association changed: components-redocked",
+        "Scene view, action or log association changed: status-dialog",
+        "Scene view, action or log association changed: risk",
+        "Scene view, action or log association changed: risk-scroll"
+    ],
+    "mode": "loopback",
+    "receipts": {
+        "logBatches": 3,
+        "logHttp": 200,
+        "logRetries": 0,
+        "logTerminalFailures": 0,
+        "logTransportError": 0,
+        "logsDropped": 0,
+        "logsEnqueued": 22,
+        "remainingQueueFiles": 0,
+        "rumBatches": 3,
+        "rumEnqueued": 52,
+        "rumHttp": 200,
+        "rumRetries": 0,
+        "rumTerminalFailures": 0,
+        "rumTransportError": 0
+    },
+    "runId": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+    "scenes": [
+        {
+            "action": "b87da1c277d844a19d7c1bd10551c87a",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "market",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "0ec06db2ca934a138767de831c7926ad",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "toolbar-menu",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "e879d8acbbc54b91b6b44e5d5f284783",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "market-resized",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "5e7ba7eeb3a4495fa6ce5567844f53ae",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "market-sorted",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "63f96d2e1c7a43f492fd2b8af6ee09bb",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "market-scroll",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "d51a9fcf61e24af7b10891973cb195ce",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "market-switch",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "0b58fa50ab1242a5930a4f5cad30560f",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "indicators",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "55077e4bfc02489bb9ff7be3f8e22669"
+        },
+        {
+            "action": "cf99252a3cb046a886fbfc7aa098d395",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "watchlist-menu",
+            "page": "hrhg/watchlist",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "d315385641fa49659db6bf3a3872038a"
+        },
+        {
+            "action": "cb54ee1846db4c76b8d148be8ad76659",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "watchlist",
+            "page": "hrhg/watchlist",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "d315385641fa49659db6bf3a3872038a"
+        },
+        {
+            "action": "7c7cedad63764e3fbfed2bbf2e66a1d5",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "reports",
+            "page": "hrhg/reports",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "97ee274e8979467d9c7fa4cd93b99a73"
+        },
+        {
+            "action": "a5c2f956b2074db59ad624d6c21901a4",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "reports-scroll",
+            "page": "hrhg/reports",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "97ee274e8979467d9c7fa4cd93b99a73"
+        },
+        {
+            "action": "987c1c149d254145b13fbaa3b8013bee",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "components",
+            "page": "hrhg/layout",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "92e706bcac964663a3e65576fa8db4ab"
+        },
+        {
+            "action": "13a5a1e29dc54cd4af5a2fb97254549a",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "components-collapsed",
+            "page": "hrhg/layout",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "92e706bcac964663a3e65576fa8db4ab"
+        },
+        {
+            "action": "470bbd1448244a7c9e10ffd20ed14a12",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+                "组件管理"
+            ],
+            "linked": false,
+            "logObserved": false,
+            "name": "floating",
+            "page": "hrhg/layout",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "92e706bcac964663a3e65576fa8db4ab"
+        },
+        {
+            "action": "b4684bfb42084d599929e173fcf7b92f",
+            "actionObserved": false,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": false,
+            "logObserved": false,
+            "name": "components-redocked",
+            "page": "hrhg/layout",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "92e706bcac964663a3e65576fa8db4ab"
+        },
+        {
+            "action": "0e0b89400e14462cac71b5fc539d4c38",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "calendar-before",
+            "page": "hrhg/calendar",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "d468ec1db2ae42bc9facdddc041372ee"
+        },
+        {
+            "action": "79ec0006fde0496893d826a0e7f15591",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "calendar",
+            "page": "hrhg/calendar",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "d468ec1db2ae42bc9facdddc041372ee"
+        },
+        {
+            "action": "d40bb11710854c92980cd3175c170c15",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+                "行情连接状态"
+            ],
+            "linked": false,
+            "logObserved": false,
+            "name": "status-dialog",
+            "page": "hrhg/status-dialog",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "4117d3dfa7394b2589a317b2fa2e5f6b"
+        },
+        {
+            "action": "6d520382552a499eb192a352793ca9d2",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+                "组合风险测评"
+            ],
+            "linked": false,
+            "logObserved": false,
+            "name": "risk",
+            "page": "hrhg/risk",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "f2db3931aa0d4b7bb8dcfbd97bd2055a"
+        },
+        {
+            "action": "0aa0262fbfed4587bf6e7c467eb10908",
+            "actionObserved": false,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": false,
+            "logObserved": false,
+            "name": "risk-scroll",
+            "page": "hrhg/risk",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "f2db3931aa0d4b7bb8dcfbd97bd2055a"
+        },
+        {
+            "action": "7160e71131014da183cf6b113d0b1375",
+            "actionObserved": true,
+            "completed": true,
+            "interruptedByViews": [
+            ],
+            "linked": true,
+            "logObserved": true,
+            "name": "restored",
+            "page": "hrhg/market",
+            "session": "34962ddc319f4f6d9068b01088968348",
+            "view": "5fb0bea1eeb94f408b433e486a95b997"
+        }
+    ],
+    "serverSpans": [
+        {
+            "actionId": "d51a9fcf61e24af7b10891973cb195ce",
+            "durationUs": "85",
+            "parentId": "9ca99c7a462803a9",
+            "spanId": "9e25ac7dbe77c1bd",
+            "startUs": "1796385113923000",
+            "symbol": "300750",
+            "traceId": "1d41c47dffe58630912fa4598b2a4cb7"
+        }
+    ],
+    "version": "1.0.0"
+}

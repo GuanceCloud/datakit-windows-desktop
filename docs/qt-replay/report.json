@@ -12560,5 +12560,6 @@
         "scene": "evidence/4d/4d1d2bd109b7d701af4a6ed8616c96de8d7c1623e89a4c22c97ded8b0374f274.json"
       }
     ]
-  }
+  },
+  "floatingWindowTelemetry": {"date": "2026-12-10", "findings": "support/hrhg-20261210/findings.md", "evidence": "support/hrhg-20261210/results.json", "qt5Linked": 21, "qt6Linked": 21, "totalPerKit": 21}
 }

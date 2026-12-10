@@ -1,0 +1,5545 @@
+{
+    "inventory": [
+        "CMainFrame",
+        "CMainFrameClient",
+        "LeftMenu",
+        "CSubMenuBar",
+        "CLayoutView",
+        "CGridWidget",
+        "CustomPanelMainView",
+        "CustomPanelTabWidget",
+        "ComponentPanel",
+        "CPanelCaptionBar",
+        "CStockCaptionBar",
+        "ComponentsTreeView",
+        "CCustomTreeView",
+        "ZhTableView",
+        "ZhTableHeaderView",
+        "XWealthUtil::CTableEX",
+        "ZhCalendarTable",
+        "ZhTableDelegate",
+        "ZhTableHtmlDelegate",
+        "ZhTableSingleButtonDelegate",
+        "ZhTableCheckBoxDelegate",
+        "ZhTableTextDelegate",
+        "ZhTableTextListDelegate",
+        "CReportGrid",
+        "CReportGridMini",
+        "ReportPanel",
+        "MarketRadarTablePanel",
+        "XWealth::CStockPoolPanel",
+        "CBaseChartPanel",
+        "MarketLiveChartWidget",
+        "ZhSimpleChart",
+        "XWealthUtil::CWebWidget",
+        "ConnectionStatusWidget",
+        "HQStatusTipDlg",
+        "RiskAssessmentWebDialog",
+        "QWidget",
+        "QMainWindow",
+        "QToolBar",
+        "QFrame",
+        "QSplitter",
+        "QScrollArea",
+        "QScrollBar",
+        "QStackedWidget",
+        "QTabWidget",
+        "QTabBar",
+        "QStatusBar",
+        "QTableView",
+        "QTableWidget",
+        "QHeaderView",
+        "QTableCornerButton",
+        "QTreeView",
+        "QTreeWidget",
+        "QListWidget",
+        "QCalendarWidget",
+        "QLabel",
+        "QPushButton",
+        "QRadioButton",
+        "QComboBox",
+        "QLineEdit",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12"
+    ],
+    "missingControls": [
+    ],
+    "missingScenarios": [
+    ],
+    "passed": false,
+    "qtVersion": "5.15.2",
+    "scenarios": [
+        {
+            "capturedAtUtc": "2026-12-04T11:51:52.854Z",
+            "controls": [
+                {
+                    "bounds": [
+                        647,
+                        186,
+                        372,
+                        117
+                    ],
+                    "control": "CBaseChartPanel",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4085,
+                        "passed": true,
+                        "sourceEdges": 4085
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        913,
+                        478
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 246,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        576
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "浦发银行",
+                        "上证指数"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 277,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        22,
+                        1024,
+                        524
+                    ],
+                    "control": "CMainFrameClient",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "沪深 A 股",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 261,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        50,
+                        372,
+                        12
+                    ],
+                    "control": "CStockCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        26,
+                        1016,
+                        20
+                    ],
+                    "control": "CSubMenuBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "选股",
+                        "交易日历"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        924,
+                        549,
+                        80,
+                        25
+                    ],
+                    "control": "ConnectionStatusWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情已连接"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "CustomPanelTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "LeftMenu",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        65,
+                        372,
+                        118
+                    ],
+                    "control": "MarketLiveChartWidget",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4681,
+                        "passed": true,
+                        "sourceEdges": 4681
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        534,
+                        478
+                    ],
+                    "control": "QFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 231,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        483,
+                        25
+                    ],
+                    "control": "QHeaderView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "代码",
+                        "名称",
+                        "涨幅",
+                        "现价",
+                        "总股本"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        530,
+                        1016,
+                        12
+                    ],
+                    "control": "QLabel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "上证指数 3281.12",
+                        "+0.64%",
+                        "3286 亿"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "QListWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        576
+                    ],
+                    "control": "QMainWindow",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "浦发银行",
+                        "上证指数"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 277,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        641,
+                        49,
+                        5,
+                        478
+                    ],
+                    "control": "QSplitter",
+                    "criterion": "splitter-handle-and-adjacent-panes",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        913,
+                        478
+                    ],
+                    "control": "QStackedWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 246,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        546,
+                        1024,
+                        30
+                    ],
+                    "control": "QStatusBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "已连接",
+                        "投资需谨慎"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 5,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        502,
+                        524,
+                        20
+                    ],
+                    "control": "QTabBar",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股",
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "QTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        55,
+                        22,
+                        25
+                    ],
+                    "control": "QTableCornerButton",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "QTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        22
+                    ],
+                    "control": "QToolBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "首页",
+                        "板块",
+                        "个股",
+                        "自选"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 11,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        22,
+                        1024,
+                        524
+                    ],
+                    "control": "QWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "沪深 A 股",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 261,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        26,
+                        1016,
+                        20
+                    ],
+                    "control": "R01",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "行情",
+                        "选股",
+                        "交易日历"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        22
+                    ],
+                    "control": "R02",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "首页",
+                        "板块",
+                        "个股",
+                        "自选"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 11,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "R03",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "R04",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        65,
+                        372,
+                        118
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4681,
+                        "passed": true,
+                        "sourceEdges": 4681
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        186,
+                        372,
+                        117
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4085,
+                        "passed": true,
+                        "sourceEdges": 4085
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        306,
+                        372,
+                        79
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4296,
+                        "passed": true,
+                        "sourceEdges": 4296
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        388,
+                        372,
+                        78
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3041,
+                        "passed": true,
+                        "sourceEdges": 3041
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        502,
+                        524,
+                        20
+                    ],
+                    "control": "R09",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股",
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "R10",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        530,
+                        1016,
+                        12
+                    ],
+                    "control": "R11",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "上证指数 3281.12",
+                        "+0.64%",
+                        "3286 亿"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        2,
+                        549,
+                        916,
+                        25
+                    ],
+                    "control": "R12",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "模拟行情",
+                        "投资需谨慎"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        388,
+                        372,
+                        78
+                    ],
+                    "control": "ZhSimpleChart",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3041,
+                        "passed": true,
+                        "sourceEdges": 3041
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        483,
+                        25
+                    ],
+                    "control": "ZhTableHeaderView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "代码",
+                        "名称",
+                        "涨幅",
+                        "现价",
+                        "总股本"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "ZhTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 576,
+            "issues": [
+            ],
+            "mainHeight": 576,
+            "mainWidth": 1024,
+            "original": "market.png",
+            "replay": "market.json",
+            "scenario": "market",
+            "title": "浏览沪深行情和四个指标",
+            "width": 1024,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:53.112Z",
+            "controls": [
+                {
+                    "bounds": [
+                        45,
+                        20,
+                        112,
+                        50
+                    ],
+                    "control": "R02",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "沪深 A 股",
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 10,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        65,
+                        372,
+                        118
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4681,
+                        "passed": true,
+                        "sourceEdges": 4681
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        186,
+                        372,
+                        117
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4085,
+                        "passed": true,
+                        "sourceEdges": 4085
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        306,
+                        372,
+                        79
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4296,
+                        "passed": true,
+                        "sourceEdges": 4296
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        388,
+                        372,
+                        78
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3041,
+                        "passed": true,
+                        "sourceEdges": 3041
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 576,
+            "issues": [
+            ],
+            "mainHeight": 576,
+            "mainWidth": 1024,
+            "original": "toolbar-menu.png",
+            "replay": "toolbar-menu.json",
+            "scenario": "toolbar-menu",
+            "title": "展开板块工具菜单",
+            "width": 1024,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:53.359Z",
+            "controls": [
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "浦发银行",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 258,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        930,
+                        590
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "浦发银行",
+                        "上证指数"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 289,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        22,
+                        930,
+                        538
+                    ],
+                    "control": "CMainFrameClient",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "沪深 A 股",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 273,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        521,
+                        49,
+                        5,
+                        492
+                    ],
+                    "control": "QSplitter",
+                    "criterion": "splitter-handle-and-adjacent-panes",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "market-resized.png",
+            "replay": "market-resized.json",
+            "scenario": "market-resized",
+            "title": "缩小主窗并拖动行情分隔条",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:53.614Z",
+            "controls": [
+                {
+                    "bounds": [
+                        527,
+                        50,
+                        398,
+                        12
+                    ],
+                    "control": "CStockCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "601011",
+                        "模拟11号",
+                        "19.73"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        363,
+                        25
+                    ],
+                    "control": "QHeaderView",
+                    "criterion": "sorted-header-and-indicator",
+                    "expectedText": [
+                        "代码",
+                        "涨幅",
+                        "现价"
+                    ],
+                    "issues": [
+                        "missing-sort-indicator"
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        498,
+                        55,
+                        17,
+                        457
+                    ],
+                    "control": "QScrollBar",
+                    "criterion": "scroll-track-and-handle",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "QTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "601011",
+                        "模拟11号",
+                        "+2.13%",
+                        "19.73",
+                        "98 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "R04",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "601011",
+                        "模拟11号",
+                        "+2.13%",
+                        "19.73",
+                        "98 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        65,
+                        398,
+                        122
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4742,
+                        "passed": true,
+                        "sourceEdges": 4742
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        190,
+                        398,
+                        122
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 5469,
+                        "passed": true,
+                        "sourceEdges": 5469
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        315,
+                        398,
+                        81
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3155,
+                        "passed": true,
+                        "sourceEdges": 3155
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        399,
+                        398,
+                        81
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3333,
+                        "passed": true,
+                        "sourceEdges": 3333
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        516,
+                        404,
+                        20
+                    ],
+                    "control": "R09",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        363,
+                        25
+                    ],
+                    "control": "ZhTableHeaderView",
+                    "criterion": "sorted-header-and-indicator",
+                    "expectedText": [
+                        "代码",
+                        "涨幅",
+                        "现价"
+                    ],
+                    "issues": [
+                        "missing-sort-indicator"
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "ZhTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "601011",
+                        "模拟11号",
+                        "+2.13%",
+                        "19.73",
+                        "98 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "market-sorted.png",
+            "replay": "market-sorted.json",
+            "scenario": "market-sorted",
+            "title": "按涨幅降序排列沪深报价",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:53.869Z",
+            "controls": [
+                {
+                    "bounds": [
+                        527,
+                        50,
+                        398,
+                        12
+                    ],
+                    "control": "CStockCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "12.80"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        498,
+                        55,
+                        17,
+                        457
+                    ],
+                    "control": "QScrollBar",
+                    "criterion": "scroll-track-and-handle",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "QTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r24-c0",
+                        "selected-fill-differs-r24-c1",
+                        "selected-fill-differs-r24-c2",
+                        "selected-fill-differs-r24-c3",
+                        "selected-fill-differs-r24-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "R04",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r24-c0",
+                        "selected-fill-differs-r24-c1",
+                        "selected-fill-differs-r24-c2",
+                        "selected-fill-differs-r24-c3",
+                        "selected-fill-differs-r24-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        65,
+                        398,
+                        122
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4873,
+                        "passed": true,
+                        "sourceEdges": 4873
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        190,
+                        398,
+                        122
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 5542,
+                        "passed": true,
+                        "sourceEdges": 5542
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        315,
+                        398,
+                        81
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3353,
+                        "passed": true,
+                        "sourceEdges": 3353
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        399,
+                        398,
+                        81
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3285,
+                        "passed": true,
+                        "sourceEdges": 3285
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        516,
+                        404,
+                        20
+                    ],
+                    "control": "R09",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "ZhTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r24-c0",
+                        "selected-fill-differs-r24-c1",
+                        "selected-fill-differs-r24-c2",
+                        "selected-fill-differs-r24-c3",
+                        "selected-fill-differs-r24-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "market-scroll.png",
+            "replay": "market-scroll.json",
+            "scenario": "market-scroll",
+            "title": "滚动报价并选中另一只股票",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:54.145Z",
+            "controls": [
+                {
+                    "bounds": [
+                        527,
+                        50,
+                        398,
+                        12
+                    ],
+                    "control": "CStockCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "300750",
+                        "宁德时代",
+                        "298.50"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        498,
+                        55,
+                        17,
+                        457
+                    ],
+                    "control": "QScrollBar",
+                    "criterion": "scroll-track-and-handle",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "QTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "300750",
+                        "宁德时代",
+                        "+1.28%",
+                        "298.50",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "R04",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "300750",
+                        "宁德时代",
+                        "+1.28%",
+                        "298.50",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        65,
+                        398,
+                        122
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4816,
+                        "passed": true,
+                        "sourceEdges": 4816
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        190,
+                        398,
+                        122
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 5543,
+                        "passed": true,
+                        "sourceEdges": 5543
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        315,
+                        398,
+                        81
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3229,
+                        "passed": true,
+                        "sourceEdges": 3229
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        399,
+                        398,
+                        81
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3407,
+                        "passed": true,
+                        "sourceEdges": 3407
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        516,
+                        404,
+                        20
+                    ],
+                    "control": "R09",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        363,
+                        432
+                    ],
+                    "control": "ZhTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "300750",
+                        "宁德时代",
+                        "+1.28%",
+                        "298.50",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 183,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                208,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                281,
+                                80,
+                                72,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                354,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                71,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "market-switch.png",
+            "replay": "market-switch.json",
+            "scenario": "market-switch",
+            "title": "切换创业板并刷新报价",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:54.388Z",
+            "controls": [
+                {
+                    "bounds": [
+                        527,
+                        483,
+                        398,
+                        57
+                    ],
+                    "control": "CustomPanelTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "均线体系",
+                        "已保存"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 9,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        728,
+                        508,
+                        191,
+                        23
+                    ],
+                    "control": "QPushButton",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "已保存"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        483,
+                        398,
+                        57
+                    ],
+                    "control": "QTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "均线体系",
+                        "已保存"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 9,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        527,
+                        483,
+                        398,
+                        57
+                    ],
+                    "control": "R10",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "均线体系",
+                        "已保存"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 9,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "indicators.png",
+            "replay": "indicators.json",
+            "scenario": "indicators",
+            "title": "切换到指标体系",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:54.652Z",
+            "controls": [
+                {
+                    "bounds": [
+                        112,
+                        73,
+                        72,
+                        24
+                    ],
+                    "control": "QComboBox",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "全部策略",
+                        "红利策略"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "watchlist-menu.png",
+            "replay": "watchlist-menu.json",
+            "scenario": "watchlist-menu",
+            "title": "展开自选策略下拉选项",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:54.871Z",
+            "controls": [
+                {
+                    "bounds": [
+                        111,
+                        53,
+                        74,
+                        20
+                    ],
+                    "control": "QComboBox",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "红利策略"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        363,
+                        53,
+                        150,
+                        20
+                    ],
+                    "control": "QLineEdit",
+                    "criterion": "password-display-and-no-plaintext",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "masked"
+                },
+                {
+                    "bounds": [
+                        238,
+                        55,
+                        71,
+                        16
+                    ],
+                    "control": "QRadioButton",
+                    "criterion": "radio-label-and-selection",
+                    "expectedText": [
+                        "仅看关注"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "QStackedWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "仅看关注",
+                        "研究评级",
+                        "600010"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 79,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        26,
+                        922,
+                        20
+                    ],
+                    "control": "R01",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "行情",
+                        "选股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        525,
+                        102,
+                        131,
+                        67
+                    ],
+                    "control": "ZhTableCheckBoxDelegate",
+                    "criterion": "checked-and-unchecked-cells",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 5,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        127,
+                        102,
+                        132,
+                        33
+                    ],
+                    "control": "ZhTableDelegate",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600010"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        260,
+                        102,
+                        132,
+                        33
+                    ],
+                    "control": "ZhTableHtmlDelegate",
+                    "criterion": "rich-text-emphasis",
+                    "expectedText": [
+                        "关注",
+                        "增持"
+                    ],
+                    "issues": [
+                        "missing-visible-text",
+                        "missing-rich-text-emphasis"
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                        "关注"
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        393,
+                        102,
+                        131,
+                        33
+                    ],
+                    "control": "ZhTableSingleButtonDelegate",
+                    "criterion": "cell-button",
+                    "expectedText": [
+                        "移除"
+                    ],
+                    "issues": [
+                        "missing-button-inside-cell"
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        657,
+                        102,
+                        131,
+                        33
+                    ],
+                    "control": "ZhTableTextDelegate",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "模拟观察记录"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        789,
+                        102,
+                        131,
+                        33
+                    ],
+                    "control": "ZhTableTextListDelegate",
+                    "criterion": "multiple-text-parts",
+                    "expectedText": [
+                        "银行",
+                        "红利"
+                    ],
+                    "issues": [
+                        "missing-separate-text-items"
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "watchlist.png",
+            "replay": "watchlist.json",
+            "scenario": "watchlist",
+            "title": "选择红利策略并修改自选和提醒",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:55.114Z",
+            "controls": [
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "CGridWidget",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 10,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        54,
+                        790,
+                        101
+                    ],
+                    "control": "CReportGrid",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3137,
+                        "passed": true,
+                        "sourceEdges": 3137
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 0,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        160,
+                        790,
+                        101
+                    ],
+                    "control": "CReportGridMini",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3016,
+                        "passed": true,
+                        "sourceEdges": 3016
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 0,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "QScrollArea",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 10,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        908,
+                        50,
+                        17,
+                        490
+                    ],
+                    "control": "QScrollBar",
+                    "criterion": "scroll-track-and-handle",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        492
+                    ],
+                    "control": "R03",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        266,
+                        790,
+                        101
+                    ],
+                    "control": "ReportPanel",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3108,
+                        "passed": true,
+                        "sourceEdges": 3108
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 0,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "reports.png",
+            "replay": "reports.json",
+            "scenario": "reports",
+            "title": "查看成交报表和行情雷达",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:55.355Z",
+            "controls": [
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "CGridWidget",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 10,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        324,
+                        790,
+                        101
+                    ],
+                    "control": "MarketRadarTablePanel",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 2981,
+                        "passed": true,
+                        "sourceEdges": 2981
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 0,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        819,
+                        492
+                    ],
+                    "control": "QScrollArea",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 10,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        908,
+                        50,
+                        17,
+                        490
+                    ],
+                    "control": "QScrollBar",
+                    "criterion": "scroll-track-and-handle",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 4,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        492
+                    ],
+                    "control": "R03",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "异动宝"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        430,
+                        790,
+                        101
+                    ],
+                    "control": "XWealth::CStockPoolPanel",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3232,
+                        "passed": true,
+                        "sourceEdges": 3232
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 0,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 590,
+            "issues": [
+            ],
+            "mainHeight": 590,
+            "mainWidth": 930,
+            "original": "reports-scroll.png",
+            "replay": "reports-scroll.json",
+            "scenario": "reports-scroll",
+            "title": "向下查看股票池",
+            "width": 930,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:55.607Z",
+            "controls": [
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        560,
+                        479
+                    ],
+                    "control": "CCustomTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "行情布局",
+                        "中央行情表",
+                        "右侧图表"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 16,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        568,
+                        502
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "行情布局"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 17,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        980,
+                        600
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "组件管理",
+                        "可用组件"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 76,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        22,
+                        297,
+                        27
+                    ],
+                    "control": "CPanelCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "浮动",
+                        "置顶",
+                        "最大化"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        49,
+                        297,
+                        521
+                    ],
+                    "control": "ComponentPanel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        687,
+                        53,
+                        289,
+                        513
+                    ],
+                    "control": "ComponentsTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        22,
+                        297,
+                        548
+                    ],
+                    "control": "CustomPanelMainView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "技术指标"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 27,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        687,
+                        53,
+                        289,
+                        513
+                    ],
+                    "control": "QTreeView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        560,
+                        479
+                    ],
+                    "control": "QTreeWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情布局",
+                        "中央行情表",
+                        "右侧图表"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 16,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 600,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "components.png",
+            "replay": "components.json",
+            "scenario": "components",
+            "title": "展开组件树并调整工作区",
+            "width": 980,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:55.815Z",
+            "controls": [
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        560,
+                        479
+                    ],
+                    "control": "CCustomTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "行情布局"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        568,
+                        502
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "行情布局"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 13,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        980,
+                        600
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "组件管理",
+                        "可用组件"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 66,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        22,
+                        297,
+                        27
+                    ],
+                    "control": "CPanelCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "浮动",
+                        "置顶",
+                        "最大化"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        49,
+                        297,
+                        521
+                    ],
+                    "control": "ComponentPanel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 13,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        687,
+                        53,
+                        289,
+                        513
+                    ],
+                    "control": "ComponentsTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 13,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        683,
+                        22,
+                        297,
+                        548
+                    ],
+                    "control": "CustomPanelMainView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "技术指标"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 21,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        687,
+                        53,
+                        289,
+                        513
+                    ],
+                    "control": "QTreeView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 13,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        560,
+                        479
+                    ],
+                    "control": "QTreeWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情布局"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 600,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "components-collapsed.png",
+            "replay": "components-collapsed.json",
+            "scenario": "components-collapsed",
+            "title": "收起组件分类",
+            "width": 980,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:56.037Z",
+            "controls": [
+                {
+                    "bounds": [
+                        3,
+                        3,
+                        309,
+                        27
+                    ],
+                    "control": "CPanelCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "嵌入",
+                        "置顶",
+                        "最大化"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        3,
+                        30,
+                        309,
+                        197
+                    ],
+                    "control": "ComponentPanel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        7,
+                        34,
+                        301,
+                        189
+                    ],
+                    "control": "ComponentsTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        315,
+                        230
+                    ],
+                    "control": "CustomPanelMainView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "技术指标"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 27,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        7,
+                        34,
+                        301,
+                        189
+                    ],
+                    "control": "QTreeView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": true,
+            "devicePixelRatio": 1,
+            "height": 230,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "floating.png",
+            "replay": "floating.json",
+            "scenario": "floating",
+            "title": "浮动组件面板",
+            "width": 315,
+            "windowOffset": [
+                300,
+                130
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:56.234Z",
+            "controls": [
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        554,
+                        479
+                    ],
+                    "control": "CCustomTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "行情布局",
+                        "中央行情表",
+                        "右侧图表"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 16,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        562,
+                        502
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "行情布局"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 17,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        980,
+                        600
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "布局管理",
+                        "组件管理",
+                        "可用组件"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 76,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        677,
+                        22,
+                        303,
+                        27
+                    ],
+                    "control": "CPanelCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "浮动",
+                        "置顶",
+                        "最大化"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        677,
+                        49,
+                        303,
+                        521
+                    ],
+                    "control": "ComponentPanel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "市场统计"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        681,
+                        53,
+                        295,
+                        513
+                    ],
+                    "control": "ComponentsTreeView",
+                    "criterion": "expanded-or-collapsed-visible-nodes",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        677,
+                        22,
+                        303,
+                        548
+                    ],
+                    "control": "CustomPanelMainView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组件管理",
+                        "技术指标"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 27,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        681,
+                        53,
+                        295,
+                        513
+                    ],
+                    "control": "QTreeView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "技术指标",
+                        "分时走势",
+                        "成交量 VOL",
+                        "动量 MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        111,
+                        68,
+                        554,
+                        479
+                    ],
+                    "control": "QTreeWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情布局",
+                        "中央行情表",
+                        "右侧图表"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 16,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 600,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "components-redocked.png",
+            "replay": "components-redocked.json",
+            "scenario": "components-redocked",
+            "title": "嵌回组件面板并恢复工作区",
+            "width": 980,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:56.455Z",
+            "controls": [
+                {
+                    "bounds": [
+                        116,
+                        58,
+                        248,
+                        484
+                    ],
+                    "control": "QCalendarWidget",
+                    "criterion": "selected-date-cell",
+                    "expectedText": [
+                        "16",
+                        "21"
+                    ],
+                    "issues": [
+                        "selected-date-fill-differs-from-original"
+                    ],
+                    "localWireframes": 123,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                147,
+                                344,
+                                31,
+                                66
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        374,
+                        77,
+                        589,
+                        461
+                    ],
+                    "control": "QTableWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "09:30",
+                        "11/16 开盘竞价",
+                        "15:00",
+                        "收盘复核"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        370,
+                        58,
+                        597,
+                        484
+                    ],
+                    "control": "XWealthUtil::CTableEX",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "09:30",
+                        "11/16 开盘竞价",
+                        "收盘复核"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 20,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        116,
+                        58,
+                        248,
+                        484
+                    ],
+                    "control": "ZhCalendarTable",
+                    "criterion": "selected-date-cell",
+                    "expectedText": [
+                        "16",
+                        "21"
+                    ],
+                    "issues": [
+                        "selected-date-fill-differs-from-original"
+                    ],
+                    "localWireframes": 123,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                147,
+                                344,
+                                31,
+                                66
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 600,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "calendar-before.png",
+            "replay": "calendar-before.json",
+            "scenario": "calendar-before",
+            "title": "查看十一月十六日交易事项",
+            "width": 980,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:56.667Z",
+            "controls": [
+                {
+                    "bounds": [
+                        116,
+                        58,
+                        248,
+                        484
+                    ],
+                    "control": "QCalendarWidget",
+                    "criterion": "selected-date-cell",
+                    "expectedText": [
+                        "20",
+                        "21"
+                    ],
+                    "issues": [
+                        "selected-date-fill-differs-from-original"
+                    ],
+                    "localWireframes": 123,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                271,
+                                344,
+                                31,
+                                66
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        374,
+                        77,
+                        589,
+                        461
+                    ],
+                    "control": "QTableWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "09:30",
+                        "11/20 开盘竞价",
+                        "15:00",
+                        "收盘复核"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 19,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        370,
+                        58,
+                        597,
+                        484
+                    ],
+                    "control": "XWealthUtil::CTableEX",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "09:30",
+                        "11/20 开盘竞价",
+                        "收盘复核"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 20,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        116,
+                        58,
+                        248,
+                        484
+                    ],
+                    "control": "ZhCalendarTable",
+                    "criterion": "selected-date-cell",
+                    "expectedText": [
+                        "20",
+                        "21"
+                    ],
+                    "issues": [
+                        "selected-date-fill-differs-from-original"
+                    ],
+                    "localWireframes": 123,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                271,
+                                344,
+                                31,
+                                66
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 600,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "calendar.png",
+            "replay": "calendar.json",
+            "scenario": "calendar",
+            "title": "改选十一月二十日并查看事件",
+            "width": 980,
+            "windowOffset": [
+                0,
+                0
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:56.901Z",
+            "controls": [
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        208,
+                        81
+                    ],
+                    "control": "HQStatusTipDlg",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "已连接",
+                        "2026-11-16 15:00",
+                        "返回行情"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 5,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                }
+            ],
+            "detached": true,
+            "devicePixelRatio": 1,
+            "height": 81,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "status-dialog.png",
+            "replay": "status-dialog.json",
+            "scenario": "status-dialog",
+            "title": "检查行情连接",
+            "width": 208,
+            "windowOffset": [
+                276,
+                176
+            ]
+        },
+        {
+            "browserEvidence": {
+                "fullSnapshot": true,
+                "innerHeight": 291,
+                "maxScrollY": 706,
+                "recorderStatus": "started",
+                "scrollHeight": 997,
+                "scrollRecord": false,
+                "scrollY": 0,
+                "slotId": 1000001,
+                "viewportText": [
+                    "投资者风险问卷",
+                    "第一部分 · 投资期限",
+                    "阅读下列条款后确认。",
+                    "第 1 项 · 交易风险",
+                    "模拟账户的价格波动可能产生损失。",
+                    "第 2 项 · 交易风险",
+                    "模拟账户的价格波动可能产生损失。"
+                ]
+            },
+            "capturedAtUtc": "2026-12-04T11:51:57.396Z",
+            "controls": [
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        540,
+                        340
+                    ],
+                    "control": "RiskAssessmentWebDialog",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组合风险测评",
+                        "完成并返回"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        19,
+                        532,
+                        291
+                    ],
+                    "control": "XWealthUtil::CWebWidget",
+                    "criterion": "browser-dom-in-linked-webview",
+                    "expectedText": [
+                        "投资者风险问卷",
+                        "第一部分"
+                    ],
+                    "issues": [
+                        "browser-dom-verification-required"
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                        "投资者风险问卷",
+                        "第一部分"
+                    ],
+                    "status": "needs-dom"
+                }
+            ],
+            "detached": true,
+            "devicePixelRatio": 1,
+            "height": 340,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "risk.png",
+            "replay": "risk.json",
+            "scenario": "risk",
+            "title": "打开风险测评",
+            "width": 540,
+            "windowOffset": [
+                169,
+                131
+            ]
+        },
+        {
+            "browserEvidence": {
+                "fullSnapshot": true,
+                "innerHeight": 291,
+                "maxScrollY": 706,
+                "recorderStatus": "started",
+                "scrollHeight": 997,
+                "scrollRecord": true,
+                "scrollY": 706,
+                "slotId": 1000001,
+                "viewportText": [
+                    "模拟账户的价格波动可能产生损失。",
+                    "第 9 项 · 交易风险",
+                    "模拟账户的价格波动可能产生损失。",
+                    "第 10 项 · 交易风险",
+                    "模拟账户的价格波动可能产生损失。",
+                    "风险确认条款",
+                    "请确认已阅读并理解上述交易风险。"
+                ]
+            },
+            "capturedAtUtc": "2026-12-04T11:51:57.590Z",
+            "controls": [
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        540,
+                        340
+                    ],
+                    "control": "RiskAssessmentWebDialog",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "组合风险测评",
+                        "完成并返回"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        19,
+                        532,
+                        291
+                    ],
+                    "control": "XWealthUtil::CWebWidget",
+                    "criterion": "browser-dom-in-linked-webview",
+                    "expectedText": [
+                        "风险确认条款",
+                        "请确认已阅读"
+                    ],
+                    "issues": [
+                        "browser-dom-verification-required"
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                        "风险确认条款",
+                        "请确认已阅读"
+                    ],
+                    "status": "needs-dom"
+                }
+            ],
+            "detached": true,
+            "devicePixelRatio": 1,
+            "height": 340,
+            "issues": [
+            ],
+            "mainHeight": 600,
+            "mainWidth": 980,
+            "original": "risk-scroll.png",
+            "replay": "risk-scroll.json",
+            "scenario": "risk-scroll",
+            "title": "阅读风险测评末尾条款",
+            "width": 540,
+            "windowOffset": [
+                169,
+                131
+            ]
+        },
+        {
+            "capturedAtUtc": "2026-12-04T11:51:57.860Z",
+            "controls": [
+                {
+                    "bounds": [
+                        647,
+                        186,
+                        372,
+                        117
+                    ],
+                    "control": "CBaseChartPanel",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4085,
+                        "passed": true,
+                        "sourceEdges": 4085
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        913,
+                        478
+                    ],
+                    "control": "CLayoutView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 246,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        576
+                    ],
+                    "control": "CMainFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "浦发银行",
+                        "上证指数"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 277,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        22,
+                        1024,
+                        524
+                    ],
+                    "control": "CMainFrameClient",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "沪深 A 股",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 261,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        50,
+                        372,
+                        12
+                    ],
+                    "control": "CStockCaptionBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        26,
+                        1016,
+                        20
+                    ],
+                    "control": "CSubMenuBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "选股",
+                        "交易日历"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        924,
+                        549,
+                        80,
+                        25
+                    ],
+                    "control": "ConnectionStatusWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情已连接"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "CustomPanelTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "LeftMenu",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        65,
+                        372,
+                        118
+                    ],
+                    "control": "MarketLiveChartWidget",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4681,
+                        "passed": true,
+                        "sourceEdges": 4681
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        534,
+                        478
+                    ],
+                    "control": "QFrame",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 231,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        483,
+                        25
+                    ],
+                    "control": "QHeaderView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "代码",
+                        "名称",
+                        "涨幅",
+                        "现价",
+                        "总股本"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        530,
+                        1016,
+                        12
+                    ],
+                    "control": "QLabel",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "上证指数 3281.12",
+                        "+0.64%",
+                        "3286 亿"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "QListWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        576
+                    ],
+                    "control": "QMainWindow",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "行情",
+                        "浦发银行",
+                        "上证指数"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 277,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        641,
+                        49,
+                        5,
+                        478
+                    ],
+                    "control": "QSplitter",
+                    "criterion": "splitter-handle-and-adjacent-panes",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        107,
+                        49,
+                        913,
+                        478
+                    ],
+                    "control": "QStackedWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "沪深 A 股"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 246,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        546,
+                        1024,
+                        30
+                    ],
+                    "control": "QStatusBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "已连接",
+                        "投资需谨慎"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 5,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        502,
+                        524,
+                        20
+                    ],
+                    "control": "QTabBar",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股",
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "QTabWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        113,
+                        55,
+                        22,
+                        25
+                    ],
+                    "control": "QTableCornerButton",
+                    "criterion": "control-geometry",
+                    "expectedText": [
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "QTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        22
+                    ],
+                    "control": "QToolBar",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "首页",
+                        "板块",
+                        "个股",
+                        "自选"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 11,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        22,
+                        1024,
+                        524
+                    ],
+                    "control": "QWidget",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "沪深 A 股",
+                        "浦发银行"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 261,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        26,
+                        1016,
+                        20
+                    ],
+                    "control": "R01",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "行情",
+                        "选股",
+                        "交易日历"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        0,
+                        0,
+                        1024,
+                        22
+                    ],
+                    "control": "R02",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "首页",
+                        "板块",
+                        "个股",
+                        "自选"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 11,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        49,
+                        100,
+                        478
+                    ],
+                    "control": "R03",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "盯盘宝",
+                        "异动宝",
+                        "市场热点"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 8,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "R04",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        65,
+                        372,
+                        118
+                    ],
+                    "control": "R05",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4681,
+                        "passed": true,
+                        "sourceEdges": 4681
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        186,
+                        372,
+                        117
+                    ],
+                    "control": "R06",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4085,
+                        "passed": true,
+                        "sourceEdges": 4085
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        306,
+                        372,
+                        79
+                    ],
+                    "control": "R07",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 4296,
+                        "passed": true,
+                        "sourceEdges": 4296
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        388,
+                        372,
+                        78
+                    ],
+                    "control": "R08",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3041,
+                        "passed": true,
+                        "sourceEdges": 3041
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        112,
+                        502,
+                        524,
+                        20
+                    ],
+                    "control": "R09",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "沪深 A 股",
+                        "创业板"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 3,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        469,
+                        372,
+                        57
+                    ],
+                    "control": "R10",
+                    "criterion": "tab-labels-and-active-tab",
+                    "expectedText": [
+                        "指标",
+                        "体系",
+                        "VOL / MACD"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 6,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        4,
+                        530,
+                        1016,
+                        12
+                    ],
+                    "control": "R11",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "上证指数 3281.12",
+                        "+0.64%",
+                        "3286 亿"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        2,
+                        549,
+                        916,
+                        25
+                    ],
+                    "control": "R12",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "模拟行情",
+                        "投资需谨慎"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 2,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        647,
+                        388,
+                        372,
+                        78
+                    ],
+                    "control": "ZhSimpleChart",
+                    "criterion": "interior-graphic",
+                    "expectedText": [
+                    ],
+                    "imageComparison": {
+                        "matchedReplayEdges": 3041,
+                        "passed": true,
+                        "sourceEdges": 3041
+                    },
+                    "issues": [
+                    ],
+                    "localWireframes": 1,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        55,
+                        483,
+                        25
+                    ],
+                    "control": "ZhTableHeaderView",
+                    "criterion": "visible-text",
+                    "expectedText": [
+                        "代码",
+                        "名称",
+                        "涨幅",
+                        "现价",
+                        "总股本"
+                    ],
+                    "issues": [
+                    ],
+                    "localWireframes": 12,
+                    "missingText": [
+                    ],
+                    "status": "passed"
+                },
+                {
+                    "bounds": [
+                        135,
+                        80,
+                        483,
+                        418
+                    ],
+                    "control": "ZhTableView",
+                    "criterion": "visible-cell-values-selection-and-colors",
+                    "expectedText": [
+                        "600000",
+                        "浦发银行",
+                        "+1.28%",
+                        "12.80",
+                        "87 亿"
+                    ],
+                    "issues": [
+                        "selected-fill-differs-r0-c0",
+                        "selected-fill-differs-r0-c1",
+                        "selected-fill-differs-r0-c2",
+                        "selected-fill-differs-r0-c3",
+                        "selected-fill-differs-r0-c4"
+                    ],
+                    "localWireframes": 173,
+                    "missingText": [
+                    ],
+                    "selectedCellSamples": [
+                        {
+                            "bounds": [
+                                135,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                232,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                329,
+                                80,
+                                96,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                426,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        },
+                        {
+                            "bounds": [
+                                522,
+                                80,
+                                95,
+                                24
+                            ],
+                            "original": "#f0f0f0",
+                            "replay": "#0078d7"
+                        }
+                    ],
+                    "status": "failed"
+                }
+            ],
+            "detached": false,
+            "devicePixelRatio": 1,
+            "height": 576,
+            "issues": [
+            ],
+            "mainHeight": 576,
+            "mainWidth": 1024,
+            "original": "restored.png",
+            "replay": "restored.json",
+            "scenario": "restored",
+            "title": "关闭测评并恢复行情",
+            "width": 1024,
+            "windowOffset": [
+                0,
+                0
+            ]
+        }
+    ]
+}

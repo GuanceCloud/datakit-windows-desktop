@@ -1,0 +1,16 @@
+﻿{
+    "runId":  "hrhg-85d7f377-30ba-4903-bc5a-eeb74afe78e3",
+    "receivedAtUtc":  "2026-12-04T11:53:27.8435012+00:00",
+    "route":  "/otel/v1/traces",
+    "httpStatus":  200,
+    "accepted":  true,
+    "partialOtlpResponse":  false,
+    "spanCount":  1,
+    "spans":  [
+                  {
+                      "traceId":  "d22e11488444ea2a6810f3553d8f2184",
+                      "spanId":  "b827c70985eefadb",
+                      "parentId":  "9beff71b8b114e60"
+                  }
+              ]
+}

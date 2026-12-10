@@ -1,0 +1,117 @@
+{
+    "journeyPassed": true,
+    "live": false,
+    "pointerBits": 64,
+    "qt": "5.15.2",
+    "replayPassed": false,
+    "replayUploadSuccessCount": 16,
+    "runId": "hrhg-6d7175fb-687c-4173-be21-aa5a6b5dad3c",
+    "steps": [
+        {
+            "actionCompleted": true,
+            "id": "market",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "toolbar-menu",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "market-resized",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "market-sorted",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "market-scroll",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "market-switch",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "indicators",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "watchlist-menu",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "watchlist",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "reports",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "reports-scroll",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "components",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "components-collapsed",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "floating",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "components-redocked",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "calendar-before",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "calendar",
+            "replayChecksPassed": false
+        },
+        {
+            "actionCompleted": true,
+            "id": "status-dialog",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "risk",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "risk-scroll",
+            "replayChecksPassed": true
+        },
+        {
+            "actionCompleted": true,
+            "id": "restored",
+            "replayChecksPassed": false
+        }
+    ],
+    "telemetryPassed": false
+}

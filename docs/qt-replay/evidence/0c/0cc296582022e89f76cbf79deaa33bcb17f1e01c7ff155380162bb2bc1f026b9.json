@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-10",
+  "candidate": "e116da00a5a72c5a824f3f850200e45e1ce9c8b9",
+  "mode": "loopback",
+  "scenes": [
+    "floating",
+    "components-redocked",
+    "status-dialog",
+    "risk",
+    "risk-scroll"
+  ],
+  "runs": [
+    {
+      "run": "before-qt5",
+      "qt": "5.15.2",
+      "runId": "hrhg-81ca8d4b-d5df-4992-a3f7-32288dd00820",
+      "linked": 16,
+      "total": 21,
+      "rumHttp": 200,
+      "logHttp": 200,
+      "replayBatches": 16,
+      "replayIntake": true,
+      "visual": {
+        "passed": 166,
+        "failed": 24,
+        "masked": 1,
+        "needs-dom": 2
+      },
+      "evidence": "before-qt5.json"
+    },
+    {
+      "run": "after-qt5",
+      "qt": "5.15.2",
+      "runId": "hrhg-77457498-6c32-4ed7-98b8-9469cc9af6e3",
+      "linked": 21,
+      "total": 21,
+      "rumHttp": 200,
+      "logHttp": 200,
+      "replayBatches": 12,
+      "replayIntake": true,
+      "visual": {
+        "passed": 166,
+        "failed": 24,
+        "masked": 1,
+        "needs-dom": 2
+      },
+      "evidence": "after-qt5.json"
+    },
+    {
+      "run": "after-qt6",
+      "qt": "6.8.3",
+      "runId": "hrhg-972a6519-dce2-4d91-8e78-1517a58d0c1c",
+      "linked": 21,
+      "total": 21,
+      "rumHttp": 200,
+      "logHttp": 200,
+      "replayBatches": 12,
+      "replayIntake": true,
+      "visual": {
+        "passed": 166,
+        "failed": 24,
+        "masked": 1,
+        "needs-dom": 2
+      },
+      "evidence": "after-qt6.json"
+    }
+  ]
+}

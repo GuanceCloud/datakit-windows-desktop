@@ -10,6 +10,7 @@
 
 | 验收日期 | 本轮内容 | 报告 |
 | --- | --- | --- |
+| 2026-12-10 | Qt 5 和 Qt 6 的浮窗业务事件关联复测。 | [完整快照](history/2026-12-10/index.html) · [逐场景结果](support/hrhg-20261210/findings.md) |
 | 2026-11-28（第二轮） | 两版 Qt 的 Widgets 与 QML 各补充编辑前后两组，只遮盖指定输入框，同级输入框保留明文。 | [完整快照](history/2026-11-28.2/index.html) · [指定单个输入框打码](history/2026-11-28.2/support/privacy-mask.html#singleInput) |
 | 2026-11-28 | 两版 Qt 的 Widgets 与 QML 各采集 12 组隐私设置对照，包含原图、回放、指针事件。 | [完整快照](history/2026-11-28/index.html) · [Privacy mask 对照](history/2026-11-28/support/privacy-mask.html) |
 | 2026-11-27 | 在两个 QML 入口补验本地 JPEG、远端 PNG 及远端失败场景，附 8 组原图与回放对照。 | [全控件报告](history/2026-11-27/index.html) · [直达真实照片专项](history/2026-11-27/index.html#image-photos) |

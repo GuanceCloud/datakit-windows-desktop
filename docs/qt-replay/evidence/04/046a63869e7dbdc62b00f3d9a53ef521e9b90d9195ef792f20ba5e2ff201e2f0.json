@@ -1,0 +1,433 @@
+{
+  "segments": [
+    {
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+      "records": [
+        {
+          "data": {
+            "height": 291,
+            "href": "http://127.0.0.1/hrhg-fixture/risk.html",
+            "width": 515
+          },
+          "slotId": "1000001",
+          "timestamp": 1796385117183,
+          "type": 4
+        },
+        {
+          "data": {
+            "initialOffset": {
+              "left": 0,
+              "top": 0
+            },
+            "node": {
+              "childNodes": [
+                {
+                  "attributes": {},
+                  "childNodes": [
+                    {
+                      "attributes": {},
+                      "childNodes": [
+                        {
+                          "attributes": {
+                            "charset": "utf-8"
+                          },
+                          "childNodes": [],
+                          "id": 4,
+                          "tagName": "meta",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 6,
+                              "textContent": "组合风险测评",
+                              "type": 3
+                            }
+                          ],
+                          "id": 5,
+                          "tagName": "title",
+                          "type": 2
+                        }
+                      ],
+                      "id": 3,
+                      "tagName": "head",
+                      "type": 2
+                    },
+                    {
+                      "attributes": {
+                        "data-gc-privacy": "allow",
+                        "style": "font:16px sans-serif;color:#17344b"
+                      },
+                      "childNodes": [
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 9,
+                              "textContent": "投资者风险问卷",
+                              "type": 3
+                            }
+                          ],
+                          "id": 8,
+                          "tagName": "h2",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 11,
+                              "textContent": "第一部分 · 投资期限",
+                              "type": 3
+                            }
+                          ],
+                          "id": 10,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 13,
+                              "textContent": "阅读下列条款后确认。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 12,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 15,
+                              "textContent": "第 1 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 14,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 17,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 16,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 19,
+                              "textContent": "第 2 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 18,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 21,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 20,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 23,
+                              "textContent": "第 3 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 22,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 25,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 24,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 27,
+                              "textContent": "第 4 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 26,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 29,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 28,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 31,
+                              "textContent": "第 5 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 30,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 33,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 32,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 35,
+                              "textContent": "第 6 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 34,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 37,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 36,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 39,
+                              "textContent": "第 7 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 38,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 41,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 40,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 43,
+                              "textContent": "第 8 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 42,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 45,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 44,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 47,
+                              "textContent": "第 9 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 46,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 49,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 48,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 51,
+                              "textContent": "第 10 项 · 交易风险",
+                              "type": 3
+                            }
+                          ],
+                          "id": 50,
+                          "tagName": "h3",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 53,
+                              "textContent": "模拟账户的价格波动可能产生损失。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 52,
+                          "tagName": "p",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 55,
+                              "textContent": "风险确认条款",
+                              "type": 3
+                            }
+                          ],
+                          "id": 54,
+                          "tagName": "h2",
+                          "type": 2
+                        },
+                        {
+                          "attributes": {},
+                          "childNodes": [
+                            {
+                              "id": 57,
+                              "textContent": "请确认已阅读并理解上述交易风险。",
+                              "type": 3
+                            }
+                          ],
+                          "id": 56,
+                          "tagName": "p",
+                          "type": 2
+                        }
+                      ],
+                      "id": 7,
+                      "tagName": "body",
+                      "type": 2
+                    }
+                  ],
+                  "id": 2,
+                  "tagName": "html",
+                  "type": 2
+                }
+              ],
+              "id": 1,
+              "type": 0
+            }
+          },
+          "slotId": "1000001",
+          "timestamp": 1796385117183,
+          "type": 2
+        },
+        {
+          "data": {
+            "id": 1,
+            "source": 3,
+            "x": 0,
+            "y": 706
+          },
+          "slotId": "1000001",
+          "timestamp": 1796385117408,
+          "type": 3
+        }
+      ]
+    }
+  ],
+  "nativeSlots": [
+    {
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "036a8de7-40c9-4cf7-b979-94a972675df6",
+      "slotId": "1000001",
+      "x": 4,
+      "y": 19,
+      "width": 532,
+      "height": 291
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "passed": true,
+  "chartReceipts": [
+    {
+      "control": "R05",
+      "sha256": "f0510dd750415c756ee1107fa6993c3e794a07a5a0a69787c68c624b40624933",
+      "received": true
+    },
+    {
+      "control": "R06",
+      "sha256": "aa7fac5558567965d8a5d8d21d3b1fda58f47e357be7e0381ecfa923cc41d583",
+      "received": true
+    },
+    {
+      "control": "R07",
+      "sha256": "f5417e3d7d5bba47865925dae6e1d10cf8d5f8f4f31e8a4274b57f3698f687eb",
+      "received": true
+    },
+    {
+      "control": "R08",
+      "sha256": "1bed1adda4d62653a17a8d24f1cf94ae807b91e229d55fa9fbb942aa5bcbae0a",
+      "received": true
+    }
+  ],
+  "batches": [
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 111134,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "8332f82a-a436-44d7-ae60-2a1e4995b81b",
+      "records": 4,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 344033,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "55077e4b-fc02-489b-b9ff-7be3f8e22669",
+      "records": 13,
+      "full": 3,
+      "incremental": 1
+    },
+    {
+      "route": "/v1/write/rum",
+      "bytes": 1625
+    },
+    {
+      "route": "/v1/write/logging",
+      "bytes": 1045
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 387791,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "55077e4b-fc02-489b-b9ff-7be3f8e22669",
+      "records": 8,
+      "full": 3,
+      "incremental": 1
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 70694,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "d3153856-41fa-4965-9db6-bf3a3872038a",
+      "records": 10,
+      "full": 2,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 41919,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "97ee274e-8979-467d-9c7f-a4cd93b99a73",
+      "records": 5,
+      "full": 1,
+      "incremental": 1
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 24616,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "92e706bc-ac96-4663-a3e6-5576fa8db4ab",
+      "records": 6,
+      "full": 1,
+      "incremental": 1
+    },
+    {
+      "route": "/v1/write/rum",
+      "bytes": 2044
+    },
+    {
+      "route": "/v1/write/logging",
+      "bytes": 1318
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 9448,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "7bffbf07-c727-4ae0-9ec3-98f3b2fb7baf",
+      "records": 5,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2459,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "d468ec1d-b2ae-42bc-9fac-dddc041372ee",
+      "records": 2,
+      "full": 0,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2459,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "4117d3df-a739-4b25-89a3-17b2fa2e5f6b",
+      "records": 2,
+      "full": 0,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 4148,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "d1f7679f-0efe-49a4-90ba-7cb526658e9f",
+      "records": 4,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2607,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "f2db3931-aa0d-4b7b-b8dc-fbd97bd2055a",
+      "records": 3,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 4007,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "036a8de7-40c9-4cf7-b979-94a972675df6",
+      "records": 3,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 6809,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+      "records": 5,
+      "full": 0,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2396,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "036a8de7-40c9-4cf7-b979-94a972675df6",
+      "records": 1,
+      "full": 0,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2543,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "5fb0bea1-eeb9-4f40-8b43-3e486a95b997",
+      "records": 2,
+      "full": 1,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum/replay",
+      "bytes": 2423,
+      "session": "34962ddc-319f-4f6d-9068-b01088968348",
+      "view": "52b9a3e5-df9b-4394-8e46-37590e74a355",
+      "records": 1,
+      "full": 0,
+      "incremental": 0
+    },
+    {
+      "route": "/v1/write/rum",
+      "bytes": 3075
+    },
+    {
+      "route": "/v1/write/logging",
+      "bytes": 1119
+    }
+  ]
+}
