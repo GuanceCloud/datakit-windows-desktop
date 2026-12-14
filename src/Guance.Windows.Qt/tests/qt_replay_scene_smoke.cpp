@@ -12,11 +12,13 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QProxyStyle>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardItemModel>
 #include <QStyledItemDelegate>
 #include <QStyleFactory>
+#include <QStyleOption>
 #include <QTableView>
 #include <QTabWidget>
 #include <QTabBar>
@@ -189,6 +191,26 @@ void testWidgets(QApplication& app) {
 }
 
 void testTableReplay(QApplication& app) {
+    // Emulate both native selection policies without depending on the desktop theme.
+    class TableStyle final : public QProxyStyle {
+    public:
+        TableStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {}
+        bool preserveForeground = true;
+        void drawControl(ControlElement element, const QStyleOption* option, QPainter* painter,
+                         const QWidget* widget = nullptr) const override {
+            if (element == CE_HeaderSection) {
+                painter->fillRect(option->rect, QColor("#405060"));
+                return;
+            }
+            if (element == CE_ItemViewItem && option->state.testFlag(State_Selected) && preserveForeground) {
+                auto item = *qstyleoption_cast<const QStyleOptionViewItem*>(option);
+                item.palette.setBrush(QPalette::HighlightedText, item.palette.brush(QPalette::Text));
+                QProxyStyle::drawControl(element, &item, painter, widget);
+                return;
+            }
+            QProxyStyle::drawControl(element, option, painter, widget);
+        }
+    } style;
     class Tags final : public QStyledItemDelegate {
     public:
         void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex&) const override {
@@ -207,15 +229,14 @@ void testTableReplay(QApplication& app) {
     QStandardItemModel model(1, 2);
     const auto selected = model.index(0, 0), decorated = model.index(0, 1);
     model.setData(selected, "value");
+    model.setData(selected, QBrush(QColor("#bf3636")), Qt::ForegroundRole);
     model.setData(decorated, "model");
     QTableView table;
-    auto* style = QStyleFactory::create("Fusion");
-    assert(style);
-    style->setParent(&table);
-    table.setStyle(style);
+    table.setStyle(&style);
     QPalette palette = table.palette();
     palette.setColor(QPalette::Active, QPalette::Highlight, Qt::blue);
     palette.setColor(QPalette::Inactive, QPalette::Highlight, QColor("#d5d6d7"));
+    palette.setColor(QPalette::HighlightedText, QColor("#182028"));
     table.setPalette(palette);
     table.setModel(&model);
     table.setFocusPolicy(Qt::NoFocus);
@@ -225,6 +246,7 @@ void testTableReplay(QApplication& app) {
     table.setRowHeight(0, 32);
     table.resize(350, 130);
     auto* header = table.horizontalHeader();
+    header->setStyle(&style);
     header->setSortIndicator(0, Qt::AscendingOrder);
     header->setSortIndicatorShown(true);
     table.show();
@@ -238,6 +260,14 @@ void testTableReplay(QApplication& app) {
     const auto scene = collect();
     const auto cell = findFrame(scene, ids.getModelIndex(&table, selected, 0));
     assert(cell["shapeStyle"].toObject()["backgroundColor"] == "#d5d6d7");
+    const auto section = findFrame(scene, ids.get(header->viewport(), 1));
+    assert(section["shapeStyle"].toObject()["backgroundColor"] == "#405060");
+    const auto labelId = ids.getModelIndex(&table, selected, 4);
+    assert(findFrame(scene, labelId)["textStyle"].toObject()["color"] == "#bf3636");
+    model.setData(selected, QBrush(QColor("#13835b")), Qt::ForegroundRole);
+    assert(findFrame(collect(), labelId)["textStyle"].toObject()["color"] == "#13835b");
+    style.preserveForeground = false;
+    assert(findFrame(collect(), labelId)["textStyle"].toObject()["color"] == "#182028");
     const auto box = findFrame(scene, ids.getModelIndex(&table, decorated, 6));
     const auto first = findFrame(scene, ids.getModelIndex(&table, decorated, 7));
     const auto next = findFrame(scene, ids.getModelIndex(&table, decorated, 8));

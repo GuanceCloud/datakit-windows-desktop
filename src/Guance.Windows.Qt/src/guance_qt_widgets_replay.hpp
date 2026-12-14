@@ -425,25 +425,36 @@ private:
     void headers(QHeaderView* header) {
         const bool horizontal = header->orientation() == Qt::Horizontal;
         const int length = horizontal ? widget->width() : widget->height();
+        // Native headers can use a different surface from the palette's button brush.
+        // Sample an empty section once per header, without exposing model text.
+        QStyleOptionHeader option;
+        option.initFrom(header);
+        option.orientation = header->orientation();
+        option.state.setFlag(QStyle::State_Horizontal, horizontal);
+        option.state |= QStyle::State_Raised;
+        option.state &= ~(QStyle::State_MouseOver | QStyle::State_HasFocus);
+        auto* style = header->style();
+        QImage sample(48, 24, QImage::Format_ARGB32_Premultiplied);
+        sample.fill(option.palette.window().color());
+        option.rect = sample.rect();
+        QPainter sectionPainter(&sample);
+        style->drawControl(QStyle::CE_HeaderSection, &option, &sectionPainter, header);
+        sectionPainter.end();
+        const auto fill = sample.pixelColor(sample.rect().center());
         for (int position = 0; position < length && available();) {
             const int section = header->logicalIndexAt(position);
             if (section < 0) { ++position; continue; }
             const int start = header->sectionViewportPosition(section), size = header->sectionSize(section);
             const QRect rect = horizontal ? QRect(start, 0, size, widget->height()) : QRect(0, start, widget->width(), size);
-            shape(section * 2 + 1, rect, color(QPalette::Button), 1);
+            shape(section * 2 + 1, rect, fill, 1);
             const auto alignmentData = header->model()->headerData(section, header->orientation(), Qt::TextAlignmentRole);
             const Qt::Alignment alignment = alignmentData.isValid() ? Qt::Alignment(alignmentData.toInt()) : header->defaultAlignment();
             QRect label = rect.adjusted(3, 0, -3, 0);
             if (header->isSortIndicatorShown() && header->sortIndicatorSection() == section) {
-                QStyleOptionHeader option;
-                option.initFrom(header);
                 option.rect = rect;
                 option.section = section;
-                option.orientation = header->orientation();
-                option.state.setFlag(QStyle::State_Horizontal, horizontal);
                 option.sortIndicator = header->sortIndicatorOrder() == Qt::AscendingOrder
                     ? QStyleOptionHeader::SortDown : QStyleOptionHeader::SortUp;
-                auto* style = header->style();
                 label = style->subElementRect(QStyle::SE_HeaderLabel, &option, header);
                 const QRect arrow = style->subElementRect(QStyle::SE_HeaderArrow, &option, header).intersected(rect);
                 if (!arrow.isEmpty() && arrow.width() <= 64 && arrow.height() <= 64) {
@@ -461,12 +472,7 @@ private:
             position = std::max(position + 1, start + size);
         }
     }
-    QColor selectionFills[QPalette::NColorGroups];
-    QColor selectionFill(QAbstractItemView* view, QPalette::ColorGroup group) {
-        auto& fill = selectionFills[group];
-        if (fill.isValid()) return fill;
-        // Native styles can overlay a translucent selection on the row and cell.
-        // Paint an empty item once per viewport and color group, without model data.
+    static QStyleOptionViewItem selectedItem(QAbstractItemView* view, QPalette::ColorGroup group) {
         QStyleOptionViewItem item;
         item.initFrom(view);
         item.widget = view;
@@ -476,6 +482,15 @@ private:
         item.state &= ~(QStyle::State_MouseOver | QStyle::State_HasFocus);
         item.palette.setCurrentColorGroup(group);
         item.showDecorationSelected = true;
+        return item;
+    }
+    QColor selectionFills[QPalette::NColorGroups];
+    QColor selectionFill(QAbstractItemView* view, QPalette::ColorGroup group) {
+        auto& fill = selectionFills[group];
+        if (fill.isValid()) return fill;
+        // Native styles can overlay a translucent selection on the row and cell.
+        // Paint an empty item once per viewport and color group, without model data.
+        auto item = selectedItem(view, group);
         QImage sample(48, 24, QImage::Format_ARGB32_Premultiplied);
         sample.fill(item.palette.base().color());
         item.rect = sample.rect();
@@ -485,6 +500,25 @@ private:
         painter.end();
         fill = sample.pixelColor(sample.rect().center());
         return fill;
+    }
+    QColor selectionText(QAbstractItemView* view, QPalette::ColorGroup group, const QBrush& foreground) const {
+        const auto fallback = view->palette().color(group, QPalette::HighlightedText);
+        if (foreground.style() == Qt::NoBrush || !available()) return fallback;
+        // Some styles preserve ForegroundRole on selection, others use HighlightedText.
+        // Ask the style for its actual pen using a synthetic label, never the cell value.
+        auto item = selectedItem(view, group);
+        item.palette.setBrush(QPalette::Text, foreground);
+        item.features |= QStyleOptionViewItem::HasDisplay;
+        item.text = QStringLiteral("M");
+        item.rect = QRect(0, 0, 64, 32);
+        DelegateReplayPaint paint(widget, item.rect);
+        QPainter recorder(&paint);
+        recorder.setFont(item.font);
+        view->style()->drawControl(QStyle::CE_ItemViewItem, &item, &recorder, view);
+        recorder.end();
+        for (const auto& run : paint.parts)
+            if (!run.text.isEmpty()) return run.color;
+        return fallback;
     }
     bool delegateContent(QAbstractItemView* view, const QAbstractItemDelegate* delegate, const QModelIndex& index,
                          const QRect& rect, QPalette::ColorGroup group, bool selected) {
@@ -563,7 +597,7 @@ private:
         const QFont font = index.data(Qt::FontRole).value<QFont>().resolve(widget->font());
         value = QFontMetrics(font).elidedText(value, view->textElideMode(), std::max(0, content.width()));
         const auto foreground = index.data(Qt::ForegroundRole).value<QBrush>();
-        text(4, content, value, alignment, input, ids.getModelIndex(view, index, 4), selected ? view->palette().color(group, QPalette::HighlightedText)
+        text(4, content, value, alignment, input, ids.getModelIndex(view, index, 4), selected ? selectionText(view, group, foreground)
             : foreground.style() != Qt::NoBrush ? foreground.color() : color(QPalette::Text), font);
     }
     void items(QAbstractItemView* view) {
