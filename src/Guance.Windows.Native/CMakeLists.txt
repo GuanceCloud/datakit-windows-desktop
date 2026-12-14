@@ -18,6 +18,15 @@ configure_file(
     "${CMAKE_CURRENT_BINARY_DIR}/generated/sdk_version.h"
     @ONLY)
 
+# Keep the native and managed RUM protocol exclusions in sync.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/rum_reserved_keys.txt")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/rum_reserved_keys.txt" RUM_RESERVED_KEYS)
+list(SORT RUM_RESERVED_KEYS)
+list(JOIN RUM_RESERVED_KEYS "\",\n        \"" RUM_RESERVED_KEYS)
+configure_file(src/rum_reserved_keys.h.in
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/rum_reserved_keys.h" @ONLY)
+
 include(CMakePackageConfigHelpers)
 include(CTest)
 include(GNUInstallDirs)
@@ -35,6 +44,26 @@ option(
     GUANCE_WINDOWS_NATIVE_STAGE_RUNTIME
     "Write local Windows runtime artifacts for managed/Electron packaging"
     OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER
+    "Build the Qt Core, Widgets, QML, and Network adapter modules" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE "Build the Qt Core adapter" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS "Build Qt Widgets instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML "Build Qt Quick/QML instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK "Build Qt Network instrumentation" OFF)
+option(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE "Build Qt WebEngine instrumentation" OFF)
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_ADAPTER)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_QML ON)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK ON)
+endif()
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_QML OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK OR
+   GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+    set(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE ON)
+endif()
 set(
     GUANCE_WINDOWS_NATIVE_RUNTIME_ARCH
     "x64"
@@ -121,6 +150,14 @@ function(guance_enable_assertions target_name)
 endfunction()
 
 set(GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_native)
+set(GUANCE_WINDOWS_NATIVE_QT_VERSION_MAJOR 0)
+
+if(GUANCE_WINDOWS_NATIVE_BUILD_QT_CORE)
+    add_subdirectory(
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Guance.Windows.Qt"
+        "${CMAKE_CURRENT_BINARY_DIR}/qt")
+endif()
+
 if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_REPLAY)
     add_library(guance_windows_replay SHARED
         src/replay_module.cpp

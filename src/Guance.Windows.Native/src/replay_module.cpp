@@ -205,7 +205,9 @@ public:
     void register_window(uintptr_t hwnd) {
         if (hwnd == 0) return;
         std::lock_guard lock(mutex_);
-        if (std::find(windows_.begin(), windows_.end(), hwnd) == windows_.end()) windows_.push_back(hwnd);
+        // Repeated framework Expose events must not replace its wireframes.
+        if (std::find(windows_.begin(), windows_.end(), hwnd) != windows_.end()) return;
+        windows_.push_back(hwnd);
         snapshot();
     }
     void capture_click(uintptr_t hwnd, const char* target, double x, double y) {
@@ -256,6 +258,32 @@ public:
         std::lock_guard lock(mutex_);
         if (!recording_) return false;
         add_record(std::move(record), full, timestamp, {}, view_id);
+        return true;
+    }
+    bool capture_framework(const char* source, const char* view, const char* json,
+                           std::size_t length, int64_t timestamp, bool full,
+                           const char* coalesce_key) {
+        if (!source || !json || timestamp <= 0 || length < 2 || length > kMaxBrowserRecordBytes) return false;
+        const std::string framework_source(source);
+        if (framework_source.empty() || framework_source.size() > 32 ||
+            std::any_of(framework_source.begin(), framework_source.end(), [](unsigned char c) {
+                return !(std::isalnum(c) != 0 || c == '_' || c == '-');
+            })) return false;
+        const std::string view_id(nonnull(view));
+        if (view_id.size() > 128 ||
+            std::any_of(view_id.begin(), view_id.end(), [](unsigned char c) { return std::iscntrl(c) != 0; })) return false;
+        std::string key(nonnull(coalesce_key));
+        if (key.size() > 256 ||
+            std::any_of(key.begin(), key.end(), [](unsigned char c) { return std::iscntrl(c) != 0; }) ||
+            std::find(json, json + length, '\0') != json + length) return false;
+        std::string record(json, length);
+        const auto first = std::find_if_not(record.begin(), record.end(), [](unsigned char c) { return std::isspace(c) != 0; });
+        const auto last = std::find_if_not(record.rbegin(), record.rend(), [](unsigned char c) { return std::isspace(c) != 0; });
+        if (first == record.end() || last == record.rend() || *first != '{' || *last != '}') return false;
+        std::lock_guard lock(mutex_);
+        if (!recording_) return false;
+        if (!key.empty()) key = framework_source + ":" + key;
+        add_record(std::move(record), full, timestamp, std::move(key), view_id);
         return true;
     }
     void set_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy value) {
@@ -360,10 +388,10 @@ private:
         for (const auto value : windows) {
             const auto hwnd = reinterpret_cast<HWND>(value);
             if (!hwnd || !IsWindow(hwnd) || !IsWindowVisible(hwnd)) continue;
+            RECT rect{};
+            if (!GetWindowRect(hwnd, &rect) || rect.right <= rect.left || rect.bottom <= rect.top) continue;
             if (!first) wireframes << ",";
             first = false;
-            RECT rect{};
-            GetWindowRect(hwnd, &rect);
             wireframes << "{\"id\":" << id++ << ",\"type\":\"placeholder\",\"x\":"
                        << std::max<LONG>(0, rect.left) << ",\"y\":" << std::max<LONG>(0, rect.top)
                        << ",\"width\":" << std::max<LONG>(0, rect.right - rect.left)
@@ -371,7 +399,10 @@ private:
                        << ",\"label\":\"Window\"}";
         }
 #endif
-        if (first) wireframes << "{\"id\":1,\"type\":\"placeholder\",\"x\":0,\"y\":0,\"width\":0,\"height\":0,\"label\":\"Desktop\"}";
+        // A View may start before its first window is shown. Publishing a 0x0
+        // full snapshot here makes the player initialize an unusable viewport.
+        // Wait for window registration or a framework snapshot with real content.
+        if (first) return {};
         std::ostringstream record;
         record << "{\"type\":10,\"timestamp\":" << timestamp
                << ",\"data\":{\"wireframes\":[" << wireframes.str() << "]}}";
@@ -546,6 +577,12 @@ const ReplayModuleApi api{
     [](void* p, ReplayModuleState* state) {
         if (state == nullptr || state->size < sizeof(ReplayModuleState)) return;
         safely(p, [&](ReplayEngine& e) { *state = e.state(); });
+    },
+    [](void* p, const char* source, const char* view, const char* json, std::size_t length,
+       int64_t timestamp, int full, const char* key) {
+        return safely_result(p, [&](ReplayEngine& e) {
+            return e.capture_framework(source, view, json, length, timestamp, full != 0, key) ? 1 : 0;
+        });
     }
 };
 

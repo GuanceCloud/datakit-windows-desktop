@@ -13,7 +13,7 @@ namespace guance::rum {
 
 struct Config;
 
-constexpr uint32_t kReplayModuleAbi = 1;
+constexpr uint32_t kReplayModuleAbi = 2;
 
 struct ReplayModuleConfig {
     uint32_t size;
@@ -90,6 +90,7 @@ struct ReplayModuleApi {
     // 0 = no batch, 1 = consumed, 2 = retry later. retry_after_ms is relative.
     int (*upload_one)(void*, int64_t* retry_after_ms);
     void (*state)(void*, ReplayModuleState*);
+    int (*capture_framework_record)(void*, const char*, const char*, const char*, std::size_t, int64_t, int, const char*);
 };
 
 using GetReplayModuleApi = const ReplayModuleApi* (*)();
@@ -117,6 +118,7 @@ public:
     void capture_input(uintptr_t hwnd, const char* target);
     void capture_resize(uintptr_t hwnd, const char* target, double width, double height);
     bool capture_browser_record(const char* session_id, const char* view_id, const char* json, std::size_t length, int64_t timestamp_ms, bool full);
+    bool capture_framework_record(const char* source, const char* view_id, const char* json, std::size_t length, int64_t timestamp_ms, bool full, const char* coalesce_key);
     void set_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy);
     void set_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy privacy);
     void set_hidden(uintptr_t hwnd, bool hidden);

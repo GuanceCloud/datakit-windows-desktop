@@ -1,6 +1,6 @@
 # Guance Windows SDK Samples
 
-The samples exercise the public NuGet, native vcpkg, WebView2, and Electron integration paths without storing environment-specific tokens in source control.
+The samples exercise the public NuGet, native vcpkg, Qt, WebView2, and Electron integration paths without storing environment-specific tokens in source control.
 
 ## Local configuration
 
@@ -43,6 +43,10 @@ cmake --build NativeConsoleSample/build --config Release
 ```
 
 The executable reads the same `GUANCE_RUM_*` intake and application environment variables as the managed samples.
+
+## Qt sample
+
+`QtSample` demonstrates both adapter ownership modes: standalone Qt-owned initialization and mixed application-owned C++ plus Qt integration. Both modes use explicit automatic-instrumentation startup and share the Native SDK's View, Action, Resource, Error, Long Task, Trace, Log, and Session Replay pipeline. See `QtSample/README.md` for build commands.
 
 ## Electron sample
 

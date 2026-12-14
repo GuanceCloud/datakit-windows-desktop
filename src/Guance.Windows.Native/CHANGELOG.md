@@ -3,7 +3,23 @@
 All notable changes to `Guance.Windows.Native`, distributed through the
 `guance-windows-native` vcpkg port, are recorded here.
 
-## [Unreleased]
+## [0.1.0-alpha.12]
+
+### Added
+
+- Qt 5.15 and Qt 6 applications can initialize the SDK from Qt or attach to an application-owned Native handle to share its RUM session. Widgets and Qt Quick can automatically track window Views, Actions and long tasks. Qt Network adds HTTP Resource and Trace instrumentation.
+- Experimental Session Replay for Widgets and Qt Quick supports per-control privacy settings. Trusted Qt WebEngine pages can forward Browser RUM, Logs and DOM replay from the Browser SDK to the host. Framework integrations can submit snapshots to the same Native session through the versioned Replay C ABI.
+- Native RUM events report the names of custom context attributes in `custom_keys`. For embedded WebView RUM, the SDK combines names from the page and the host and excludes reserved protocol keys.
+
+### Integration notes
+
+- For a dynamic `x64-windows` vcpkg build, select `guance-windows-native[qt-widgets]` for Widgets or `[qt-adapter]` for Core, Widgets, QML and Network. Select `qt-webengine` separately for embedded pages. To record Replay, add the `replay` feature and enable recording in the SDK.
+- Applications that manage business pages with `startView` and `stopView` can set `AutomaticInstrumentationOptions::enableAutomaticViews` to `false` so floating panels and dialogs retain their page, Action and Log associations. Automatic window Views remain enabled by default.
+- Qt sampling rates use percentages from `0` through `100`. For example, setting `Config::sessionReplaySamplingRate` to `10.0f` selects 10% of ordinary sessions for Replay when recording is enabled.
+
+### Known limitations
+
+- In experimental Qt Widgets Replay, selection colors can differ in tables and calendars. Sort indicators and content drawn by custom item delegates, including rich text and cell buttons, may be missing.
 
 ## [0.1.0-alpha.11]
 

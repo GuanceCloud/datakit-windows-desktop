@@ -93,7 +93,7 @@ std::string escape_key(std::string value, std::size_t& normalized_line_breaks) {
     out.reserve(value.size());
     for (const char raw : value) {
         const char c = normalize_identifier_character(raw, normalized_line_breaks);
-        if (c == ',' || c == ' ' || c == '=') {
+        if (c == ',' || c == ' ' || c == '=' || c == '\\') {
             out.push_back('\\');
         }
         out.push_back(c);
@@ -382,29 +382,30 @@ bool parse_line_protocol(std::string_view line, RumEvent& event) {
     return true;
 }
 
-std::string sdk_package_info(const std::string& electron_version, const std::string& web_version) {
-    const auto quote = [](const std::string& value) {
-        std::string result = "\"";
-        constexpr char hex[] = "0123456789abcdef";
-        for (unsigned char character : value) {
-            if (character == '"' || character == '\\') {
-                result += '\\';
-                result += static_cast<char>(character);
-            } else if (character < 0x20) {
-                result += "\\u00";
-                result += hex[character >> 4];
-                result += hex[character & 0x0f];
-            } else {
-                result += static_cast<char>(character);
-            }
+std::string json_quote_string(const std::string& value) {
+    std::string result = "\"";
+    constexpr char hex[] = "0123456789abcdef";
+    for (unsigned char character : value) {
+        if (character == '"' || character == '\\') {
+            result += '\\';
+            result += static_cast<char>(character);
+        } else if (character < 0x20) {
+            result += "\\u00";
+            result += hex[character >> 4];
+            result += hex[character & 0x0f];
+        } else {
+            result += static_cast<char>(character);
         }
-        return result + '"';
-    };
+    }
+    return result + '"';
+}
+
+std::string sdk_package_info(const std::string& electron_version, const std::string& web_version) {
     std::string result;
-    if (!electron_version.empty()) result = "\"electron\":" + quote(electron_version);
+    if (!electron_version.empty()) result = "\"electron\":" + json_quote_string(electron_version);
     if (web_version.find_first_not_of(" \t\r\n") != std::string::npos) {
         if (!result.empty()) result += ',';
-        result += "\"web\":" + quote(web_version);
+        result += "\"web\":" + json_quote_string(web_version);
     }
     return result.empty() ? std::string{} : "{" + result + "}";
 }

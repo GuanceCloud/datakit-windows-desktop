@@ -9,7 +9,7 @@
 
 ## Introduction
 
-Guance Windows SDK provides real user monitoring, logging, HTTP trace correlation, and experimental Session Replay for Windows desktop applications. It supports managed .NET applications, native C/C++ applications, WebView2, and Electron integrations.
+Guance Windows SDK provides real user monitoring, logging, HTTP trace correlation, and experimental Session Replay for Windows desktop applications. It supports managed .NET applications, native C/C++ applications, Qt 5.15 and Qt 6, WebView2, and Electron integrations.
 
 ## Compatibility
 

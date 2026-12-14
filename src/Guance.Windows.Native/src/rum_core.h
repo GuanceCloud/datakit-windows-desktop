@@ -114,7 +114,7 @@ public:
     void shutdown();
     NativeDiagnostics diagnostics() const;
     NativeLogDiagnostics log_diagnostics() const;
-    bool write_line(const char* line, std::size_t length);
+    bool write_line(const char* line, std::size_t length, const char* webview_url = nullptr, bool use_current_view = false);
     void set_electron_sdk_version(std::string version);
     void set_user(const char* id, const char* name, const char* email);
     void clear_user();
@@ -164,6 +164,14 @@ public:
         std::size_t record_json_length,
         int64_t timestamp_ms,
         bool is_full_snapshot);
+    bool capture_framework_replay_record(
+        const char* source,
+        const char* view_id,
+        const char* record_json,
+        std::size_t record_json_length,
+        int64_t timestamp_ms,
+        bool is_full_snapshot,
+        const char* coalesce_key);
     void set_session_replay_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy);
     void set_session_replay_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy privacy);
     void set_session_replay_hidden(uintptr_t hwnd, bool hidden);
@@ -237,9 +245,10 @@ private:
     // Caller holds mutex_. Copy all mutable context into the event before releasing it.
     RumEvent base_event_locked(const std::string& measurement, int64_t timestamp_ns);
     void apply_sdk_package_info_locked(RumEvent& event, const std::string& web_version = {}) const;
+    void merge_rum_context_locked(RumEvent& event, bool embedded_webview = false) const;
     void apply_user_identity_locked(RumEvent& event, bool preserve_existing_user, bool include_anonymous) const;
     bool enqueue(RumEvent event);
-    void apply_modifiers(RumEvent& event);
+    void apply_modifiers(RumEvent& event, bool embedded_webview = false);
     std::string format_event_line(const RumEvent& event) const;
     bool sampled_for(const std::string& measurement) const;
     void track_action(const Action& action, int64_t duration_ns);

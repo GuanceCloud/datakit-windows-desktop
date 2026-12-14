@@ -98,26 +98,50 @@ bool from_c_value(const guance_data_value& value, std::string& destination) {
     }
 }
 
-template <typename Map>
-void apply_each(Map& values, const DataModifierConfig& config) {
+template <typename Value>
+void apply_one(const std::string& key, Value& value, const DataModifierConfig& config) {
     if (config.data_modifier == nullptr) {
         return;
     }
-
-    for (auto& [key, value] : values) {
-        const auto current = to_c_value(value);
-        guance_data_value replacement{};
-        try {
-            if (config.data_modifier(
-                    key.c_str(),
-                    &current,
-                    &replacement,
-                    config.user_data) != 0) {
-                from_c_value(replacement, value);
-            }
-        } catch (...) {
-            // Never allow a C++ callback exception to cross the C ABI or telemetry pipeline.
+    const auto current = to_c_value(value);
+    guance_data_value replacement{};
+    try {
+        if (config.data_modifier(key.c_str(), &current, &replacement, config.user_data) != 0) {
+            from_c_value(replacement, value);
         }
+    } catch (...) {
+        // Never allow a C++ callback exception to cross the C ABI or telemetry pipeline.
+    }
+}
+
+void write_custom_keys(RumEvent& event, const DataModifierConfig& config) {
+    if (event.custom_tag_candidates.empty() && event.browser_custom_candidates.empty()) return;
+    std::set<std::string> keys;
+    const auto has_tag = [&event](const std::string& key) {
+        const auto tag = event.tags.find(key);
+        return tag != event.tags.end() && !tag->second.empty();
+    };
+    for (const auto& key : event.custom_tag_candidates) {
+        if (has_tag(key)) keys.insert(key);
+    }
+    for (const auto& key : event.browser_custom_candidates) {
+        if (has_tag(key) || event.fields.count(key)) keys.insert(key);
+    }
+    if (keys.empty()) return;
+    std::string encoded = "[";
+    for (const auto& key : keys) {
+        if (encoded.size() > 1) encoded += ',';
+        encoded += json_quote_string(key);
+    }
+    encoded += ']';
+    if (event.browser_custom_keys_field) {
+        auto& field = event.fields["custom_keys"];
+        field = std::move(encoded);
+        apply_one("custom_keys", field, config);
+    } else {
+        auto& tag = event.tags["custom_keys"];
+        tag = std::move(encoded);
+        apply_one("custom_keys", tag, config);
     }
 }
 
@@ -187,9 +211,13 @@ bool data_modifier_config_from_c(
 void apply_data_modifiers(
     RumEvent& event,
     const ResourceCollectionConfig& privacy,
-    const DataModifierConfig& modifiers) {
-    apply_each(event.tags, modifiers);
-    apply_each(event.fields, modifiers);
+    const DataModifierConfig& modifiers,
+    bool embedded_webview) {
+    if (modifiers.data_modifier) {
+        for (auto& [key, value] : event.tags) apply_one(key, value, modifiers);
+        for (auto& [key, value] : event.fields) apply_one(key, value, modifiers);
+    }
+    write_custom_keys(event, modifiers);
     assign_sdk_data_id(event);
 
     if (modifiers.line_data_modifier != nullptr) {
@@ -248,10 +276,18 @@ void apply_data_modifiers(
                 if (!replacements[index]) {
                     continue;
                 }
+                const auto& key = *targets[index].key;
                 if (targets[index].field) {
-                    event.fields[*targets[index].key] = std::move(*replacements[index]);
+                    auto& field = event.fields.at(key);
+                    const auto tag = embedded_webview ? event.tags.find(key) : event.tags.end();
+                    if (tag == event.tags.end()) {
+                        field = std::move(*replacements[index]);
+                    } else if (field != *replacements[index]) {
+                        // WebView callbacks read the field, but a changed value updates the existing tag.
+                        from_c_value(to_c_value(*replacements[index]), tag->second);
+                    }
                 } else if (auto* text = std::get_if<std::string>(&*replacements[index])) {
-                    event.tags[*targets[index].key] = std::move(*text);
+                    event.tags[key] = std::move(*text);
                 }
             }
         }

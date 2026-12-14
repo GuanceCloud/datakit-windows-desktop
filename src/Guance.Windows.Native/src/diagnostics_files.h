@@ -1,5 +1,6 @@
 #pragma once
 #include "cache_owner.h"
+#include "json_validator.h"
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
@@ -48,97 +49,7 @@ inline std::string read_bounded(const fs::path& path, uint64_t limit) {
     if (!contents.empty() && !stream.read(contents.data(), static_cast<std::streamsize>(contents.size()))) throw std::runtime_error("read failed");
     return contents;
 }
-/* Validate syntax before returning potentially damaged checkpoints/details. */
-class JsonValidator {
-public:
-    explicit JsonValidator(const std::string& text) : text_(text) {}
-    bool valid() { return value(0) && (space(), cursor_ == text_.size()); }
-    std::string field(const std::string& name) const {
-        const auto found = fields_.find(name);
-        return found == fields_.end() ? "" : text_.substr(found->second.first, found->second.second);
-    }
-    std::string replace(const std::string& name, const std::string& value) const {
-        const auto found = fields_.find(name);
-        if (found == fields_.end()) throw std::runtime_error("missing checkpoint field");
-        auto result = text_;
-        result.replace(found->second.first, found->second.second, value);
-        return result;
-    }
-private:
-    const std::string& text_;
-    size_t cursor_ = 0;
-    std::map<std::string, std::pair<size_t, size_t>> fields_;
-    void space() { while (cursor_ < text_.size() && (text_[cursor_] == ' ' || text_[cursor_] == '\n' || text_[cursor_] == '\r' || text_[cursor_] == '\t')) ++cursor_; }
-    bool take(char c) { space(); if (cursor_ == text_.size() || text_[cursor_] != c) return false; ++cursor_; return true; }
-    bool string() {
-        if (!take('"')) return false;
-        while (cursor_ < text_.size()) {
-            const auto c = static_cast<unsigned char>(text_[cursor_++]);
-            if (c == '"') return true;
-            if (c < 32) return false;
-            if (c == '\\') {
-                if (cursor_ >= text_.size()) return false;
-                const char escape = text_[cursor_++];
-                if (escape == 'u') {
-                    for (int i = 0; i < 4; ++i) {
-                        if (cursor_ == text_.size()) return false;
-                        const char h = text_[cursor_++];
-                        if (!((h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') || (h >= 'A' && h <= 'F'))) return false;
-                    }
-                } else if (std::string("\"\\/bfnrt").find(escape) == std::string::npos) return false;
-            }
-        }
-        return false;
-    }
-    bool value(int depth) {
-        if (depth > 24) return false;
-        space(); if (cursor_ == text_.size()) return false;
-        const char c = text_[cursor_];
-        if (c == '"') return string();
-        if (c == '{' || c == '[') {
-            ++cursor_; const char close = c == '{' ? '}' : ']';
-            if (take(close)) return true;
-            do {
-                space(); const auto key_start = cursor_;
-                std::string key;
-                if (c == '{') {
-                    if (!string()) return false;
-                    key = text_.substr(key_start + 1, cursor_ - key_start - 2);
-                    if (!take(':')) return false;
-                }
-                space(); const auto value_start = cursor_;
-                if (!value(depth + 1)) return false;
-                if (depth == 0 && c == '{' && !fields_.emplace(key, std::make_pair(value_start, cursor_ - value_start)).second) return false;
-                if (take(close)) return true;
-            } while (take(','));
-            return false;
-        }
-        for (const auto* literal : {"true", "false", "null"}) {
-            const auto size = std::strlen(literal);
-            if (text_.compare(cursor_, size, literal) == 0) { cursor_ += size; return true; }
-        }
-        if (c == '-') ++cursor_;
-        if (cursor_ == text_.size()) return false;
-        if (text_[cursor_] == '0') ++cursor_;
-        else {
-            if (text_[cursor_] < '1' || text_[cursor_] > '9') return false;
-            while (cursor_ < text_.size() && text_[cursor_] >= '0' && text_[cursor_] <= '9') ++cursor_;
-        }
-        if (cursor_ < text_.size() && text_[cursor_] == '.') {
-            ++cursor_; const auto before = cursor_;
-            while (cursor_ < text_.size() && text_[cursor_] >= '0' && text_[cursor_] <= '9') ++cursor_;
-            if (before == cursor_) return false;
-        }
-        if (cursor_ < text_.size() && (text_[cursor_] == 'e' || text_[cursor_] == 'E')) {
-            ++cursor_;
-            if (cursor_ < text_.size() && (text_[cursor_] == '+' || text_[cursor_] == '-')) ++cursor_;
-            const auto before = cursor_;
-            while (cursor_ < text_.size() && text_[cursor_] >= '0' && text_[cursor_] <= '9') ++cursor_;
-            if (before == cursor_) return false;
-        }
-        return true;
-    }
-};
+using guance::json::JsonValidator;
 inline bool checkpoint_valid(const std::string& text, const std::string& id) {
     JsonValidator parser(text);
     return parser.valid() && parser.field("schema_version") == "1" && parser.field("session_id") == json_quote(id) &&

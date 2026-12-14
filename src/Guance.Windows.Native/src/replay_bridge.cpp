@@ -121,6 +121,9 @@ void ReplayBridge::capture_resize(uintptr_t hwnd, const char* target, double wid
 bool ReplayBridge::capture_browser_record(const char* session_id, const char* view_id, const char* json, std::size_t length, int64_t timestamp_ms, bool full) {
     return instance_ && api_->capture_browser_record(instance_, session_id, view_id, json, length, timestamp_ms, full ? 1 : 0) != 0;
 }
+bool ReplayBridge::capture_framework_record(const char* source, const char* view_id, const char* json, std::size_t length, int64_t timestamp_ms, bool full, const char* coalesce_key) {
+    return instance_ && api_->capture_framework_record(instance_, source, view_id, json, length, timestamp_ms, full ? 1 : 0, coalesce_key) != 0;
+}
 void ReplayBridge::set_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy privacy) { if (instance_) api_->set_text_privacy(instance_, hwnd, privacy); }
 void ReplayBridge::set_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy privacy) { if (instance_) api_->set_touch_privacy(instance_, hwnd, privacy); }
 void ReplayBridge::set_hidden(uintptr_t hwnd, bool hidden) { if (instance_) api_->set_hidden(instance_, hwnd, hidden ? 1 : 0); }

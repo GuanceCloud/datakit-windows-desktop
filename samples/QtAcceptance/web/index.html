@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guance Qt WebEngine Acceptance</title>
+  <style>
+    body { margin: 0; font: 16px/1.45 "Segoe UI", sans-serif; background: #f8fafc; color: #172033; }
+    main { max-width: 760px; margin: 28px auto; padding: 24px; background: white; border-radius: 16px; box-shadow: 0 10px 35px #0f172a1a; }
+    h1 { margin-top: 0; font-size: 25px; }
+    code { color: #5b21b6; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button { border: 0; border-radius: 9px; padding: 10px 14px; color: white; background: #2563eb; cursor: pointer; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    #status, #mutation-target { padding: 10px; border-radius: 8px; background: #eef2ff; }
+    #scroll-panel { height: 140px; overflow: auto; margin-top: 18px; border: 2px solid #2563eb; }
+    .scroll-row { height: 45px; padding: 8px; box-sizing: border-box; }
+    #long-page { display: none; }
+    #long-page > div { height: 100px; padding: 20px; box-sizing: border-box; }
+    #long-page > div:nth-child(odd) { background: #dbeafe; }
+    #long-page > div:nth-child(even) { background: #dcfce7; }
+    #scroll-navigation { display: none; position: fixed; right: 24px; bottom: 16px; gap: 10px; z-index: 2; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Qt WebEngine real DOM replay</h1>
+  <p>Run ID: <code id="run-id">__RUN_ID__</code></p>
+  <label for="private-input">Synthetic input for Replay</label>
+  <input id="private-input" value="synthetic-web-secret-__RUN_ID__" aria-label="Synthetic Web Replay marker">
+  <div class="row">
+    <button id="fallback-action">Browser click Action</button>
+    <button id="browser-log">Send Browser Log</button>
+    <button id="browser-replay">Run DOM replay scenario</button>
+    <button id="browser-error">Generate JS Error</button>
+  </div>
+  <p id="mutation-target">DOM state: initial</p>
+  <div id="scroll-panel" aria-label="Replay scroll fixture">
+    <div class="scroll-row">Scroll row 1</div><div class="scroll-row">Scroll row 2</div>
+    <div class="scroll-row">Scroll row 3</div><div class="scroll-row">Scroll row 4</div>
+    <div class="scroll-row">Scroll row 5</div><div class="scroll-row">Scroll row 6</div>
+    <div class="scroll-row">Scroll row 7</div><div class="scroll-row">Scroll row 8</div>
+  </div>
+  <p id="status">Waiting for Browser RUM and the native bridge…</p>
+  <section id="long-page" aria-label="Continuous page scroll fixture"></section>
+</main>
+<nav id="scroll-navigation"><button id="smooth-down">Smooth scroll down</button><button id="smooth-up">Smooth scroll up</button></nav>
+<script src="/dataflux-rum.js"></script>
+<script>
+(() => {
+  const runId = '__RUN_ID__';
+  const status = document.getElementById('status');
+  const rum = window.DATAFLUX_RUM;
+  const bridge = window.FTWebViewJavascriptBridge;
+  const fixture = window.qtWebAcceptance = {ready: false};
+  fixture.scrollSamples = [];
+  if (__SCROLL_PROBE__) {
+    document.getElementById('scroll-navigation').style.display = 'flex';
+    let animationFrame;
+    const smoothScroll = direction => {
+      cancelAnimationFrame(animationFrame);
+      const from = scrollY;
+      const to = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
+        from + direction * innerHeight * 2));
+      const start = performance.now();
+      const step = now => {
+        const progress = Math.min(1, (now - start) / 1500);
+        scrollTo(0, from + (to - from) * (1 - Math.cos(Math.PI * progress)) / 2);
+        if (progress < 1) animationFrame = requestAnimationFrame(step);
+      };
+      animationFrame = requestAnimationFrame(step);
+    };
+    document.getElementById('smooth-down').onclick = () => smoothScroll(1);
+    document.getElementById('smooth-up').onclick = () => smoothScroll(-1);
+    const page = document.getElementById('long-page');
+    page.style.display = 'block';
+    for (let i = 1; i <= 40; i++) {
+      const row = document.createElement('div');
+      row.textContent = 'Continuous scroll row ' + i;
+      page.appendChild(row);
+    }
+    window.addEventListener('scroll', () => {
+      if (fixture.scrollSamples.length < 4000) fixture.scrollSamples.push({
+        timestamp: Date.now(), y: scrollY, viewportHeight: innerHeight,
+        contentHeight: document.documentElement.scrollHeight});
+    }, {passive: true});
+  }
+  if (!rum || !bridge || !JSON.parse(bridge.getCapabilities()).includes('records')) {
+    status.textContent = 'Real recording unavailable: provide dataflux-rum.js and enable native Replay.';
+    return;
+  }
+  rum.init({datakitOrigin: location.origin, defaultPrivacyLevel: 'allow'});
+  rum.setGlobalContextProperty('acceptance_run_id', runId);
+  rum.startSessionReplayRecording();
+  fixture.ready = true;
+  status.textContent = 'Official Browser RUM recording through the native bridge.';
+  document.getElementById('fallback-action').addEventListener('click', () => {
+    rum.addAction('qt_web_real_click', {acceptance_run_id: runId});
+    document.getElementById('mutation-target').textContent = 'DOM state: clicked';
+  });
+  document.getElementById('browser-log').addEventListener('click', () => {
+    bridge.sendEvent({name: 'log', data: {message: 'WebEngine acceptance log ' + runId, status: 'info'}});
+  });
+  document.getElementById('browser-error').addEventListener('click', () => {
+    setTimeout(() => { throw new Error('Synthetic WebEngine acceptance error ' + runId); }, 0);
+  });
+  fixture.run = () => {
+    if (fixture.running) return;
+    fixture.running = true;
+    document.getElementById('fallback-action').click();
+    setTimeout(() => {
+      const target = document.getElementById('mutation-target');
+      target.textContent = 'DOM state: updated';
+      target.style.backgroundColor = '#dcfce7';
+      const added = document.createElement('strong');
+      added.id = 'added-node';
+      added.textContent = ' Dynamic node added';
+      target.appendChild(added);
+    }, 1200);
+    setTimeout(() => { document.getElementById('scroll-panel').scrollTop = 180; }, 2400);
+    setTimeout(() => {
+      const input = document.getElementById('private-input');
+      input.value = 'synthetic-web-secret-edited-' + runId;
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    }, 3600);
+    setTimeout(() => {
+      document.getElementById('added-node').remove();
+      document.getElementById('browser-log').click();
+      document.getElementById('browser-error').click();
+      status.textContent = 'DOM scenario complete: mutation, scroll, input edit, add/remove.';
+    }, 4800);
+  };
+  document.getElementById('browser-replay').addEventListener('click', fixture.run);
+})();
+</script>
+</body>
+</html>

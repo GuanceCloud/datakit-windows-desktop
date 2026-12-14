@@ -272,9 +272,9 @@ int main() {
     const auto queue_path_text = (queue_directory / "cache").string();
     HWND edit = nullptr;
     HWND button = nullptr;
-    HWND window = create_smoke_window(edit, button);
+    HWND window = nullptr;
 
-    SmokeServer server(5);
+    SmokeServer server(6);
     const auto datakit_url = "http://127.0.0.1:" + std::to_string(server.port());
 
     guance_sdk_config config{};
@@ -320,12 +320,33 @@ int main() {
                1722300000123,
                1) == 1);
 
-    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
+    // Frameworks can activate a View before their first native window exists.
+    // Its first playable snapshot must describe the later window, not an empty
+    // 0x0 Desktop that leaves the player's initial viewport unusable.
     guance_rum_start_view(handle, "NativeWin32Smoke");
+    window = create_smoke_window(edit, button);
+    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
     guance_sdk_flush(handle);
     guance_rum_capture_replay_click(handle, reinterpret_cast<uintptr_t>(button), "Smoke Button", 32, 120);
     guance_rum_capture_replay_input(handle, reinterpret_cast<uintptr_t>(edit), "Smoke Edit");
     guance_rum_capture_replay_resize(handle, reinterpret_cast<uintptr_t>(window), "Native RUM Smoke", 480, 280);
+    guance_sdk_flush(handle);
+
+    const std::string framework_record =
+        "{\"type\":10,\"timestamp\":1722300000223,\"data\":{\"wireframes\":[{\"id\":1,\"type\":\"text\",\"text\":\"Qt framework replay\"}]}}";
+    guance_rum_framework_replay_record framework{};
+    guance_rum_framework_replay_record_init(&framework);
+    framework.source = "qt_widgets";
+    framework.record_json = framework_record.data();
+    framework.record_json_length = framework_record.size();
+    framework.timestamp_ms = 1722300000223;
+    framework.is_full_snapshot = 1;
+    assert(guance_rum_capture_framework_replay_record(handle, &framework) == 1);
+    framework.version = 99;
+    assert(guance_rum_capture_framework_replay_record(handle, &framework) == 0);
+    // Qt can receive repeated Expose events for the same HWND while resizing.
+    // Registering it again must not replace a framework snapshot with placeholders.
+    guance_rum_register_replay_window(handle, reinterpret_cast<uintptr_t>(window));
     guance_sdk_flush(handle);
 
     const char* action_id = guance_rum_start_action_ext(handle, "Native Action", "click", 1);
@@ -339,7 +360,7 @@ int main() {
     guance_sdk_flush(handle);
 
     const auto received = server.wait_for_requests();
-    assert(received.size() == 5);
+    assert(received.size() == 6);
     // The initial View now travels through the RUM channel before the Replay snapshots.
     std::vector<std::string> requests;
     std::vector<std::string> rum_requests;
@@ -347,9 +368,20 @@ int main() {
         if (contains(item, "POST /v1/write/rum/replay")) requests.push_back(item);
         else rum_requests.push_back(item);
     }
-    assert(requests.size() == 3);
+    assert(requests.size() == 4);
     assert(rum_requests.size() == 2);
     assert(contains(guance::test::inflate_http_request_body(rum_requests[0]), "is_active=true"));
+    for (const auto& request : rum_requests) {
+        const auto body = guance::test::inflate_http_request_body(request);
+        std::size_t start = 0;
+        while (start < body.size()) {
+            const auto end = body.find('\n', start);
+            const auto line = body.substr(start, end == std::string::npos ? end : end - start);
+            if (!line.empty()) assert(contains(line, "session_has_replay=true"));
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+    }
     requests.push_back(rum_requests[1]);
     for (const auto& replay_request : requests) {
         if (contains(replay_request, "POST /v1/write/rum/replay")) {
@@ -386,6 +418,7 @@ int main() {
     const auto initial_segment = inflate_stored_zlib(multipart_segment(request));
     assert(contains(initial_segment, "\"wireframes\":["));
     assert(contains(initial_segment, "\"label\":\"Window\""));
+    assert(!contains(initial_segment, "\"label\":\"Desktop\""));
     assert(!contains(initial_segment, "secret-value"));
     assert(contains(requests[2], "name=\"records_count\"\r\n\r\n3\r\n"));
     const auto interaction_segment = inflate_stored_zlib(multipart_segment(requests[2]));
@@ -396,9 +429,15 @@ int main() {
     assert(!contains(interaction_segment, "secret-value"));
     assert(contains(interaction_segment, "\"source\":4"));
     assert(contains(interaction_segment, "Native RUM Smoke"));
-    assert(contains(requests[3], "POST /v1/write/rum"));
-    assert(contains(requests[3], "Content-Encoding: deflate"));
-    const auto rum_body = guance::test::inflate_http_request_body(requests[3]);
+    assert(contains(requests[2], "POST /v1/write/rum/replay"));
+    assert(contains(requests[3], "POST /v1/write/rum/replay"));
+    const auto framework_segment = inflate_stored_zlib(multipart_segment(requests[3]));
+    assert(contains(framework_segment, "Qt framework replay"));
+    assert(!contains(framework_segment, "\"label\":\"Window\""));
+    assert(!contains(requests[3], "browser-native-view"));
+    assert(contains(requests[4], "POST /v1/write/rum"));
+    assert(contains(requests[4], "Content-Encoding: deflate"));
+    const auto rum_body = guance::test::inflate_http_request_body(requests[4]);
     assert(contains(rum_body, "sdk_name=df_windows_rum_sdk"));
     assert(!contains(rum_body, "df_android_rum_sdk"));
     assert(contains(rum_body, "resource_request_size=64i"));

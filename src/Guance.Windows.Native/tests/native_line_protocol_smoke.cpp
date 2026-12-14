@@ -27,6 +27,7 @@ int main() {
     event.measurement = "action";
     event.tags["app_id"] = "app id";
     event.tags["action_name"] = "save,button";
+    event.tags["custom_keys"] = R"(["label\"quoted","path\\segment"])";
     event.fields["duration"] = int64_t{123};
     event.fields["ratio"] = 0.12345678901234567;
     event.fields["ok"] = true;

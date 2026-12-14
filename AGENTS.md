@@ -1,5 +1,9 @@
 # Repository Agent Guidance
 
+## Qt Session Replay reports
+
+- Maintain the complete Qt control comparison report at `docs/qt-replay/index.html` alongside its Markdown, JSON and CSV exports. For each acceptance round, update the current report and follow its README to archive a dated snapshot with evidence.
+
 ## Main Branch Safety
 
 - Do not proactively modify files, create commits, push changes, or create tags while checked out on `main` unless the user explicitly requests work on `main`.
