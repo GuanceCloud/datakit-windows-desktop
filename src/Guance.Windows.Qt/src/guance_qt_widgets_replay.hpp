@@ -1,6 +1,7 @@
 #pragma once
 
 #include "guance_qt_internal.hpp"
+#include "guance_qt_delegate_replay.hpp"
 #include "guance_qt_replay_scene.hpp"
 #include "guance_qt_replay_style.hpp"
 #include <QAbstractButton>
@@ -432,17 +433,103 @@ private:
             shape(section * 2 + 1, rect, color(QPalette::Button), 1);
             const auto alignmentData = header->model()->headerData(section, header->orientation(), Qt::TextAlignmentRole);
             const Qt::Alignment alignment = alignmentData.isValid() ? Qt::Alignment(alignmentData.toInt()) : header->defaultAlignment();
-            text(section * 2 + 2, rect.adjusted(3, 0, -3, 0), header->model()->headerData(section, header->orientation(), Qt::DisplayRole).toString(), alignment);
+            QRect label = rect.adjusted(3, 0, -3, 0);
+            if (header->isSortIndicatorShown() && header->sortIndicatorSection() == section) {
+                QStyleOptionHeader option;
+                option.initFrom(header);
+                option.rect = rect;
+                option.section = section;
+                option.orientation = header->orientation();
+                option.state.setFlag(QStyle::State_Horizontal, horizontal);
+                option.sortIndicator = header->sortIndicatorOrder() == Qt::AscendingOrder
+                    ? QStyleOptionHeader::SortDown : QStyleOptionHeader::SortUp;
+                auto* style = header->style();
+                label = style->subElementRect(QStyle::SE_HeaderLabel, &option, header);
+                const QRect arrow = style->subElementRect(QStyle::SE_HeaderArrow, &option, header).intersected(rect);
+                if (!arrow.isEmpty() && arrow.width() <= 64 && arrow.height() <= 64) {
+                    // Styles differ in both arrow direction and placement. Let the active style draw it.
+                    QPixmap glyph(arrow.size());
+                    glyph.fill(Qt::transparent);
+                    QPainter painter(&glyph);
+                    option.rect = glyph.rect();
+                    style->drawPrimitive(QStyle::PE_IndicatorHeaderArrow, &option, &painter, header);
+                    painter.end();
+                    icon(-1, arrow, QIcon(glyph));
+                }
+            }
+            text(section * 2 + 2, label, header->model()->headerData(section, header->orientation(), Qt::DisplayRole).toString(), alignment);
             position = std::max(position + 1, start + size);
         }
+    }
+    QColor selectionFills[QPalette::NColorGroups];
+    QColor selectionFill(QAbstractItemView* view, QPalette::ColorGroup group) {
+        auto& fill = selectionFills[group];
+        if (fill.isValid()) return fill;
+        // Native styles can overlay a translucent selection on the row and cell.
+        // Paint an empty item once per viewport and color group, without model data.
+        QStyleOptionViewItem item;
+        item.initFrom(view);
+        item.widget = view;
+        item.state.setFlag(QStyle::State_Selected);
+        item.state.setFlag(QStyle::State_Enabled, group != QPalette::Disabled);
+        item.state.setFlag(QStyle::State_Active, group == QPalette::Active);
+        item.state &= ~(QStyle::State_MouseOver | QStyle::State_HasFocus);
+        item.palette.setCurrentColorGroup(group);
+        item.showDecorationSelected = true;
+        QImage sample(48, 24, QImage::Format_ARGB32_Premultiplied);
+        sample.fill(item.palette.base().color());
+        item.rect = sample.rect();
+        QPainter painter(&sample);
+        view->style()->drawPrimitive(QStyle::PE_PanelItemViewRow, &item, &painter, view);
+        view->style()->drawControl(QStyle::CE_ItemViewItem, &item, &painter, view);
+        painter.end();
+        fill = sample.pixelColor(sample.rect().center());
+        return fill;
+    }
+    bool delegateContent(QAbstractItemView* view, const QAbstractItemDelegate* delegate, const QModelIndex& index,
+                         const QRect& rect, QPalette::ColorGroup group, bool selected) {
+        // Only inspect explicit row/column delegates when both privacy policies allow it.
+        if (privacy.text != ReplayTextPrivacy::allow || privacy.image != ReplayImagePrivacy::maskNone ||
+            !delegate || delegate == view->itemDelegate() || !qobject_cast<QTableView*>(view) || !available()) return false;
+        QStyleOptionViewItem item;
+        item.initFrom(view);
+        item.widget = view;
+        item.rect = rect;
+        item.state.setFlag(QStyle::State_Selected, selected);
+        item.state.setFlag(QStyle::State_Enabled, group != QPalette::Disabled);
+        item.state.setFlag(QStyle::State_Active, group == QPalette::Active);
+        item.state.setFlag(QStyle::State_HasFocus, view->hasFocus() && view->currentIndex() == index);
+        item.palette.setCurrentColorGroup(group);
+        item.textElideMode = view->textElideMode();
+        item.showDecorationSelected = true;
+        DelegateReplayPaint paint(widget, rect);
+        QPainter recorder(&paint);
+        recorder.setFont(view->font());
+        recorder.setPen(item.palette.text().color());
+        delegate->paint(&recorder, item, index);
+        recorder.end();
+        // Retain the standard cell mapping for a single label or an incomplete capture.
+        if (paint.truncated || paint.parts.size() < 2 || paint.parts.size() > options.maxNodeCount - nodes || !available() ||
+            std::none_of(paint.parts.cbegin(), paint.parts.cend(), [](const auto& part) { return !part.text.isEmpty(); }))
+            return false;
+        int slot = 6;
+        for (const auto& p : paint.parts) {
+            const int id = ids.getModelIndex(view, index, slot++);
+            if (p.text.isEmpty()) shape(0, p.bounds, p.color, p.border, 0, id);
+            else text(0, p.bounds, p.text, Qt::AlignLeft | Qt::AlignVCenter, false, id, p.color, p.font);
+        }
+        return true;
     }
     void cell(QAbstractItemView* view, const QModelIndex& index) {
         if (!index.isValid() || !available()) return;
         const QRect rect = view->visualRect(index);
         if (rect.isEmpty() || !rect.intersects(widget->rect()) || view->indexWidget(index) != nullptr) return;
         const bool selected = view->selectionModel() && view->selectionModel()->isSelected(index);
+        // QAbstractItemView clears State_Active when focus leaves the view.
+        const auto group = !view->isEnabled() || !index.flags().testFlag(Qt::ItemIsEnabled)
+            ? QPalette::Disabled : view->hasFocus() && view->isActiveWindow() ? QPalette::Active : QPalette::Inactive;
         const auto background = index.data(Qt::BackgroundRole).value<QBrush>();
-        shape(0, rect, selected ? color(QPalette::Highlight) : background.style() != Qt::NoBrush ? background.color() : color(QPalette::Base),
+        shape(0, rect, selected ? selectionFill(view, group) : background.style() != Qt::NoBrush ? background.color() : color(QPalette::Base),
             qobject_cast<QTableView*>(view) ? 1 : 0, 0, ids.getModelIndex(view, index, 0));
         QRect content = rect.adjusted(3, 0, -3, 0);
         if (auto* tree = qobject_cast<QTreeView*>(view); tree && index.column() == tree->treePosition() && index.model()->hasChildren(index)) {
@@ -461,16 +548,22 @@ private:
         const auto decoration = index.data(Qt::DecorationRole);
         const QIcon cellIcon = decoration.canConvert<QIcon>() ? decoration.value<QIcon>() : QIcon();
         if (!cellIcon.isNull()) { const QRect r(content.left(), content.center().y() - 8, 16, 16); icon(3, r, cellIcon, ids.getModelIndex(view, index, 3)); content.setLeft(r.right() + 4); }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        auto* delegate = view->itemDelegateForIndex(index);
+#else
+        auto* delegate = view->itemDelegate(index);
+#endif
+        if (!check.isValid() && cellIcon.isNull() && delegateContent(view, delegate, index, rect, group, selected)) return;
         const auto alignmentData = index.data(Qt::TextAlignmentRole);
         const Qt::Alignment alignment = alignmentData.isValid() ? Qt::Alignment(alignmentData.toInt()) : Qt::AlignLeft | Qt::AlignVCenter;
         QString value;
-        if (const auto* delegate = qobject_cast<QStyledItemDelegate*>(view->itemDelegate(index))) value = delegate->displayText(index.data(), view->locale());
+        if (const auto* styled = qobject_cast<QStyledItemDelegate*>(delegate)) value = styled->displayText(index.data(), view->locale());
         else value = index.data().toString();
         const bool input = index.flags().testFlag(Qt::ItemIsEditable);
         const QFont font = index.data(Qt::FontRole).value<QFont>().resolve(widget->font());
         value = QFontMetrics(font).elidedText(value, view->textElideMode(), std::max(0, content.width()));
         const auto foreground = index.data(Qt::ForegroundRole).value<QBrush>();
-        text(4, content, value, alignment, input, ids.getModelIndex(view, index, 4), selected ? color(QPalette::HighlightedText)
+        text(4, content, value, alignment, input, ids.getModelIndex(view, index, 4), selected ? view->palette().color(group, QPalette::HighlightedText)
             : foreground.style() != Qt::NoBrush ? foreground.color() : color(QPalette::Text), font);
     }
     void items(QAbstractItemView* view) {

@@ -24,6 +24,7 @@ if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS)
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Widgets)
     list(APPEND GUANCE_WINDOWS_QT_SOURCES
         include/guance_qt_widgets.hpp
+        src/guance_qt_delegate_replay.hpp
         src/guance_qt_widgets_replay.hpp
         src/guance_qt_widgets.cpp)
     list(APPEND GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES

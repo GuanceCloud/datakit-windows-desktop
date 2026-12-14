@@ -7,12 +7,17 @@
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QDialog>
+#include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStandardItemModel>
+#include <QStyledItemDelegate>
+#include <QStyleFactory>
+#include <QTableView>
 #include <QTabWidget>
 #include <QTabBar>
 #include <QVBoxLayout>
@@ -183,6 +188,81 @@ void testWidgets(QApplication& app) {
     assert(truncated && limited.size() <= 3);
 }
 
+void testTableReplay(QApplication& app) {
+    class Tags final : public QStyledItemDelegate {
+    public:
+        void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex&) const override {
+            p->save();
+            p->setClipRect(option.rect);
+            p->translate(option.rect.topLeft());
+            p->fillRect(QRect(2, 2, 96, 22), Qt::yellow);
+            p->setPen(Qt::red);
+            p->drawText(QPointF(5.5, 18), QStringLiteral("first"));
+            p->setPen(Qt::blue);
+            p->drawText(QPointF(55.5, 18), QStringLiteral("next"));
+            p->drawText(QPointF(200, 18), QStringLiteral("clipped"));
+            p->restore();
+        }
+    } tags;
+    QStandardItemModel model(1, 2);
+    const auto selected = model.index(0, 0), decorated = model.index(0, 1);
+    model.setData(selected, "value");
+    model.setData(decorated, "model");
+    QTableView table;
+    auto* style = QStyleFactory::create("Fusion");
+    assert(style);
+    style->setParent(&table);
+    table.setStyle(style);
+    QPalette palette = table.palette();
+    palette.setColor(QPalette::Active, QPalette::Highlight, Qt::blue);
+    palette.setColor(QPalette::Inactive, QPalette::Highlight, QColor("#d5d6d7"));
+    table.setPalette(palette);
+    table.setModel(&model);
+    table.setFocusPolicy(Qt::NoFocus);
+    table.setCurrentIndex(selected);
+    table.setItemDelegateForColumn(1, &tags);
+    table.setColumnWidth(1, 120);
+    table.setRowHeight(0, 32);
+    table.resize(350, 130);
+    auto* header = table.horizontalHeader();
+    header->setSortIndicator(0, Qt::AscendingOrder);
+    header->setSortIndicatorShown(true);
+    table.show();
+    app.processEvents();
+    auto& sdk = Sdk::instance();
+    sdk.setReplayTextPrivacy(&table, ReplayTextPrivacy::allow);
+    sdk.setReplayImagePrivacy(&table, ReplayImagePrivacy::maskNone);
+    detail::ReplayNodeIds ids;
+    ReplayOptions options;
+    auto collect = [&] { return detail::collectWidgetsReplayScene(&table, options, ids); };
+    const auto scene = collect();
+    const auto cell = findFrame(scene, ids.getModelIndex(&table, selected, 0));
+    assert(cell["shapeStyle"].toObject()["backgroundColor"] == "#d5d6d7");
+    const auto box = findFrame(scene, ids.getModelIndex(&table, decorated, 6));
+    const auto first = findFrame(scene, ids.getModelIndex(&table, decorated, 7));
+    const auto next = findFrame(scene, ids.getModelIndex(&table, decorated, 8));
+    assert(box["shapeStyle"].toObject()["backgroundColor"] == "#ffff00");
+    assert(first["text"] == "first" && next["text"] == "next");
+    assert(first["textStyle"].toObject()["color"] != next["textStyle"].toObject()["color"]);
+    assert(first["x"].toInt() > box["x"].toInt() && next["x"].toInt() > first["x"].toInt());
+    assert(!QJsonDocument(scene).toJson().contains("clipped"));
+    const auto arrowId = ids.get(header->viewport(), -1);
+    const auto ascending = findFrame(scene, arrowId);
+    assert(ascending["type"] == "image" && !ascending["base64"].toString().isEmpty());
+    header->setSortIndicator(1, Qt::DescendingOrder);
+    const auto descending = findFrame(collect(), arrowId);
+    assert(descending["x"].toInt() > ascending["x"].toInt() && descending["base64"] != ascending["base64"]);
+    header->setSortIndicatorShown(false);
+    for (const auto frame : collect()) assert(frame.toObject()["id"].toInt() != arrowId);
+    sdk.setReplayTextPrivacy(&table, ReplayTextPrivacy::maskAll);
+    const auto masked = QJsonDocument(collect()).toJson();
+    assert(!masked.contains("first") && !masked.contains("next") && !masked.contains("model"));
+    sdk.setReplayTextPrivacy(&table, ReplayTextPrivacy::allow);
+    sdk.setReplayImagePrivacy(&table, ReplayImagePrivacy::maskAll);
+    const auto fallback = QJsonDocument(collect()).toJson();
+    assert(!fallback.contains("first") && fallback.contains("model"));
+}
+
 void testCustomPainting(QApplication& app) {
     class Chart final : public QWidget {
     public:
@@ -341,6 +421,7 @@ int main(int argc, char** argv) {
     testDiff();
     testComboPopup(app);
     testWidgets(app);
+    testTableReplay(app);
     testCustomPainting(app);
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
     testQml(app);
