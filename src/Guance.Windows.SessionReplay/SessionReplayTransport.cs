@@ -13,11 +13,7 @@ internal sealed class SessionReplayTransport : ISessionReplayTransport
     public SessionReplayTransport(GuanceConfig config)
     {
         this.config = config;
-        client = new HttpClient(new SdkTrafficHttpHandler(
-            config.HttpMessageHandlerFactory is null ? new HttpClientHandler() : config.HttpMessageHandlerFactory()), disposeHandler: true)
-        {
-            Timeout = config.HttpTimeout
-        };
+        client = SdkTrafficHttpHandler.CreateClient(config);
     }
 
     public async Task<SendResult> SendAsync(QueuedSessionReplaySegment segment, CancellationToken cancellationToken)

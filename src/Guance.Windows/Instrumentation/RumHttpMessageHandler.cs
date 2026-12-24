@@ -43,7 +43,12 @@ public sealed class RumHttpMessageHandler : DelegatingHandler
                 properties: CreateResourceProperties(request, response, traceContext, stopwatch, exception: null));
             return response;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            client.CancelResource(resourceId);
+            throw;
+        }
+        catch (Exception ex)
         {
             client.StopResource(
                 resourceId,

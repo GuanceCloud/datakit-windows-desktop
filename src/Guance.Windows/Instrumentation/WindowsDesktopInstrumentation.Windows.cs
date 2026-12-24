@@ -45,7 +45,7 @@ internal static partial class WindowsDesktopInstrumentation
 
         if (options.EnableWinForms)
         {
-            AttachWinForms(client);
+            AttachWinForms();
         }
     }
 
@@ -509,7 +509,7 @@ internal static partial class WindowsDesktopInstrumentation
             new Action(() => WpfKeyboardInputActive = false));
     }
 
-    private static void AttachWinForms(GuanceClient client)
+    private static void AttachWinForms()
     {
         if (WinFormsApplicationHandlersRegistered)
         {
@@ -590,7 +590,7 @@ internal static partial class WindowsDesktopInstrumentation
                 }
                 attachment.ViewId = null;
             };
-            form.KeyDown += (_, args) => TrackWinFormsKeyDown(client, form, args);
+            form.KeyDown += (_, args) => TrackWinFormsKeyDown(form, args);
             form.KeyUp += (_, _) => QueueWinFormsKeyboardInputReset(form);
             form.MouseDown += (_, _) => WinFormsKeyboardInputActive = false;
             QueueWinFormsFrameCompletion(form, attachment);
@@ -603,7 +603,7 @@ internal static partial class WindowsDesktopInstrumentation
 
         if (form.MainMenuStrip is not null)
         {
-            AttachToolStrip(client, form.MainMenuStrip);
+            AttachToolStrip(form.MainMenuStrip);
         }
 
         AttachControls(client, form.Controls);
@@ -664,7 +664,7 @@ internal static partial class WindowsDesktopInstrumentation
         if (isFirstAttachment)
         {
             WinFormsControlAttachments.Add(control, new AttachmentMarker());
-            control.KeyDown += (_, args) => TrackWinFormsKeyDown(client, control, args);
+            control.KeyDown += (_, args) => TrackWinFormsKeyDown(control, args);
             control.KeyUp += (_, _) => QueueWinFormsKeyboardInputReset(control);
             control.MouseDown += (_, _) => WinFormsKeyboardInputActive = false;
             if (IsWebViewCandidate(control))
@@ -675,12 +675,12 @@ internal static partial class WindowsDesktopInstrumentation
 
         if (control.ContextMenuStrip is not null)
         {
-            AttachToolStrip(client, control.ContextMenuStrip);
+            AttachToolStrip(control.ContextMenuStrip);
         }
 
         if (control is WinForms.ToolStrip toolStrip)
         {
-            AttachToolStrip(client, toolStrip);
+            AttachToolStrip(toolStrip);
         }
 
         if (!isFirstAttachment)
@@ -690,24 +690,24 @@ internal static partial class WindowsDesktopInstrumentation
 
         if (control is WinForms.CheckBox or WinForms.RadioButton)
         {
-            control.Click += (_, _) => TrackWinFormsControlClick(client, control);
+            control.Click += (_, _) => TrackWinFormsControlClick(control);
             if (control is WinForms.CheckBox checkBox)
             {
-                checkBox.CheckedChanged += (_, _) => TrackWinFormsAction(client, ControlName(checkBox), "toggle");
+                checkBox.CheckedChanged += (_, _) => TrackWinFormsAction(ControlName(checkBox), "toggle");
             }
             else if (control is WinForms.RadioButton radioButton)
             {
-                radioButton.CheckedChanged += (_, _) => TrackWinFormsAction(client, ControlName(radioButton), "toggle");
+                radioButton.CheckedChanged += (_, _) => TrackWinFormsAction(ControlName(radioButton), "toggle");
             }
         }
         else if (control is WinForms.ButtonBase)
         {
-            control.Click += (_, _) => TrackWinFormsControlClick(client, control);
+            control.Click += (_, _) => TrackWinFormsControlClick(control);
         }
 
         if (control is WinForms.TextBoxBase)
         {
-            control.GotFocus += (_, _) => TrackWinFormsInput(client, control);
+            control.GotFocus += (_, _) => TrackWinFormsInput(control);
             control.TextChanged += (_, _) =>
             {
                 if (CanTrackWinFormsInput(control) && TryGetActiveClient(out var active))
@@ -718,47 +718,47 @@ internal static partial class WindowsDesktopInstrumentation
         }
         else if (control is WinForms.ComboBox comboBox)
         {
-            comboBox.GotFocus += (_, _) => TrackWinFormsInput(client, comboBox);
-            comboBox.SelectionChangeCommitted += (_, _) => TrackWinFormsAction(client, ControlName(comboBox), "selection");
+            comboBox.GotFocus += (_, _) => TrackWinFormsInput(comboBox);
+            comboBox.SelectionChangeCommitted += (_, _) => TrackWinFormsAction(ControlName(comboBox), "selection");
         }
         else if (control is WinForms.NumericUpDown numericUpDown)
         {
-            numericUpDown.ValueChanged += (_, _) => TrackWinFormsInput(client, numericUpDown);
+            numericUpDown.ValueChanged += (_, _) => TrackWinFormsInput(numericUpDown);
         }
         else if (control is WinForms.TrackBar trackBar)
         {
-            trackBar.ValueChanged += (_, _) => TrackWinFormsInput(client, trackBar);
+            trackBar.ValueChanged += (_, _) => TrackWinFormsInput(trackBar);
         }
         else if (control is WinForms.DateTimePicker dateTimePicker)
         {
-            dateTimePicker.ValueChanged += (_, _) => TrackWinFormsInput(client, dateTimePicker);
+            dateTimePicker.ValueChanged += (_, _) => TrackWinFormsInput(dateTimePicker);
         }
         else if (control is WinForms.DataGridView grid)
         {
             grid.CellClick += (_, args) =>
             {
                 var cellName = $"{ControlName(grid)}[{args.RowIndex},{args.ColumnIndex}]";
-                TrackWinFormsAction(client, cellName, "grid_cell_click");
+                TrackWinFormsAction(cellName, "grid_cell_click");
             };
-            grid.CellValueChanged += (_, _) => TrackWinFormsInput(client, grid);
-            grid.SelectionChanged += (_, _) => TrackWinFormsAction(client, ControlName(grid), "selection");
+            grid.CellValueChanged += (_, _) => TrackWinFormsInput(grid);
+            grid.SelectionChanged += (_, _) => TrackWinFormsAction(ControlName(grid), "selection");
         }
     }
 
-    private static void AttachToolStrip(GuanceClient client, WinForms.ToolStrip toolStrip)
+    private static void AttachToolStrip(WinForms.ToolStrip toolStrip)
     {
-        AttachToolStripItems(client, toolStrip.Items);
+        AttachToolStripItems(toolStrip.Items);
     }
 
-    private static void AttachToolStripItems(GuanceClient client, WinForms.ToolStripItemCollection items)
+    private static void AttachToolStripItems(WinForms.ToolStripItemCollection items)
     {
         foreach (var item in items.Cast<WinForms.ToolStripItem>().ToArray())
         {
-            AttachToolStripItem(client, item);
+            AttachToolStripItem(item);
         }
     }
 
-    private static void AttachToolStripItem(GuanceClient client, WinForms.ToolStripItem item)
+    private static void AttachToolStripItem(WinForms.ToolStripItem item)
     {
         if (WinFormsToolStripItemAttachments.TryGetValue(item, out _))
         {
@@ -766,18 +766,24 @@ internal static partial class WindowsDesktopInstrumentation
         }
 
         WinFormsToolStripItemAttachments.Add(item, new AttachmentMarker());
-        item.Click += (_, _) => TrackWinFormsAction(client, ToolStripItemName(item), "menu");
+        item.Click += (_, _) => TrackWinFormsAction(ToolStripItemName(item), "menu");
 
         if (item is WinForms.ToolStripDropDownItem dropDownItem)
         {
-            dropDownItem.DropDownOpened += (_, _) => AttachToolStripItems(client, dropDownItem.DropDownItems);
-            AttachToolStripItems(client, dropDownItem.DropDownItems);
+            dropDownItem.DropDownOpened += (_, _) =>
+            {
+                if (TryGetActiveClient(out _))
+                {
+                    AttachToolStripItems(dropDownItem.DropDownItems);
+                }
+            };
+            AttachToolStripItems(dropDownItem.DropDownItems);
         }
     }
 
-    private static void TrackWinFormsControlClick(GuanceClient client, WinForms.Control control)
+    private static void TrackWinFormsControlClick(WinForms.Control control)
     {
-        if (!TryGetActiveClient(out client))
+        if (!TryGetActiveClient(out var client))
         {
             return;
         }
@@ -787,9 +793,9 @@ internal static partial class WindowsDesktopInstrumentation
         client.CaptureSessionReplayClick(control, name, point.X, point.Y);
     }
 
-    private static void TrackWinFormsInput(GuanceClient client, WinForms.Control control)
+    private static void TrackWinFormsInput(WinForms.Control control)
     {
-        if (!CanTrackWinFormsInput(control) || !TryGetActiveClient(out client))
+        if (!CanTrackWinFormsInput(control) || !TryGetActiveClient(out var client))
         {
             return;
         }
@@ -805,9 +811,9 @@ internal static partial class WindowsDesktopInstrumentation
                (control is not WinForms.TextBoxBase textBox || !textBox.ReadOnly);
     }
 
-    private static void TrackWinFormsAction(GuanceClient client, string name, string replayInteractionType)
+    private static void TrackWinFormsAction(string name, string replayInteractionType)
     {
-        if (!TryGetActiveClient(out client))
+        if (!TryGetActiveClient(out var client))
         {
             return;
         }
@@ -815,9 +821,9 @@ internal static partial class WindowsDesktopInstrumentation
         client.CaptureSessionReplayInteraction(replayInteractionType, name);
     }
 
-    private static void TrackWinFormsShortcut(GuanceClient client, WinForms.Control control, WinForms.KeyEventArgs args)
+    private static void TrackWinFormsShortcut(WinForms.Control control, WinForms.KeyEventArgs args)
     {
-        if (!TryGetActiveClient(out client))
+        if (!TryGetActiveClient(out var client))
         {
             return;
         }
@@ -834,10 +840,10 @@ internal static partial class WindowsDesktopInstrumentation
         client.CaptureSessionReplayInteraction("shortcut", name);
     }
 
-    private static void TrackWinFormsKeyDown(GuanceClient client, WinForms.Control control, WinForms.KeyEventArgs args)
+    private static void TrackWinFormsKeyDown(WinForms.Control control, WinForms.KeyEventArgs args)
     {
         WinFormsKeyboardInputActive = true;
-        TrackWinFormsShortcut(client, control, args);
+        TrackWinFormsShortcut(control, args);
     }
 
     private static string WinFormsActionType()

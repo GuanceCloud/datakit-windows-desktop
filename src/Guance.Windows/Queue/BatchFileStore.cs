@@ -66,12 +66,13 @@ internal sealed class BatchFileStore : IAsyncDisposable
             Directory.CreateDirectory(activeDirectory);
             Directory.CreateDirectory(readyDirectory);
             Directory.CreateDirectory(sendingDirectory);
-            quota = CacheQuotaManager.GetOrCreate(cacheRoot, options);
+            quota = CacheQuotaManager.Acquire(cacheRoot, options);
             Recover();
             quota.Trim();
         }
         catch
         {
+            quota?.ReleaseOwner();
             owner.Dispose();
             CacheOwner.RemoveEmpty(owner.DirectoryPath);
             throw;
@@ -374,11 +375,18 @@ internal sealed class BatchFileStore : IAsyncDisposable
             }
             finally
             {
-                activeStream?.Dispose();
-                leases.Clear();
                 disposed = true;
-                owner.Dispose();
-                CacheOwner.RemoveEmpty(owner.DirectoryPath);
+                try
+                {
+                    activeStream?.Dispose();
+                    leases.Clear();
+                }
+                finally
+                {
+                    quota.ReleaseOwner();
+                    owner.Dispose();
+                    CacheOwner.RemoveEmpty(owner.DirectoryPath);
+                }
             }
         }
         finally

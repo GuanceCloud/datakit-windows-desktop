@@ -393,6 +393,18 @@ bool appendWidget(
 
 class WidgetsMonitor final : public QObject {
 public:
+    WidgetsMonitor() {
+        snapshotTimer.setParent(this);
+        QObject::connect(&snapshotTimer, &QTimer::timeout, this, [this]() { captureAll(); });
+        changeTimer.setParent(this);
+        changeTimer.setInterval(100);
+        QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
+            if (!dirty) return;
+            dirty = false;
+            captureAll();
+        });
+    }
+
     static WidgetsMonitor& instance() {
         static WidgetsMonitor value;
         return value;
@@ -411,15 +423,6 @@ public:
         options.replay.maxImageDimension = std::clamp(options.replay.maxImageDimension, 1, 1'024);
         if (!installed) {
             app->installEventFilter(this);
-            snapshotTimer.setParent(this);
-            QObject::connect(&snapshotTimer, &QTimer::timeout, this, [this]() { captureAll(); });
-            changeTimer.setParent(this);
-            changeTimer.setInterval(100);
-            QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
-                if (!dirty) return;
-                dirty = false;
-                captureAll();
-            });
             installed = true;
         }
         snapshotTimer.start(std::max(1, options.replay.snapshotIntervalMs));
@@ -743,6 +746,10 @@ private:
 };
 
 } // namespace
+
+#if defined(GUANCE_QT_SUBSCRIPTION_TEST)
+QObject* widgetsMonitorForTest() { return &WidgetsMonitor::instance(); }
+#endif
 
 bool WidgetsInstrumentation::install(const AutomaticInstrumentationOptions& options) {
     if (QCoreApplication::instance() == nullptr ||

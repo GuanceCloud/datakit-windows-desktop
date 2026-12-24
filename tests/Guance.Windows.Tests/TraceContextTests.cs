@@ -12,6 +12,61 @@ namespace Guance.Windows.Tests;
 public sealed class TraceContextTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HttpDiagnosticObserverCompletesLiveRequestOnceAndLeavesManualResourcesAlone(bool failed)
+    {
+        var queue = new MemoryRumQueue();
+        await using var client = CreateClient(queue, new TraceConfig());
+        using var observer = new HttpDiagnosticObserver(client);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.invalid/observed");
+        using var response = new HttpResponseMessage(HttpStatusCode.OK);
+        var manual = client.StartResource("https://example.invalid/manual", "GET");
+        var payload = new { Request = request, Response = response, Exception = new HttpRequestException("failed") };
+        void Notify(string key) => observer.OnNext(new KeyValuePair<string, object?>("System.Net.Http." + key, payload));
+        Notify("HttpRequestOut.Start");
+        GC.Collect();
+        Assert.Equal(2, client.GetDiagnosticsSnapshot().ActiveResourceCount);
+        if (failed) Notify("Exception");
+        Notify("HttpRequestOut.Stop");
+        Notify("HttpRequestOut.Stop");
+        observer.Dispose();
+        Assert.Equal(1, client.GetDiagnosticsSnapshot().ActiveResourceCount);
+        var events = await queue.PeekAsync(10, CancellationToken.None);
+        Assert.Single(events, item => item.Line.StartsWith("resource,", StringComparison.Ordinal));
+        Assert.Equal(failed, events.Any(item => item.Line.StartsWith("error,", StringComparison.Ordinal)));
+        client.StopResource(manual, 200);
+        Assert.Equal(0, client.GetDiagnosticsSnapshot().ActiveResourceCount);
+    }
+
+    [Fact]
+    public async Task HttpMessageHandler_CallerCancellationDiscardsOnlyItsOwnResource()
+    {
+        var queue = new MemoryRumQueue();
+        await using var client = CreateClient(queue, new TraceConfig());
+        var manual = client.StartResource("https://example.invalid/manual", "GET");
+        using var cts = new CancellationTokenSource();
+        using var http = new HttpMessageInvoker(new RumHttpMessageHandler(
+            client, new CapturingHttpHandler(_ =>
+            {
+                cts.Cancel();
+                cts.Token.ThrowIfCancellationRequested();
+            })));
+        for (var i = 0; i < 100; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.invalid/cancel");
+            var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => http.SendAsync(request, cts.Token));
+            Assert.Equal(cts.Token, error.CancellationToken);
+        }
+
+        Assert.Equal(1, client.GetDiagnosticsSnapshot().ActiveResourceCount);
+        Assert.Empty(await queue.PeekAsync(10, CancellationToken.None));
+        client.StopResource(manual, 200);
+        Assert.Equal(0, client.GetDiagnosticsSnapshot().ActiveResourceCount);
+        Assert.Single(await queue.PeekAsync(10, CancellationToken.None));
+    }
+
+    [Theory]
     [InlineData(TraceType.DdTrace, "x-datadog-trace-id")]
     [InlineData(TraceType.ZipkinMultiHeader, "X-B3-TraceId")]
     [InlineData(TraceType.ZipkinSingleHeader, "b3")]

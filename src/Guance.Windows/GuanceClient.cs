@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using Guance.Windows.Queue;
@@ -11,13 +12,6 @@ namespace Guance.Windows;
 /// <summary>Owns one configured Windows RUM, logging, tracing, Replay, queue, and upload runtime.</summary>
 public sealed class GuanceClient : IAsyncDisposable
 {
-    private sealed record DefaultClientComponents(
-        GuanceConfig Config,
-        IRumQueue RumQueue,
-        IDatawayTransport RumTransport,
-        ILogQueue LogQueue,
-        ILogTransport LogTransport);
-
     private const string ResourceDurationOverride = "_guance_resource_duration_override";
     private static readonly TimeSpan ViewUpdateInterval = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> ResourcePropertyKeys = new(StringComparer.Ordinal)
@@ -52,6 +46,8 @@ public sealed class GuanceClient : IAsyncDisposable
     private readonly WebViewInstrumentationManager webViewInstrumentation;
     private readonly ApplicationLaunchTracker applicationLaunch;
     private readonly ConcurrentDictionary<string, ActiveResource> resources = new(StringComparer.Ordinal);
+    // Diagnostic requests own their IDs. A missing Stop must not keep resource state alive.
+    private readonly ConditionalWeakTable<string, ActiveResource> observedResources = new();
     private readonly ConcurrentDictionary<string, ActiveAction> actions = new(StringComparer.Ordinal);
     private readonly ActionTrackingTiming actionTiming;
     private readonly Dictionary<string, object?> globalContext = new(StringComparer.Ordinal);
@@ -65,6 +61,8 @@ public sealed class GuanceClient : IAsyncDisposable
     private readonly UploadRateLimiter uploadRateLimiter;
     private readonly UploadScheduler uploadScheduler;
     private readonly CancellationTokenSource shutdown = new();
+    private readonly object lifecycleGate = new();
+    private TaskCompletionSource? shutdownCompletion;
     private long lastReplayPendingFlushAt;
     private AutomaticInstrumentation? automaticInstrumentation;
     private ActiveView? activeView;
@@ -89,20 +87,7 @@ public sealed class GuanceClient : IAsyncDisposable
     /// <summary>Creates and starts a client from validated configuration.</summary>
     /// <param name="config">The immutable SDK configuration.</param>
     public GuanceClient(GuanceConfig config)
-        : this(CreateDefaultComponents(config))
-    {
-    }
-
-    private GuanceClient(DefaultClientComponents components)
-        : this(
-            components.Config,
-            components.RumQueue,
-            components.RumTransport,
-            null,
-            null,
-            null,
-            components.LogQueue,
-            components.LogTransport)
+        : this(config, null, null, null, null)
     {
     }
 
@@ -111,23 +96,14 @@ public sealed class GuanceClient : IAsyncDisposable
         IRumQueue queue,
         IDatawayTransport transport,
         ActionTrackingTiming? actionTiming = null)
-        : this(
-            config,
-            queue,
-            transport,
-            null,
-            null,
-            null,
-            config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue(),
-            new LogTransport(config),
-            actionTiming)
+        : this(config, queue, transport, null, null, actionTiming: actionTiming)
     {
     }
 
     internal GuanceClient(
         GuanceConfig config,
-        IRumQueue queue,
-        IDatawayTransport transport,
+        IRumQueue? queue,
+        IDatawayTransport? transport,
         ISessionReplayQueue? sessionReplayQueue,
         ISessionReplayTransport? sessionReplayTransport,
         IApplicationLaunchClock? applicationLaunchClock = null,
@@ -136,62 +112,83 @@ public sealed class GuanceClient : IAsyncDisposable
         ActionTrackingTiming? actionTiming = null,
         INetworkStateProvider? networkState = null)
     {
+        ArgumentNullException.ThrowIfNull(config);
         config.Validate();
         this.config = config;
-        this.queue = queue;
-        this.transport = transport;
         this.actionTiming = (actionTiming ?? ActionTrackingTiming.Default).Validate();
-        sampling = new SamplingController(config);
-        session = new SessionManager(sampling);
-        var anonymousIdentity = AnonymousUserIdStore.LoadOrCreate(config);
-        anonymousUserId = anonymousIdentity.Value;
-        platformInfo = RumPlatformInfo.Capture();
-        this.networkState = networkState ?? ProcessNetworkState.Shared;
-        webViewInstrumentation = new WebViewInstrumentationManager(this);
-        applicationLaunch = new ApplicationLaunchTracker(TrackApplicationLaunch, applicationLaunchClock);
-        sessionReplay = SessionReplayRuntimeLoader.Load(config, sessionReplayQueue, sessionReplayTransport, out var replayDiagnostic);
-        this.sessionReplayQueue = sessionReplay.Queue;
-        this.sessionReplayTransport = sessionReplay.Transport;
-        rumRetryBackoff = new RetryBackoff(config.FlushInterval);
-        sessionReplayRetryBackoff = new RetryBackoff(config.SessionReplay.FlushInterval);
-        uploadRateLimiter = new UploadRateLimiter(config.Upload);
-        lastReplayPendingFlushAt = Clock.Timestamp();
-        UploadScheduler? scheduler = null;
-        logPipeline = new LogPipeline(
-            config,
-            logQueue ?? (config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue()),
-            logTransport ?? new LogTransport(config),
-            CreateLogEvent,
-            PublishDiagnostic,
-            shutdown.Token,
-            uploadRateLimiter,
-            () => scheduler?.Wake());
-        var uploadChannels = new List<UploadChannel>
+        ILogQueue? resolvedLogQueue = null;
+        ILogTransport? resolvedLogTransport = null;
+        try
         {
-            new(BatchStreamKind.Rum, config.Upload.RumWeight, SealRumQueueAsync, TryUploadRumQueueOnceAsync),
-            new(BatchStreamKind.Log, config.Upload.LogWeight, logPipeline.SealAsync, logPipeline.TryUploadOneAsync)
-        };
-        if (sessionReplay.IsAvailable)
-        {
-            uploadChannels.Add(new UploadChannel(
-                BatchStreamKind.SessionReplay,
-                config.Upload.SessionReplayWeight,
-                SealSessionReplayQueueAsync,
-                TryUploadSessionReplayOnceAsync));
+            this.queue = queue ?? new BatchFileRumQueue(config);
+            this.transport = transport ?? new DatawayTransport(config);
+            resolvedLogQueue = logQueue ?? (config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue());
+            resolvedLogTransport = logTransport ?? new LogTransport(config);
+            sampling = new SamplingController(config);
+            session = new SessionManager(sampling);
+            var anonymousIdentity = AnonymousUserIdStore.LoadOrCreate(config);
+            anonymousUserId = anonymousIdentity.Value;
+            platformInfo = RumPlatformInfo.Capture();
+            this.networkState = networkState ?? ProcessNetworkState.Shared;
+            webViewInstrumentation = new WebViewInstrumentationManager(this);
+            applicationLaunch = new ApplicationLaunchTracker(TrackApplicationLaunch, applicationLaunchClock);
+            sessionReplay = SessionReplayRuntimeLoader.Load(config, sessionReplayQueue, sessionReplayTransport, out var replayDiagnostic);
+            this.sessionReplayQueue = sessionReplay.Queue;
+            this.sessionReplayTransport = sessionReplay.Transport;
+            rumRetryBackoff = new RetryBackoff(config.FlushInterval);
+            sessionReplayRetryBackoff = new RetryBackoff(config.SessionReplay.FlushInterval);
+            uploadRateLimiter = new UploadRateLimiter(config.Upload);
+            lastReplayPendingFlushAt = Clock.Timestamp();
+            UploadScheduler? scheduler = null;
+            logPipeline = new LogPipeline(
+                config,
+                resolvedLogQueue,
+                resolvedLogTransport,
+                CreateLogEvent,
+                PublishDiagnostic,
+                shutdown.Token,
+                uploadRateLimiter,
+                () => scheduler?.Wake());
+            var uploadChannels = new List<UploadChannel>
+            {
+                new(BatchStreamKind.Rum, config.Upload.RumWeight, SealRumQueueAsync, TryUploadRumQueueOnceAsync),
+                new(BatchStreamKind.Log, config.Upload.LogWeight, logPipeline.SealAsync, logPipeline.TryUploadOneAsync)
+            };
+            if (sessionReplay.IsAvailable)
+            {
+                uploadChannels.Add(new UploadChannel(
+                    BatchStreamKind.SessionReplay,
+                    config.Upload.SessionReplayWeight,
+                    SealSessionReplayQueueAsync,
+                    TryUploadSessionReplayOnceAsync));
+            }
+            scheduler = new UploadScheduler(config.Upload, uploadChannels, shutdown.Token);
+            uploadScheduler = scheduler;
+            if (replayDiagnostic is not null)
+            {
+                EmitDiagnostic(RumDiagnosticLevel.Warning, "session_replay_component", replayDiagnostic);
+            }
+            if (anonymousIdentity.PersistenceError is not null)
+            {
+                EmitDiagnostic(
+                    RumDiagnosticLevel.Warning,
+                    "identity",
+                    "Anonymous user identity could not be persisted; this process will use an ephemeral identifier.",
+                    exception: anonymousIdentity.PersistenceError);
+            }
         }
-        scheduler = new UploadScheduler(config.Upload, uploadChannels, shutdown.Token);
-        uploadScheduler = scheduler;
-        if (replayDiagnostic is not null)
+        catch
         {
-            EmitDiagnostic(RumDiagnosticLevel.Warning, "session_replay_component", replayDiagnostic);
-        }
-        if (anonymousIdentity.PersistenceError is not null)
-        {
-            EmitDiagnostic(
-                RumDiagnosticLevel.Warning,
-                "identity",
-                "Anonymous user identity could not be persisted; this process will use an ephemeral identifier.",
-                exception: anonymousIdentity.PersistenceError);
+            // A failed constructor never transfers ownership to the caller.
+            RollbackComponent(uploadScheduler);
+            RollbackComponent(sessionReplay);
+            RollbackComponent(webViewInstrumentation);
+            if (logTransport is null) RollbackComponent(resolvedLogTransport);
+            if (logQueue is null) RollbackComponent(resolvedLogQueue);
+            if (transport is null) RollbackComponent(this.transport);
+            if (queue is null) RollbackComponent(this.queue);
+            shutdown.Dispose();
+            throw;
         }
     }
 
@@ -204,16 +201,19 @@ public sealed class GuanceClient : IAsyncDisposable
     /// <summary>Occurs when the SDK emits a transport, queue, or instrumentation diagnostic.</summary>
     public event EventHandler<RumDiagnosticEvent>? DiagnosticEvent;
 
-    private static DefaultClientComponents CreateDefaultComponents(GuanceConfig config)
+    private static void RollbackComponent(object? component)
     {
-        ArgumentNullException.ThrowIfNull(config);
-        config.Validate();
-        return new DefaultClientComponents(
-            config,
-            new BatchFileRumQueue(config),
-            new DatawayTransport(config),
-            config.Logging.EnableCustomLog ? new BatchFileLogQueue(config) : new DisabledLogQueue(),
-            new LogTransport(config));
+        try
+        {
+            if (component is IAsyncDisposable asyncDisposable)
+                asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            else if (component is IDisposable disposable)
+                disposable.Dispose();
+        }
+        catch
+        {
+            // Preserve the original initialization error and keep unwinding other owners.
+        }
     }
 
     /// <summary>Returns current RUM, Replay, queue, and upload diagnostics.</summary>
@@ -228,7 +228,7 @@ public sealed class GuanceClient : IAsyncDisposable
                 session.IsErrorSampled,
                 activeView is not null,
                 actions.Count,
-                resources.Count,
+                resources.Count + observedResources.Count(),
                 Interlocked.Read(ref rumEventsEnqueued),
                 Interlocked.Read(ref rumEventsDroppedBySampling),
                 Interlocked.Read(ref rumUploadSuccessCount),
@@ -276,8 +276,10 @@ public sealed class GuanceClient : IAsyncDisposable
     /// <summary>Enables the selected automatic UI, HTTP, exception, and launch instrumentation modules.</summary>
     public void EnableAutomaticInstrumentation(AutomaticInstrumentationOptions? options = null)
     {
-        if (automaticInstrumentation is null)
+        lock (lifecycleGate)
         {
+            if (shutdownCompletion is not null) throw new ObjectDisposedException(nameof(GuanceClient));
+            if (automaticInstrumentation is not null) return;
             var resolvedOptions = options ?? new AutomaticInstrumentationOptions();
             webViewAutoInstrumentationEnabled = resolvedOptions.EnableWebView;
             if (resolvedOptions.EnableAppLaunch)
@@ -285,14 +287,18 @@ public sealed class GuanceClient : IAsyncDisposable
                 applicationLaunch.Enable();
             }
             automaticInstrumentation = new AutomaticInstrumentation(this, resolvedOptions);
+            automaticInstrumentation.Start();
         }
-        automaticInstrumentation.Start();
     }
 
     /// <summary>Attaches a WinUI 3 window for View and Action instrumentation.</summary>
     public void AttachWinUIWindow(object window, string? viewName = null)
     {
-        WinUIReflectionInstrumentation.Attach(this, window, viewName);
+        lock (lifecycleGate)
+        {
+            if (shutdownCompletion is not null) throw new ObjectDisposedException(nameof(GuanceClient));
+            WinUIReflectionInstrumentation.Attach(this, window, viewName);
+        }
     }
 
     /// <summary>Attaches a supported WebView2 control to the native RUM bridge.</summary>
@@ -576,11 +582,26 @@ public sealed class GuanceClient : IAsyncDisposable
 
     /// <summary>Starts a manually tracked RUM Resource and returns its identifier.</summary>
     public string StartResource(string url, string method, IReadOnlyDictionary<string, object?>? properties = null)
+        => StartResourceCore(url, method, properties, observed: false);
+
+    internal string StartObservedResource(string url, string method)
+        => StartResourceCore(url, method, null, observed: true);
+
+    private string StartResourceCore(string url, string method, IReadOnlyDictionary<string, object?>? properties, bool observed)
     {
         session.Touch();
         var resourceId = Guid.NewGuid().ToString("N");
-        resources[resourceId] = new ActiveResource(resourceId, url, method, SnapshotView(), SnapshotAction(), Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), properties);
+        var resource = new ActiveResource(resourceId, url, method, SnapshotView(), SnapshotAction(), Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), properties);
+        if (observed) observedResources.Add(resourceId, resource);
+        else resources[resourceId] = resource;
+        // A handler already in flight may start tracking after shutdown cleared the map.
+        if (Volatile.Read(ref shutdownCompletion) is not null) CancelResource(resourceId);
         return resourceId;
+    }
+
+    internal void CancelResource(string resourceId)
+    {
+        if (!resources.TryRemove(resourceId, out _)) observedResources.Remove(resourceId);
     }
 
     /// <summary>Stops a RUM Resource using explicit phase timing information.</summary>
@@ -623,7 +644,8 @@ public sealed class GuanceClient : IAsyncDisposable
         string? errorMessage = null,
         IReadOnlyDictionary<string, object?>? properties = null)
     {
-        if (!resources.TryRemove(resourceId, out var resource))
+        if (!resources.TryRemove(resourceId, out var resource) &&
+            (!observedResources.TryGetValue(resourceId, out resource) || !observedResources.Remove(resourceId)))
         {
             return;
         }
@@ -810,29 +832,63 @@ public sealed class GuanceClient : IAsyncDisposable
     }
 
     /// <summary>Stops instrumentation, flushes queues, and releases client resources.</summary>
-    public async Task ShutdownAsync(CancellationToken cancellationToken = default)
+    public Task ShutdownAsync(CancellationToken cancellationToken = default)
     {
-        webViewInstrumentation.Dispose();
-        CompleteActiveAction();
-        StopView();
-        // Shutdown is deliberately bounded. Remaining ready batches stay durable
-        // for the next process instead of delaying application exit while the
-        // configured bandwidth limit drains the entire historical cache.
-        await uploadScheduler.FlushCycleAsync(cancellationToken).ConfigureAwait(false);
-        shutdown.Cancel();
+        TaskCompletionSource completion;
+        lock (lifecycleGate)
+        {
+            if (shutdownCompletion is not null) return shutdownCompletion.Task;
+            shutdownCompletion = completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        GuanceSdk.Detach(this, completion.Task);
+        _ = ShutdownCoreAsync(completion, cancellationToken);
+        return completion.Task;
     }
 
     /// <summary>Asynchronously shuts down and releases the client.</summary>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => new(ShutdownAsync());
+
+    private async Task ShutdownCoreAsync(TaskCompletionSource completion, CancellationToken cancellationToken)
     {
-        await ShutdownAsync().ConfigureAwait(false);
-        await uploadScheduler.DisposeAsync().ConfigureAwait(false);
-        automaticInstrumentation?.Dispose();
-        await sessionReplay.DisposeAsync().ConfigureAwait(false);
-        transport.Dispose();
-        await logPipeline.DisposeAsync().ConfigureAwait(false);
-        await queue.DisposeAsync().ConfigureAwait(false);
-        shutdown.Dispose();
+        // Preserve the first failure while still releasing every independently owned component.
+        Exception? failure = null;
+        void Run(Action action)
+        {
+            try { action(); }
+            catch (Exception ex) { failure ??= ex; }
+        }
+        async ValueTask ReleaseAsync(IAsyncDisposable component)
+        {
+            try { await component.DisposeAsync().ConfigureAwait(false); }
+            catch (Exception ex) { failure ??= ex; }
+        }
+
+        Run(() => automaticInstrumentation?.Dispose());
+        automaticInstrumentation = null;
+        Run(() => WinUIReflectionInstrumentation.Detach(this));
+        Run(webViewInstrumentation.Dispose);
+        Run(() => StopView());
+        resources.Clear();
+        observedResources.Clear();
+        try
+        {
+            // Keep shutdown bounded. Older ready batches remain durable for the next process.
+            await uploadScheduler.FlushCycleAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) { failure ??= ex; }
+
+        Run(shutdown.Cancel);
+        await ReleaseAsync(uploadScheduler).ConfigureAwait(false);
+        await ReleaseAsync(sessionReplay).ConfigureAwait(false);
+        Run(transport.Dispose);
+        await ReleaseAsync(logPipeline).ConfigureAwait(false);
+        await ReleaseAsync(queue).ConfigureAwait(false);
+        Run(shutdown.Dispose);
+
+        if (failure is OperationCanceledException canceled) completion.SetCanceled(canceled.CancellationToken);
+        else if (failure is not null) completion.SetException(failure);
+        else completion.SetResult();
     }
 
     internal void CaptureSessionReplayFullSnapshot(object root)

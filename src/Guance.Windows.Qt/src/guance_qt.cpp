@@ -142,6 +142,7 @@ void qtMessageHandler(QtMsgType type, const QMessageLogContext& context, const Q
 class Sdk::Private final {
 public:
     struct ReplayOverride {
+        QMetaObject::Connection destroyed;
         ReplayTextPrivacy text = ReplayTextPrivacy::maskAll;
         ReplayTouchPrivacy touch = ReplayTouchPrivacy::show;
         ReplayImagePrivacy image = ReplayImagePrivacy::maskAll;
@@ -153,6 +154,30 @@ public:
     };
 
     explicit Private(Sdk* owner) : q(owner) {}
+
+    template <typename Update>
+    void updateOverride(QObject* object, Update update) {
+        {
+            QMutexLocker lock(&mutex);
+            const bool exists = replayOverrides.contains(object);
+            update(replayOverrides[object]);
+            if (exists) return;
+        }
+
+        // connectNotify/disconnectNotify can call application code. Keep them outside the SDK lock.
+        const auto connection = QObject::connect(object, &QObject::destroyed, q, [this](QObject* target) {
+            QMutexLocker lock(&mutex);
+            replayOverrides.remove(target);
+        }, Qt::DirectConnection);
+        QMutexLocker lock(&mutex);
+        const auto it = replayOverrides.find(object);
+        if (it != replayOverrides.end() && !it->destroyed) {
+            it->destroyed = connection;
+        } else {
+            lock.unlock();
+            QObject::disconnect(connection);
+        }
+    }
 
     static int shouldTrace(const char* url, const char*, void* userData) {
         auto* self = static_cast<Private*>(userData);
@@ -442,8 +467,9 @@ void Sdk::detach() {
     const bool changed = d_->handle != nullptr;
     d_->handle = nullptr;
     d_->replayViewActive = false;
-    d_->replayOverrides.clear();
+    const auto overrides = std::move(d_->replayOverrides);
     lock.unlock();
+    for (const auto& value : overrides) QObject::disconnect(value.destroyed);
     if (changed) {
         emit activeChanged();
     }
@@ -462,8 +488,9 @@ void Sdk::shutdown() {
     d_->handle = nullptr;
     d_->owned = false;
     d_->replayViewActive = false;
-    d_->replayOverrides.clear();
+    const auto overrides = std::move(d_->replayOverrides);
     lock.unlock();
+    for (const auto& value : overrides) QObject::disconnect(value.destroyed);
     guance_sdk_shutdown(handle);
     emit activeChanged();
 }
@@ -879,64 +906,42 @@ void Sdk::stopSessionReplay() { guance_rum_stop_session_replay(nativeHandle()); 
 
 void Sdk::setReplayTextPrivacy(QObject* object, ReplayTextPrivacy privacy) {
     if (object == nullptr) return;
-    {
-        QMutexLocker lock(&d_->mutex);
-        auto& value = d_->replayOverrides[object];
+    d_->updateOverride(object, [&](Private::ReplayOverride& value) {
         value.text = privacy;
         value.hasText = true;
-    }
-    QObject::connect(object, &QObject::destroyed, this, [this](QObject* value) {
-        QMutexLocker lock(&d_->mutex);
-        d_->replayOverrides.remove(value);
     });
     detail::syncNativeReplayPrivacy(object);
 }
 void Sdk::setReplayTouchPrivacy(QObject* object, ReplayTouchPrivacy privacy) {
     if (object == nullptr) return;
-    {
-        QMutexLocker lock(&d_->mutex);
-        auto& value = d_->replayOverrides[object];
+    d_->updateOverride(object, [&](Private::ReplayOverride& value) {
         value.touch = privacy;
         value.hasTouch = true;
-    }
-    QObject::connect(object, &QObject::destroyed, this, [this](QObject* value) {
-        QMutexLocker lock(&d_->mutex);
-        d_->replayOverrides.remove(value);
     });
     detail::syncNativeReplayPrivacy(object);
 }
 void Sdk::setReplayImagePrivacy(QObject* object, ReplayImagePrivacy privacy) {
     if (object == nullptr) return;
-    {
-        QMutexLocker lock(&d_->mutex);
-        auto& value = d_->replayOverrides[object];
+    d_->updateOverride(object, [&](Private::ReplayOverride& value) {
         value.image = privacy;
         value.hasImage = true;
-    }
-    QObject::connect(object, &QObject::destroyed, this, [this](QObject* value) {
-        QMutexLocker lock(&d_->mutex);
-        d_->replayOverrides.remove(value);
     });
 }
 void Sdk::setReplayHidden(QObject* object, bool hidden) {
     if (object == nullptr) return;
-    {
-        QMutexLocker lock(&d_->mutex);
-        auto& value = d_->replayOverrides[object];
+    d_->updateOverride(object, [&](Private::ReplayOverride& value) {
         value.hidden = hidden;
         value.hasHidden = true;
-    }
-    QObject::connect(object, &QObject::destroyed, this, [this](QObject* value) {
-        QMutexLocker lock(&d_->mutex);
-        d_->replayOverrides.remove(value);
     });
     detail::syncNativeReplayPrivacy(object);
 }
 void Sdk::clearReplayPrivacy(QObject* object) {
+    QMetaObject::Connection connection;
     {
         QMutexLocker lock(&d_->mutex);
-        d_->replayOverrides.remove(object);
+        connection = d_->replayOverrides.take(object).destroyed;
     }
+    QObject::disconnect(connection);
     detail::syncNativeReplayPrivacy(object);
 }
 ReplayPrivacy Sdk::resolvedReplayPrivacy(const QObject* object) const {

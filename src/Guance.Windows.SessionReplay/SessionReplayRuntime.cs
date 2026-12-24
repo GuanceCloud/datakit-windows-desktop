@@ -10,11 +10,24 @@ public sealed class SessionReplayRuntimeFactory : ISessionReplayRuntimeFactory
     ISessionReplayRuntime ISessionReplayRuntimeFactory.Create(
         GuanceConfig config,
         ISessionReplayQueue? queue,
-        ISessionReplayTransport? transport) =>
-        new SessionReplayRuntime(
-            config,
-            queue ?? new BatchFileSessionReplayQueue(config),
-            transport ?? new SessionReplayTransport(config));
+        ISessionReplayTransport? transport)
+    {
+        var ownedQueue = queue ?? new BatchFileSessionReplayQueue(config);
+        SessionReplayTransport? createdTransport = null;
+        try
+        {
+            return new SessionReplayRuntime(config, ownedQueue, transport ?? (createdTransport = new SessionReplayTransport(config)));
+        }
+        catch
+        {
+            try { createdTransport?.Dispose(); }
+            finally
+            {
+                if (queue is null) ownedQueue.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            throw;
+        }
+    }
 }
 
 internal sealed class SessionReplayRuntime : ISessionReplayRuntime, ISessionReplayQueueDiagnostics
@@ -81,8 +94,14 @@ internal sealed class SessionReplayRuntime : ISessionReplayRuntime, ISessionRepl
 
     public async ValueTask DisposeAsync()
     {
-        await manager.DisposeAsync().ConfigureAwait(false);
-        Transport.Dispose();
-        await Queue.DisposeAsync().ConfigureAwait(false);
+        try
+        {
+            await manager.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            try { Transport.Dispose(); }
+            finally { await Queue.DisposeAsync().ConfigureAwait(false); }
+        }
     }
 }

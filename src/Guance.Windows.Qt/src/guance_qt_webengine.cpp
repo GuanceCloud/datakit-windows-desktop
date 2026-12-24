@@ -326,6 +326,8 @@ public:
           queueName(QStringLiteral("__guanceQtQueue_%1").arg(token.left(12))),
           cleanupName(QStringLiteral("__guanceQtCleanup_%1").arg(token.left(12))),
           bridge(this) {
+        pollTimer.setInterval(100);
+        QObject::connect(&pollTimer, &QTimer::timeout, this, &Attachment::poll);
         options.maxMessageBytes = std::clamp(options.maxMessageBytes, 1'024, 4 * 1'024 * 1'024);
         options.maxMessagesPerSecond = std::clamp(options.maxMessagesPerSecond, 1, 10'000);
         QObject::connect(page, &QWebEnginePage::urlChanged, this, [this](const QUrl&) { refresh(); });
@@ -443,7 +445,6 @@ public:
         bindReplaySlot();
         if (installed) return;
         channel = page->webChannel();
-        polling = true;
         if (channel == nullptr) {
             ownedChannel = new QWebChannel(this);
             channel = ownedChannel;
@@ -471,36 +472,33 @@ public:
         page->scripts().insert(script);
         page->runJavaScript(source);
         installed = true;
-        if (polling) startPolling();
+        pollTimer.start();
     }
 
-    void startPolling() {
-        pollTimer.setInterval(100);
-        QObject::connect(&pollTimer, &QTimer::timeout, this, [this]() {
-            if (page == nullptr || pollInFlight) return;
-            pollInFlight = true;
-            const QString drain = QStringLiteral(
-                "(() => { const q = window[%1]; if (!q || !Array.isArray(q.messages)) return []; "
-                "const batch = q.messages.splice(0, 128); let bytes = 0; "
-                "for (const message of batch) bytes += typeof message === 'string' ? new Blob([message]).size : 0; "
-                "q.bytes = Math.max(0, Number(q.bytes || 0) - bytes); return batch; })()")
-                .arg(jsString(queueName));
-            QPointer<Attachment> guard(this);
-            page->runJavaScript(drain, [guard](const QVariant& value) {
-                if (guard == nullptr) return;
-                guard->pollInFlight = false;
-                const QVariantList messages = value.toList();
-                for (const QVariant& message : messages) {
-                    guard->receive(message.toString());
-                }
-            });
+    void poll() {
+        if (!installed || page == nullptr || pollInFlight) return;
+        pollInFlight = true;
+        const QString drain = QStringLiteral(
+            "(() => { const q = window[%1]; if (!q || !Array.isArray(q.messages)) return []; "
+            "const batch = q.messages.splice(0, 128); let bytes = 0; "
+            "for (const message of batch) bytes += typeof message === 'string' ? new Blob([message]).size : 0; "
+            "q.bytes = Math.max(0, Number(q.bytes || 0) - bytes); return batch; })()")
+            .arg(jsString(queueName));
+        QPointer<Attachment> guard(this);
+        page->runJavaScript(drain, [guard, generation = pollGeneration](const QVariant& value) {
+            if (guard == nullptr || generation != guard->pollGeneration) return;
+            guard->pollInFlight = false;
+            const QVariantList messages = value.toList();
+            for (const QVariant& message : messages) {
+                guard->receive(message.toString());
+            }
         });
-        pollTimer.start();
     }
 
     void remove() {
         clearReplaySlot();
         pollTimer.stop();
+        ++pollGeneration;
         pollInFlight = false;
         if (page != nullptr && installed) {
             page->runJavaScript(
@@ -513,7 +511,6 @@ public:
         ownedChannel = nullptr;
         channel = nullptr;
         installed = false;
-        polling = false;
     }
 
     QPointer<QWebEnginePage> page;
@@ -530,7 +527,7 @@ public:
     QWebEngineScript script;
     QString source;
     bool installed = false;
-    bool polling = false;
+    quint64 pollGeneration = 0;
     bool pollInFlight = false;
     QTimer pollTimer;
     qint64 rateWindowStartMs = 0;
@@ -582,11 +579,11 @@ public:
         attachments.insert(page, attachment);
         // Publishing the attachment first prevents page/property/channel events
         // raised during installation from recursively attaching the same page.
-        attachment->refresh();
-        QObject::connect(page, &QObject::destroyed, this, [this, page]() {
+        QObject::connect(page, &QObject::destroyed, attachment, [this, page]() {
             attachments.remove(page);
             explicitPages.remove(page);
         });
+        attachment->refresh();
         return attachment->installed;
     }
 
@@ -595,11 +592,7 @@ public:
         const auto pages = attachments.keys();
         for (QWebEnginePage* page : pages) {
             if (Attachment* attachment = attachments.take(page)) delete attachment;
-            if (page != nullptr) {
-                auto* attachment = new Attachment(page, configured, this);
-                attachments.insert(page, attachment);
-                attachment->refresh();
-            }
+            attach(page, false);
         }
     }
 
@@ -625,6 +618,13 @@ public:
 };
 
 } // namespace
+
+#if defined(GUANCE_QT_SUBSCRIPTION_TEST)
+QTimer* pollTimerForTest(QWebEnginePage* page) {
+    auto* attachment = WebEngineMonitor::instance().attachments.value(page);
+    return attachment ? &attachment->pollTimer : nullptr;
+}
+#endif
 
 void WebEngineInstrumentation::configure(const WebEngineOptions& options) { WebEngineMonitor::instance().configure(options); }
 WebEngineOptions WebEngineInstrumentation::options() { return WebEngineMonitor::instance().configured; }

@@ -113,6 +113,8 @@ private:
     bool append_active_locked(const std::string& line);
     bool flush_active_locked();
     bool seal_locked();
+    bool publish_locked(const std::filesystem::path& source);
+    void retry_seals_locked();
     bool write_single_batch_locked(const std::string& payload);
     void recover_locked();
     void recover_owners_locked();
@@ -154,6 +156,8 @@ private:
     uint32_t active_checksum_ = 0;
     std::chrono::steady_clock::time_point active_unflushed_since_{};
     std::set<std::filesystem::path> ready_paths_;
+    // Closed batches owned by this live writer. The file continues to count against quota.
+    std::set<std::filesystem::path> pending_seals_;
     std::mutex mutex_;
 };
 

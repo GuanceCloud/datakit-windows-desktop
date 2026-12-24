@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
@@ -8,7 +8,9 @@ namespace Guance.Windows;
 internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
     private readonly GuanceClient client;
-    private readonly ConcurrentDictionary<object, ActiveHttpResource> resources = new();
+    private readonly object gate = new();
+    private readonly ConditionalWeakTable<HttpRequestMessage, ActiveHttpResource> resources = new();
+    private volatile bool disposed;
     private readonly List<IDisposable> subscriptions = new();
 
     public HttpDiagnosticObserver(GuanceClient client)
@@ -20,12 +22,16 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
     {
         if (value.Name == "HttpHandlerDiagnosticListener")
         {
-            subscriptions.Add(value.Subscribe(this));
+            lock (gate)
+            {
+                if (!disposed) subscriptions.Add(value.Subscribe(this));
+            }
         }
     }
 
     public void OnNext(KeyValuePair<string, object?> value)
     {
+        if (disposed) return;
         switch (value.Key)
         {
             case "System.Net.Http.HttpRequestOut.Start":
@@ -45,12 +51,23 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
 
     public void Dispose()
     {
-        foreach (var subscription in subscriptions)
+        lock (gate)
         {
-            subscription.Dispose();
+            if (disposed) return;
+            disposed = true;
+            foreach (var entry in resources) client.CancelResource(entry.Value.ResourceId);
+            resources.Clear();
         }
-
+        foreach (var subscription in subscriptions) subscription.Dispose();
         subscriptions.Clear();
+    }
+
+    private bool TryTake(HttpRequestMessage request, out ActiveHttpResource resource)
+    {
+        lock (gate)
+        {
+            return resources.TryGetValue(request, out resource!) && resources.Remove(request);
+        }
     }
 
     private void OnRequestStart(object? payload)
@@ -66,18 +83,22 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
         {
             traceContext = null;
         }
-        var resourceId = client.StartResource(request.RequestUri?.ToString() ?? string.Empty, request.Method.Method);
-        resources[request] = new ActiveHttpResource(
-            resourceId,
-            client.Config.Trace.EnableLinkRumData ? traceContext?.TraceId : null,
-            client.Config.Trace.EnableLinkRumData ? traceContext?.SpanId : null,
-            Stopwatch.GetTimestamp());
+        lock (gate)
+        {
+            if (disposed || resources.TryGetValue(request, out _)) return;
+            var resourceId = client.StartObservedResource(request.RequestUri?.ToString() ?? string.Empty, request.Method.Method);
+            resources.Add(request, new ActiveHttpResource(
+                resourceId,
+                client.Config.Trace.EnableLinkRumData ? traceContext?.TraceId : null,
+                client.Config.Trace.EnableLinkRumData ? traceContext?.SpanId : null,
+                Stopwatch.GetTimestamp()));
+        }
     }
 
     private void OnRequestStop(object? payload)
     {
         var request = GetProperty<HttpRequestMessage>(payload, "Request");
-        if (request is null || !resources.TryRemove(request, out var resource))
+        if (request is null || !TryTake(request, out var resource))
         {
             return;
         }
@@ -97,7 +118,7 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
     private void OnRequestException(object? payload)
     {
         var request = GetProperty<HttpRequestMessage>(payload, "Request");
-        if (request is null || ShouldSuppress(request) || !resources.TryRemove(request, out var resource))
+        if (request is null || ShouldSuppress(request) || !TryTake(request, out var resource))
         {
             return;
         }

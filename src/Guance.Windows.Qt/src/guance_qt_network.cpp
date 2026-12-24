@@ -7,7 +7,7 @@
 #include <QIODevice>
 #include <QNetworkReply>
 #include <QPointer>
-#include <QSet>
+#include <QHash>
 #include <QThread>
 
 #include <functional>
@@ -58,6 +58,8 @@ public:
             complete();
             deleteLater();
         });
+        // Late discovery and synchronous replies can precede the finished connection.
+        if (value->isFinished()) complete();
     }
 
     ~ReplyTracker() override { complete(); }
@@ -133,12 +135,8 @@ public:
     }
 
     void uninstall() {
-        if (!installed) return;
-        if (QCoreApplication::instance() != nullptr) QCoreApplication::instance()->removeEventFilter(this);
-        for (auto* manager : std::as_const(managers)) {
-            if (manager != nullptr) manager->removeEventFilter(this);
-        }
-        managers.clear();
+        if (installed && QCoreApplication::instance() != nullptr) QCoreApplication::instance()->removeEventFilter(this);
+        for (auto* manager : managers.keys()) detach(manager);
         installed = false;
     }
 
@@ -150,16 +148,16 @@ public:
                 QStringLiteral("Cannot attach a QNetworkAccessManager from a different Qt thread."));
             return;
         }
-        managers.insert(manager);
+        managers.insert(manager, QObject::connect(manager, &QObject::destroyed, this,
+            [this, manager]() { managers.remove(manager); }));
         manager->installEventFilter(this);
-        QObject::connect(manager, &QObject::destroyed, this, [this, manager]() { managers.remove(manager); });
         for (QNetworkReply* reply : manager->findChildren<QNetworkReply*>()) trackReply(reply, false);
     }
 
     void detach(QNetworkAccessManager* manager) {
         if (manager == nullptr) return;
         manager->removeEventFilter(this);
-        managers.remove(manager);
+        QObject::disconnect(managers.take(manager));
     }
 
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -180,7 +178,7 @@ public:
     bool installed = false;
 
 private:
-    QSet<QNetworkAccessManager*> managers;
+    QHash<QNetworkAccessManager*, QMetaObject::Connection> managers;
 };
 
 } // namespace

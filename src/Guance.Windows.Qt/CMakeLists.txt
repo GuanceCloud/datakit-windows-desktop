@@ -181,6 +181,34 @@ if(GUANCE_WINDOWS_QT_BUILD_CONTROL_GALLERY)
 endif()
 
 if(BUILD_TESTING)
+    if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WIDGETS AND GUANCE_WINDOWS_NATIVE_BUILD_QT_QML)
+        # Compile private probes into the test only, without exporting them from the adapter.
+        add_executable(qt_subscription_smoke tests/qt_subscription_smoke.cpp ${GUANCE_WINDOWS_QT_SOURCES})
+        set_target_properties(qt_subscription_smoke PROPERTIES AUTOMOC ON RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+        target_compile_features(qt_subscription_smoke PRIVATE cxx_std_17)
+        target_include_directories(qt_subscription_smoke PRIVATE include src)
+        target_compile_definitions(qt_subscription_smoke PRIVATE
+            GUANCE_WINDOWS_QT_STATIC=1 GUANCE_QT_SUBSCRIPTION_TEST=1 ${GUANCE_WINDOWS_QT_DEFINITIONS})
+        target_link_libraries(qt_subscription_smoke PRIVATE guance_windows_native ${GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES})
+        set(subscription_scenarios timers windows privacy)
+        if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
+            list(APPEND subscription_scenarios network finished)
+        endif()
+        foreach(scenario IN LISTS subscription_scenarios)
+            add_test(NAME qt_subscription_${scenario} COMMAND qt_subscription_smoke ${scenario})
+            set_tests_properties(qt_subscription_${scenario} PROPERTIES TIMEOUT 45
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+        endforeach()
+        if(GUANCE_WINDOWS_NATIVE_BUILD_QT_WEBENGINE)
+            # Qt 5 WebEngine needs the Windows platform plugin to initialize text services.
+            add_test(NAME qt_subscription_polling COMMAND qt_subscription_smoke polling)
+            add_test(NAME qt_subscription_page COMMAND qt_subscription_smoke page)
+            set_tests_properties(qt_subscription_polling qt_subscription_page PROPERTIES TIMEOUT 45
+                ENVIRONMENT "QT_QPA_PLATFORM=windows;QT_OPENGL=software;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+        endif()
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS qt_subscription_smoke)
+    endif()
+
     add_executable(qt_core_smoke tests/qt_core_smoke.cpp)
     set_target_properties(qt_core_smoke PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")

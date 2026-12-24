@@ -7,27 +7,36 @@ namespace Guance.Windows.SessionReplay;
 internal sealed class SessionReplayManager : IAsyncDisposable
 {
     private static readonly TimeSpan ErrorBufferWindow = TimeSpan.FromMinutes(1);
+    private const int ErrorBufferRecordLimit = 1000;
+    private const int ErrorBufferBytesLimit = 8 * 1024 * 1024;
+    private static readonly JsonSerializerOptions RecordJsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan IncrementalCoalesceWindow = TimeSpan.FromMilliseconds(200);
     private readonly GuanceConfig config;
     private readonly ISessionReplayQueue queue;
     private readonly SessionReplayPrivacyOverrides privacyOverrides;
     private readonly Random random = new();
     private readonly object gate = new();
-    // Browser-provided IDs and records without a managed View use value-based indexes.
-    private readonly Dictionary<string, int> viewIndexes = new(StringComparer.Ordinal);
+    // Browser navigations can omit view_end. Keep recently active views across interleaved captures.
+    private const int FallbackViewLimit = 128;
+    private readonly Dictionary<string, (int NextIndex, LinkedListNode<string> Node)> viewIndexes = new(StringComparer.Ordinal);
+    private readonly LinkedList<string> recentViews = new();
     private readonly Dictionary<string, int> coalescedPendingIndexes = new(StringComparer.Ordinal);
     private readonly Queue<BufferedReplayRecord> errorBuffer = new();
+    private long errorBufferBytes;
+    private bool disposed;
     private readonly List<TimestampedReplayRecord> pending = new();
     private bool recordingEnabled;
     private bool sessionSampled;
     private bool sessionErrorSampled;
     private bool forceRecordForError;
     private bool pendingHasFullSnapshot;
+    private bool pendingViewEnded;
     private string pendingCreationReason = "incremental";
     private SessionReplayContext? pendingContext;
     private string? sampledSessionId;
     private int pendingEstimatedBytes;
     private int pendingFlushes;
+    private TaskCompletionSource? flushIdle;
     private int pendingContinuations;
 
     internal (int Records, int Writes) GetPendingState()
@@ -60,6 +69,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
     {
         lock (gate)
         {
+            if (disposed) return false;
             EnsureSessionSampling(sessionId);
             return recordingEnabled && (sessionSampled || forceRecordForError);
         }
@@ -74,7 +84,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
 
         lock (gate)
         {
-            recordingEnabled = true;
+            if (!disposed) recordingEnabled = true;
         }
     }
 
@@ -83,6 +93,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         lock (gate)
         {
             recordingEnabled = false;
+            ClearErrorBufferNoLock();
         }
 
         _ = FlushPendingRecordsAsync(CancellationToken.None);
@@ -198,93 +209,164 @@ internal sealed class SessionReplayManager : IAsyncDisposable
 
     public void NotifyError(SessionReplayContext context)
     {
+        Queue<SessionReplaySegmentBuilder>? segments = null;
         lock (gate)
         {
+            if (!recordingEnabled) return;
             EnsureSessionSampling(context.SessionId);
-            if (!sessionSampled && sessionErrorSampled)
+            if (!sessionSampled && sessionErrorSampled && !forceRecordForError)
             {
                 forceRecordForError = true;
+                TrimErrorBufferNoLock();
                 while (errorBuffer.Count > 0)
                 {
-                    var buffered = errorBuffer.Dequeue();
-                    AddPendingNoLock(buffered.Context, buffered.Record, buffered.TimestampMilliseconds, buffered.HasFullSnapshot, buffered.CreationReason, buffered.CoalesceKey);
-                }
-                if (!pendingHasFullSnapshot)
-                {
-                    pendingCreationReason = "error_replay";
+                    var buffered = DequeueErrorRecordNoLock();
+                    var record = buffered.Record;
+                    // Error history may span several views or exceed one upload segment.
+                    if (pendingContext is not null &&
+                        (!SameReplayContext(pendingContext, buffered.Context) ||
+                         pending.Count >= config.SessionReplay.SegmentRecordLimit ||
+                         pendingEstimatedBytes + buffered.Bytes + 1 > config.SessionReplay.SegmentBytesLimit))
+                    {
+                        (segments ??= new()).Enqueue(TakeSegmentNoLock());
+                    }
+                    AddPendingNoLock(buffered.Context, record.Record, record.TimestampMilliseconds,
+                        record.HasFullSnapshot, record.CreationReason, record.CoalesceKey, buffered.Bytes);
+                    if (!pendingHasFullSnapshot) pendingCreationReason = "error_replay";
                 }
             }
+            if (pending.Count > 0) (segments ??= new()).Enqueue(TakeSegmentNoLock());
         }
 
-        _ = FlushPendingRecordsAsync(CancellationToken.None);
+        if (segments is not null) _ = PersistAsync(segments, CancellationToken.None);
     }
 
-    public async Task FlushPendingRecordsAsync(CancellationToken cancellationToken)
+    public Task FlushPendingRecordsAsync(CancellationToken cancellationToken)
     {
-        List<TimestampedReplayRecord> records;
-        SessionReplayContext? context;
-        bool hasFullSnapshot;
-        string creationReason;
-        int indexInView;
-        long start;
-        long end;
-
+        Queue<SessionReplaySegmentBuilder> segments;
         lock (gate)
         {
-            if (pending.Count == 0 || pendingContext is null)
-            {
-                return;
-            }
+            if (errorBuffer.Count > 0) TrimErrorBufferNoLock();
+            if (pending.Count == 0) return WaitForFlushesNoLock(cancellationToken);
+            segments = new Queue<SessionReplaySegmentBuilder>(1);
+            segments.Enqueue(TakeSegmentNoLock());
+        }
+        return PersistAsync(segments, cancellationToken);
+    }
 
-            pendingFlushes++;
-            records = pending.ToList();
-            context = pendingContext;
-            hasFullSnapshot = pendingHasFullSnapshot;
-            creationReason = pendingCreationReason;
-            start = records.Min(item => item.TimestampMilliseconds);
-            end = records.Max(item => item.TimestampMilliseconds);
-            if (context.SegmentSequence is { } sequence)
-            {
-                // Pending captures share the sequence with their View, even after navigation.
-                indexInView = sequence.TakeNext();
-            }
-            else
-            {
-                var viewKey = string.IsNullOrWhiteSpace(context.ViewId) ? context.SessionId : context.ViewId!;
-                viewIndexes.TryGetValue(viewKey, out indexInView);
-                viewIndexes[viewKey] = indexInView + 1;
-            }
+    private Task WaitForFlushesNoLock(CancellationToken cancellationToken)
+    {
+        if (pendingFlushes == 0) return Task.CompletedTask;
+        flushIdle ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        return flushIdle.Task.WaitAsync(cancellationToken);
+    }
 
-            pending.Clear();
-            coalescedPendingIndexes.Clear();
-            pendingContext = null;
-            pendingHasFullSnapshot = false;
-            pendingCreationReason = "incremental";
-            pendingEstimatedBytes = 0;
+    private SessionReplaySegmentBuilder TakeSegmentNoLock()
+    {
+        var context = pendingContext!;
+        int indexInView;
+        if (context.SegmentSequence is { } sequence)
+        {
+            // Pending captures share the sequence with their View, even after navigation.
+            indexInView = sequence.TakeNext();
+        }
+        else
+        {
+            var viewKey = string.IsNullOrWhiteSpace(context.ViewId) ? context.SessionId : context.ViewId!;
+            indexInView = TakeFallbackIndexNoLock(viewKey);
         }
 
+        var segment = new SessionReplaySegmentBuilder(
+            context, pending.Select(item => item.Record).ToArray(), pendingHasFullSnapshot,
+            pendingCreationReason, indexInView,
+            pending.Min(item => item.TimestampMilliseconds), pending.Max(item => item.TimestampMilliseconds));
+        pendingFlushes++;
+        ResetPendingNoLock();
+        return segment;
+    }
+
+    private int TakeFallbackIndexNoLock(string key)
+    {
+        if (viewIndexes.Remove(key, out var entry))
+        {
+            recentViews.Remove(entry.Node);
+        }
+        if (!pendingViewEnded)
+        {
+            if (recentViews.Count >= FallbackViewLimit)
+            {
+                viewIndexes.Remove(recentViews.First!.Value);
+                recentViews.RemoveFirst();
+            }
+            var node = entry.Node ?? new LinkedListNode<string>(key);
+            recentViews.AddLast(node);
+            viewIndexes[key] = (entry.NextIndex + 1, node);
+        }
+        return entry.NextIndex;
+    }
+
+    private void ClearViewIndexesNoLock()
+    {
+        viewIndexes.Clear();
+        recentViews.Clear();
+    }
+
+    private void ResetPendingNoLock()
+    {
+        pending.Clear();
+        coalescedPendingIndexes.Clear();
+        pendingContext = null;
+        pendingHasFullSnapshot = false;
+        pendingViewEnded = false;
+        pendingCreationReason = "incremental";
+        pendingEstimatedBytes = 0;
+    }
+
+    private async Task PersistAsync(Queue<SessionReplaySegmentBuilder> segments, CancellationToken cancellationToken)
+    {
+        var count = segments.Count;
         try
         {
-        var builder = new SessionReplaySegmentBuilder(
-            context,
-            records.Select(item => item.Record).ToArray(),
-            hasFullSnapshot,
-            creationReason,
-            indexInView,
-            start,
-            end);
-        var (contentType, body) = builder.Build();
-        await queue.EnqueueAsync(contentType, body, cancellationToken).ConfigureAwait(false);
+            // Release the View and its records before awaiting disk I/O.
+            while (segments.Count > 0)
+            {
+                var (contentType, body) = segments.Dequeue().Build();
+                await queue.EnqueueAsync(contentType, body, cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {
-            lock (gate) pendingFlushes--;
+            lock (gate)
+            {
+                pendingFlushes -= count;
+                if (pendingFlushes == 0)
+                {
+                    flushIdle?.TrySetResult();
+                    flushIdle = null;
+                }
+            }
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        await FlushPendingRecordsAsync(CancellationToken.None).ConfigureAwait(false);
+        lock (gate)
+        {
+            disposed = true;
+            recordingEnabled = false;
+            ClearErrorBufferNoLock();
+        }
+        try
+        {
+            await FlushPendingRecordsAsync(CancellationToken.None).ConfigureAwait(false);
+            Task drained;
+            lock (gate) drained = WaitForFlushesNoLock(CancellationToken.None);
+            await drained.ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (gate) ClearViewIndexesNoLock();
+        }
     }
 
     private void AddRecord(SessionReplayContext context, object record, long timestampMilliseconds, bool hasFullSnapshot, string creationReason, string? coalesceKey = null)
@@ -300,6 +382,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         var shouldFlushFirst = false;
         lock (gate)
         {
+            if (disposed) return;
             EnsureSessionSampling(context.SessionId);
             if (!recordingEnabled)
             {
@@ -331,15 +414,11 @@ internal sealed class SessionReplayManager : IAsyncDisposable
             {
                 foreach (var record in records)
                 {
-                    errorBuffer.Enqueue(new BufferedReplayRecord(
-                        context,
-                        record.Record,
-                        record.TimestampMilliseconds,
-                        record.HasFullSnapshot,
-                        record.CreationReason,
-                        record.CoalesceKey));
+                    var bytes = EstimateRecordBytes(record.Record);
+                    errorBuffer.Enqueue(new BufferedReplayRecord(context, record, Environment.TickCount64, bytes));
+                    errorBufferBytes += bytes;
                 }
-                TrimErrorBufferNoLock(records[^1].TimestampMilliseconds);
+                TrimErrorBufferNoLock();
             }
         }
 
@@ -363,9 +442,11 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         }
     }
 
-    private bool AddPendingNoLock(SessionReplayContext context, object record, long timestampMilliseconds, bool hasFullSnapshot, string creationReason, string? coalesceKey = null)
+    private bool AddPendingNoLock(SessionReplayContext context, object record, long timestampMilliseconds, bool hasFullSnapshot, string creationReason, string? coalesceKey = null, int? bufferedBytes = null)
     {
-        if (string.Equals(creationReason, "view_end", StringComparison.Ordinal) &&
+        var isViewEnd = string.Equals(creationReason, "view_end", StringComparison.Ordinal);
+        pendingViewEnded |= isViewEnd;
+        if (isViewEnd &&
             pendingContext is not null &&
             SameReplayContext(pendingContext, context) &&
             pending.Count > 0)
@@ -386,7 +467,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         {
             if (IsWithinCoalesceWindow(timestampMilliseconds, pending[index].TimestampMilliseconds))
             {
-                var estimatedBytes = EstimateRecordBytes(record);
+                var estimatedBytes = bufferedBytes ?? EstimateRecordBytes(record);
                 pendingEstimatedBytes = Math.Max(0, pendingEstimatedBytes - pending[index].EstimatedBytes + estimatedBytes);
                 pending[index] = new TimestampedReplayRecord(record, timestampMilliseconds, coalesceKey, estimatedBytes);
                 coalesced = true;
@@ -400,7 +481,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
                 coalescedPendingIndexes[coalesceKey] = pending.Count;
             }
 
-            var estimatedBytes = EstimateRecordBytes(record);
+            var estimatedBytes = bufferedBytes ?? EstimateRecordBytes(record);
             pendingEstimatedBytes += estimatedBytes + (pending.Count == 0 ? 2 : 1);
             pending.Add(new TimestampedReplayRecord(record, timestampMilliseconds, coalesceKey, estimatedBytes));
         }
@@ -433,14 +514,13 @@ internal sealed class SessionReplayManager : IAsyncDisposable
         }
 
         sampledSessionId = sessionId;
+        ClearViewIndexesNoLock();
         sessionSampled = Hit(config.SessionReplay.ResolvedSamplingRate);
         sessionErrorSampled =
             !sessionSampled && Hit(config.SessionReplay.ResolvedOnErrorSamplingRate);
         forceRecordForError = false;
-        pending.Clear();
-        coalescedPendingIndexes.Clear();
-        errorBuffer.Clear();
-        pendingEstimatedBytes = 0;
+        ResetPendingNoLock();
+        ClearErrorBufferNoLock();
     }
 
     private bool Hit(double rate)
@@ -466,15 +546,30 @@ internal sealed class SessionReplayManager : IAsyncDisposable
 
     private static int EstimateRecordBytes(object record)
     {
-        return JsonSerializer.SerializeToUtf8Bytes(record, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Length;
+        return JsonSerializer.SerializeToUtf8Bytes(record, RecordJsonOptions).Length;
     }
 
-    private void TrimErrorBufferNoLock(long nowMilliseconds)
+    private void ClearErrorBufferNoLock()
     {
-        var cutoff = nowMilliseconds - (long)ErrorBufferWindow.TotalMilliseconds;
-        while (errorBuffer.Count > 0 && errorBuffer.Peek().TimestampMilliseconds < cutoff)
+        errorBuffer.Clear();
+        errorBufferBytes = 0;
+    }
+
+    private BufferedReplayRecord DequeueErrorRecordNoLock()
+    {
+        var buffered = errorBuffer.Dequeue();
+        errorBufferBytes -= buffered.Bytes;
+        return buffered;
+    }
+
+    private void TrimErrorBufferNoLock()
+    {
+        // Use arrival time so delayed or out-of-order WebView timestamps cannot pin history.
+        var cutoff = Environment.TickCount64 - (long)ErrorBufferWindow.TotalMilliseconds;
+        while (errorBuffer.Count > 0 && (errorBuffer.Peek().AddedAt < cutoff ||
+               errorBuffer.Count > ErrorBufferRecordLimit || errorBufferBytes > ErrorBufferBytesLimit))
         {
-            errorBuffer.Dequeue();
+            DequeueErrorRecordNoLock();
         }
     }
 
@@ -767,9 +862,7 @@ internal sealed class SessionReplayManager : IAsyncDisposable
 
     private sealed record BufferedReplayRecord(
         SessionReplayContext Context,
-        object Record,
-        long TimestampMilliseconds,
-        bool HasFullSnapshot,
-        string CreationReason,
-        string? CoalesceKey);
+        PendingReplayRecord Record,
+        long AddedAt,
+        int Bytes);
 }

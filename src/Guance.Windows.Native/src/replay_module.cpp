@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <cctype>
+#include <deque>
 #include <iomanip>
 #include <mutex>
 #include <optional>
@@ -32,6 +33,8 @@ namespace {
 
 constexpr int64_t kSegmentFlushMilliseconds = 5000;
 constexpr int64_t kCoalesceMilliseconds = 200;
+constexpr std::size_t kErrorBufferBytes = 8 * 1024 * 1024;
+constexpr std::size_t kErrorBufferSegments = 128;
 constexpr int64_t kEnvelopeAllowanceBytes = 64LL * 1024;
 constexpr std::size_t kMaxBrowserRecordBytes = 1024 * 1024;
 constexpr const char* kSdkName = "df_windows_rum_sdk";
@@ -125,9 +128,10 @@ struct Record {
     std::string coalesce_key;
 };
 struct Segment {
-    int64_t created_ms;
+    std::chrono::steady_clock::time_point created;
     std::string content_type;
     std::string body;
+    std::size_t bytes() const { return content_type.size() + body.size(); }
 };
 
 class ReplayEngine {
@@ -166,14 +170,18 @@ public:
 
     void start() {
         std::lock_guard lock(mutex_);
+        clear_error_buffer();
         sampled_ = true;
         recording_ = true;
         snapshot();
     }
     void stop() {
         std::lock_guard lock(mutex_);
-        flush_pending();
         recording_ = false;
+        clear_error_buffer();
+        // Preserve ordinary segments, but never persist speculative history on stop.
+        if (sampled_) flush_pending();
+        else reset_pending();
     }
     void start_view(const char* id) {
         std::lock_guard lock(mutex_);
@@ -189,22 +197,23 @@ public:
     }
     void notify_error() {
         std::lock_guard lock(mutex_);
-        if (sampled_ || !error_sampled_) return;
+        if (!recording_ || sampled_ || !error_sampled_) return;
         flush_pending();
+        trim_error_buffer();
         sampled_ = true;
-        recording_ = true;
         bool ready = false;
         for (const auto& segment : error_buffer_) {
             const auto outcome = queue_->enqueue(segment.content_type + "\n" + segment.body);
             ready = ready || outcome.batch_became_ready;
         }
-        error_buffer_.clear();
+        clear_error_buffer();
         if (ready) wake();
         snapshot();
     }
     void register_window(uintptr_t hwnd) {
-        if (hwnd == 0) return;
         std::lock_guard lock(mutex_);
+        prune_windows();
+        if (!valid_window(hwnd)) return;
         // Repeated framework Expose events must not replace its wireframes.
         if (std::find(windows_.begin(), windows_.end(), hwnd) != windows_.end()) return;
         windows_.push_back(hwnd);
@@ -213,8 +222,9 @@ public:
     void capture_click(uintptr_t hwnd, const char* target, double x, double y) {
         std::lock_guard lock(mutex_);
         const auto now = now_ms();
-        const bool hidden = hwnd != 0 && hidden_[hwnd];
-        const bool hide_touch = hwnd != 0 && touch_privacy_[hwnd] == GUANCE_RUM_REPLAY_TOUCH_HIDE;
+        const bool hidden = is_hidden(hwnd);
+        const auto touch = touch_privacy_.find(hwnd);
+        const bool hide_touch = touch != touch_privacy_.end() && touch->second == GUANCE_RUM_REPLAY_TOUCH_HIDE;
         const auto safe_target = hidden || hide_touch ? std::string{"hidden"} : std::string{nonnull(target)};
         if (hidden || hide_touch) x = y = 0;
         std::ostringstream record;
@@ -227,7 +237,7 @@ public:
     void capture_input(uintptr_t hwnd, const char* target) {
         std::lock_guard lock(mutex_);
         const auto now = now_ms();
-        const auto safe_target = hwnd != 0 && hidden_[hwnd] ? std::string{"hidden"} : std::string{nonnull(target)};
+        const auto safe_target = is_hidden(hwnd) ? std::string{"hidden"} : std::string{nonnull(target)};
         std::ostringstream record;
         record << "{\"type\":11,\"timestamp\":" << now
                << ",\"data\":{\"source\":0,\"adds\":[],\"removes\":[],\"updates\":[],\"event_type\":\"input\",\"target\":\""
@@ -287,17 +297,17 @@ public:
         return true;
     }
     void set_text_privacy(uintptr_t hwnd, guance_rum_session_replay_text_privacy value) {
-        if (hwnd == 0) return;
+        if (!valid_window(hwnd)) return;
         std::lock_guard lock(mutex_);
         text_privacy_[hwnd] = value;
     }
     void set_touch_privacy(uintptr_t hwnd, guance_rum_session_replay_touch_privacy value) {
-        if (hwnd == 0) return;
+        if (!valid_window(hwnd)) return;
         std::lock_guard lock(mutex_);
         touch_privacy_[hwnd] = value;
     }
     void set_hidden(uintptr_t hwnd, bool value) {
-        if (hwnd == 0) return;
+        if (!valid_window(hwnd)) return;
         std::lock_guard lock(mutex_);
         hidden_[hwnd] = value;
     }
@@ -309,6 +319,13 @@ public:
         std::lock_guard upload_lock(upload_mutex_);
         {
             std::lock_guard lock(mutex_);
+            if (!error_buffer_.empty()) trim_error_buffer();
+            // A host can set privacy on child HWNDs without registering a replay window.
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= next_window_prune_) {
+                prune_windows();
+                next_window_prune_ = now + std::chrono::seconds(30);
+            }
             if (!pending_.empty() && now_ms() - pending_start_ms_ >= flush_interval_ms_) flush_pending();
         }
         if (std::chrono::steady_clock::now() < retry_at_) {
@@ -365,8 +382,34 @@ public:
     }
 
 private:
+    friend struct ReplayWindowTest;
+    static bool valid_window(uintptr_t value) {
+#if defined(_WIN32)
+        return value != 0 && IsWindow(reinterpret_cast<HWND>(value));
+#else
+        return value != 0;
+#endif
+    }
+    bool is_hidden(uintptr_t hwnd) const {
+        const auto it = hidden_.find(hwnd);
+        return it != hidden_.end() && it->second;
+    }
+    void prune_windows() {
+        windows_.erase(std::remove_if(windows_.begin(), windows_.end(),
+            [](uintptr_t value) { return !valid_window(value); }), windows_.end());
+        auto prune = [](auto& overrides) {
+            for (auto it = overrides.begin(); it != overrides.end();) {
+                if (!valid_window(it->first)) it = overrides.erase(it);
+                else ++it;
+            }
+        };
+        prune(hidden_);
+        prune(touch_privacy_);
+        prune(text_privacy_);
+    }
     void wake() { if (host_.wake_upload) host_.wake_upload(host_.context); }
     std::string snapshot_record(int64_t timestamp) {
+        prune_windows();
         std::vector<uintptr_t> windows = windows_;
 #if defined(_WIN32)
         if (windows.empty()) {
@@ -492,22 +535,36 @@ private:
             body += "--" + boundary + "--\r\n";
             enqueue_segment("multipart/form-data; boundary=" + boundary, std::move(body));
         }
+        reset_pending();
+    }
+    void reset_pending() {
         pending_.clear();
         pending_view_.clear();
         pending_full_ = false;
         pending_bytes_ = 0;
         pending_start_ms_ = pending_end_ms_ = 0;
     }
+    void clear_error_buffer() {
+        error_buffer_.clear();
+        error_buffer_bytes_ = 0;
+    }
+    void trim_error_buffer() {
+        const auto cutoff = std::chrono::steady_clock::now() - std::chrono::seconds(60);
+        while (!error_buffer_.empty() &&
+               (error_buffer_.front().created < cutoff ||
+                error_buffer_.size() > kErrorBufferSegments || error_buffer_bytes_ > kErrorBufferBytes)) {
+            error_buffer_bytes_ -= error_buffer_.front().bytes();
+            error_buffer_.pop_front();
+        }
+    }
     void enqueue_segment(std::string content_type, std::string body) {
         if (sampled_) {
             const auto outcome = queue_->enqueue(content_type + "\n" + body);
             if (outcome.batch_became_ready) wake();
         } else if (error_sampled_) {
-            const auto now = now_ms();
-            error_buffer_.push_back({now, std::move(content_type), std::move(body)});
-            const auto cutoff = now - 60'000;
-            error_buffer_.erase(std::remove_if(error_buffer_.begin(), error_buffer_.end(),
-                [cutoff](const Segment& value) { return value.created_ms < cutoff; }), error_buffer_.end());
+            error_buffer_.push_back({std::chrono::steady_clock::now(), std::move(content_type), std::move(body)});
+            error_buffer_bytes_ += error_buffer_.back().bytes();
+            trim_error_buffer();
         }
     }
 
@@ -524,8 +581,10 @@ private:
     std::string view_id_, pending_view_, segment_view_;
     int index_in_view_ = 0;
     std::vector<Record> pending_;
-    std::vector<Segment> error_buffer_;
+    std::deque<Segment> error_buffer_;
+    std::size_t error_buffer_bytes_ = 0;
     std::vector<uintptr_t> windows_;
+    std::chrono::steady_clock::time_point next_window_prune_{};
     std::unordered_map<uintptr_t, guance_rum_session_replay_text_privacy> text_privacy_;
     std::unordered_map<uintptr_t, guance_rum_session_replay_touch_privacy> touch_privacy_;
     std::unordered_map<uintptr_t, bool> hidden_;

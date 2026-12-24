@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -6,8 +5,9 @@ namespace Guance.Windows.Queue;
 
 internal sealed class CacheQuotaManager
 {
-    private static readonly ConcurrentDictionary<string, CacheQuotaManager> Managers =
+    private static readonly Dictionary<string, CacheQuotaManager> Managers =
         new(StringComparer.OrdinalIgnoreCase);
+    private int owners;
 
     private readonly object gate = new();
     private readonly string cacheRoot;
@@ -25,10 +25,27 @@ internal sealed class CacheQuotaManager
         ReconcileNoLock();
     }
 
-    public static CacheQuotaManager GetOrCreate(string cacheRoot, CacheOptions options)
+    public static CacheQuotaManager Acquire(string cacheRoot, CacheOptions options)
     {
         var normalized = Path.GetFullPath(cacheRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return Managers.GetOrAdd(normalized, path => new CacheQuotaManager(path, options));
+        lock (Managers)
+        {
+            if (!Managers.TryGetValue(normalized, out var manager))
+            {
+                manager = new CacheQuotaManager(normalized, options);
+                Managers.Add(normalized, manager);
+            }
+            manager.owners++;
+            return manager;
+        }
+    }
+
+    public void ReleaseOwner()
+    {
+        lock (Managers)
+        {
+            if (--owners == 0) Managers.Remove(cacheRoot);
+        }
     }
 
     public bool TryReserve(

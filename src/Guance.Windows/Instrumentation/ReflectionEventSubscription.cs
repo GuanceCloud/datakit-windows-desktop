@@ -5,12 +5,12 @@ namespace Guance.Windows;
 
 internal sealed class ReflectionEventSubscription : IDisposable
 {
-    private readonly object target;
+    private readonly object? target;
     private readonly EventInfo eventInfo;
     private readonly Delegate handler;
     private int disposed;
 
-    private ReflectionEventSubscription(object target, EventInfo eventInfo, Delegate handler)
+    private ReflectionEventSubscription(object? target, EventInfo eventInfo, Delegate handler)
     {
         this.target = target;
         this.eventInfo = eventInfo;
@@ -19,7 +19,16 @@ internal sealed class ReflectionEventSubscription : IDisposable
 
     public static ReflectionEventSubscription? TryCreate(object target, string eventName, Action<object?, object?> callback)
     {
-        var eventInfo = target.GetType().GetRuntimeEvent(eventName);
+        return TryCreate(target, target.GetType().GetRuntimeEvent(eventName), callback);
+    }
+
+    public static ReflectionEventSubscription? TryCreateStatic(Type type, string eventName, Action<object?, object?> callback)
+    {
+        return TryCreate(null, type.GetRuntimeEvent(eventName), callback);
+    }
+
+    private static ReflectionEventSubscription? TryCreate(object? target, EventInfo? eventInfo, Action<object?, object?> callback)
+    {
         var handlerType = eventInfo?.EventHandlerType;
         var invoke = handlerType?.GetRuntimeMethods().FirstOrDefault(method => method.Name == "Invoke");
         if (eventInfo is null || handlerType is null || invoke is null || invoke.ReturnType != typeof(void))

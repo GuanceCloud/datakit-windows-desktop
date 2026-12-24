@@ -16,11 +16,7 @@ internal sealed class LineProtocolTransport : IDisposable
     {
         this.config = config;
         this.intakePath = intakePath;
-        client = new HttpClient(new SdkTrafficHttpHandler(
-            config.HttpMessageHandlerFactory is null ? new HttpClientHandler() : config.HttpMessageHandlerFactory()), disposeHandler: true)
-        {
-            Timeout = config.HttpTimeout
-        };
+        client = SdkTrafficHttpHandler.CreateClient(config);
     }
 
     public async Task<SendResult> SendAsync(

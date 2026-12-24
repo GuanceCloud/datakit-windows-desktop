@@ -17,6 +17,7 @@
 #include <QEvent>
 #include <QFontInfo>
 #include <QGuiApplication>
+#include <QHash>
 #include <QImage>
 #include <QJSEngine>
 #include <QJsonArray>
@@ -632,6 +633,18 @@ bool appendItem(
 
 class QmlMonitor final : public QObject {
 public:
+    QmlMonitor() {
+        timer.setParent(this);
+        QObject::connect(&timer, &QTimer::timeout, this, [this]() { captureAll(); });
+        changeTimer.setParent(this);
+        changeTimer.setInterval(100);
+        QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
+            if (!dirty) return;
+            dirty = false;
+            captureAll();
+        });
+    }
+
     static QmlMonitor& instance() {
         static QmlMonitor value;
         return value;
@@ -651,15 +664,6 @@ public:
         registerQmlTypes();
         if (!installed) {
             app->installEventFilter(this);
-            timer.setParent(this);
-            QObject::connect(&timer, &QTimer::timeout, this, [this]() { captureAll(); });
-            changeTimer.setParent(this);
-            changeTimer.setInterval(100);
-            QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
-                if (!dirty) return;
-                dirty = false;
-                captureAll();
-            });
             installed = true;
         }
         timer.start(std::max(1, options.replay.snapshotIntervalMs));
@@ -688,9 +692,11 @@ public:
         }
         timer.stop();
         changeTimer.stop();
-        for (const auto& connection : connections) QObject::disconnect(connection);
+        for (const auto& window : connections) {
+            QObject::disconnect(window.animation);
+            QObject::disconnect(window.destroyed);
+        }
         connections.clear();
-        windows.clear();
         ids = {};
         dirty = false;
         detail::clearReplayScene(QStringLiteral("qt_qml"));
@@ -854,14 +860,14 @@ public:
 
 private:
     void registerWindow(QQuickWindow* window) {
-        if (!windows.contains(window)) {
-            windows.insert(window);
-            connections.append(QObject::connect(window, &QQuickWindow::afterAnimating, this, [this, window]() {
+        if (!connections.contains(window)) {
+            auto& hooks = connections[window];
+            hooks.animation = QObject::connect(window, &QQuickWindow::afterAnimating, this, [this, window]() {
                 if (!collecting && detail::isAutomaticViewWindow(window)) dirty = true;
-            }));
-            connections.append(QObject::connect(window, &QObject::destroyed, this, [this, window]() {
-                windows.remove(window);
-            }));
+            });
+            hooks.destroyed = QObject::connect(window, &QObject::destroyed, this, [this, window]() {
+                connections.remove(window);
+            });
         }
 #if defined(_WIN32)
         detail::syncNativeReplayPrivacy(window);
@@ -886,13 +892,25 @@ private:
     QTimer changeTimer;
     detail::ReplayNodeIds ids;
     unsigned int identityEpoch = 0;
-    QSet<QQuickWindow*> windows;
-    QVector<QMetaObject::Connection> connections;
+    struct WindowConnections {
+        QMetaObject::Connection animation;
+        QMetaObject::Connection destroyed;
+    };
+    QHash<QQuickWindow*, WindowConnections> connections;
     bool dirty = false;
     bool collecting = false;
+#if defined(GUANCE_QT_SUBSCRIPTION_TEST)
+public:
+    int subscriptionCount() const { return 2 * static_cast<int>(connections.size()); }
+#endif
 };
 
 } // namespace
+
+#if defined(GUANCE_QT_SUBSCRIPTION_TEST)
+QObject* qmlMonitorForTest() { return &QmlMonitor::instance(); }
+int qmlWindowConnectionsForTest() { return QmlMonitor::instance().subscriptionCount(); }
+#endif
 
 ReplayAttached::ReplayAttached(QObject* target) : QObject(target), target_(target) {}
 ReplayAttached::TextPrivacy ReplayAttached::textPrivacy() const { return text_; }

@@ -7,21 +7,21 @@ public static class GuanceSdk
 {
     private static readonly object Gate = new();
     private static GuanceClient? current;
+    private static Task pendingShutdown = Task.CompletedTask;
 
     /// <summary>Initializes a new current client and asynchronously disposes the previous client.</summary>
     public static GuanceClient Init(GuanceConfig config)
     {
+        GuanceClient? previous;
+        GuanceClient client;
         lock (Gate)
         {
-            var previous = current;
-            current = new GuanceClient(config);
-            if (previous is not null)
-            {
-                _ = previous.DisposeAsync();
-            }
-
-            return current;
+            previous = current;
+            current = client = new GuanceClient(config);
+            pendingShutdown = Task.CompletedTask;
         }
+        if (previous is not null) _ = previous.DisposeAsync();
+        return client;
     }
 
     /// <summary>Enables the selected automatic UI, HTTP, exception, and launch instrumentation modules.</summary>
@@ -99,7 +99,26 @@ public static class GuanceSdk
     /// <summary>Attempts to upload all currently queued telemetry.</summary>
     public static Task FlushAsync(CancellationToken cancellationToken = default) => Client.FlushAsync(cancellationToken);
     /// <summary>Stops instrumentation, flushes queues, and disposes the current client.</summary>
-    public static Task ShutdownAsync(CancellationToken cancellationToken = default) => Client.ShutdownAsync(cancellationToken);
+    public static Task ShutdownAsync(CancellationToken cancellationToken = default)
+    {
+        GuanceClient client;
+        lock (Gate)
+        {
+            if (current is null) return pendingShutdown;
+            client = current;
+        }
+        return client.ShutdownAsync(cancellationToken);
+    }
+
+    internal static void Detach(GuanceClient client, Task completion)
+    {
+        lock (Gate)
+        {
+            if (!ReferenceEquals(current, client)) return;
+            current = null;
+            pendingShutdown = completion;
+        }
+    }
 
     /// <summary>Creates an instrumented HTTP handler for explicit <see cref="HttpClient" /> pipelines.</summary>
     public static HttpMessageHandler CreateHttpMessageHandler(HttpMessageHandler? innerHandler = null)

@@ -1,0 +1,205 @@
+#include "guance_qt_widgets.hpp"
+#include "guance_qt_qml.hpp"
+#if defined(GUANCE_WINDOWS_QT_HAS_NETWORK)
+#include "guance_qt_network.hpp"
+#include <QNetworkReply>
+#include <QTemporaryDir>
+#endif
+#if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
+#include "guance_qt_webengine.hpp"
+#include <QWebEnginePage>
+#endif
+
+#include <QApplication>
+#include <QEventLoop>
+#include <QQuickWindow>
+#include <QTimer>
+#include <iostream>
+
+namespace guance::qt {
+QObject* widgetsMonitorForTest();
+QObject* qmlMonitorForTest();
+int qmlWindowConnectionsForTest();
+#if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
+QTimer* pollTimerForTest(QWebEnginePage* page);
+#endif
+}
+
+namespace {
+using namespace guance::qt;
+
+struct SignalCount : QObject {
+    static int receiversOf(QObject* source, const char* signal) {
+        auto receivers = &SignalCount::receivers;
+        return (source->*receivers)(signal);
+    }
+};
+
+bool timers(QObject* monitor) {
+    const auto children = monitor->findChildren<QTimer*>(QString(), Qt::FindDirectChildrenOnly);
+    bool ok = children.size() == 2;
+    for (auto* timer : children) {
+        const auto count = SignalCount::receiversOf(timer, SIGNAL(timeout()));
+        std::cout << "interval=" << timer->interval() << " callbacks=" << count << '\n';
+        ok &= timer->isActive() && count == 1;
+    }
+    return ok;
+}
+
+#if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
+bool navigate(QWebEnginePage& page, const QString& host) {
+    QEventLoop loop;
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    bool loaded = false;
+    QObject::connect(&page, &QWebEnginePage::loadFinished, &loop, [&](bool ok) {
+        loaded = ok;
+        loop.quit();
+    });
+    timeout.start(5000);
+    page.setHtml(QStringLiteral("<title>local</title>"), QUrl("https://" + host + "/"));
+    loop.exec();
+    return loaded;
+}
+
+bool pageLifetime() {
+    QWebEnginePage page;
+    auto count = [&] { return SignalCount::receiversOf(&page, SIGNAL(destroyed(QObject*))); };
+    const auto initial = count();
+    for (int i = 0; i < 10; ++i) {
+        WebEngineInstrumentation::attach(&page);
+        WebEngineInstrumentation::configure({});
+        WebEngineInstrumentation::detach(&page);
+    }
+    std::cout << "page callbacks=" << count() - initial << '\n';
+    return count() == initial;
+}
+
+bool polling() {
+    QWebEnginePage page;
+    WebEngineOptions web;
+    web.allowedHosts = QStringList{QStringLiteral("app.example.com")};
+    WebEngineInstrumentation::configure(web);
+    if (!navigate(page, "app.example.com") || !WebEngineInstrumentation::attach(&page)) return false;
+    auto* timer = pollTimerForTest(&page);
+    if (!timer) return false;
+    for (int i = 0; i < 3; ++i) {
+        if (!navigate(page, "other.example.com") || timer->isActive()) return false;
+        if (!navigate(page, "app.example.com") || !timer->isActive()) return false;
+    }
+    const auto count = SignalCount::receiversOf(timer, SIGNAL(timeout()));
+    std::cout << "poll callbacks=" << count << '\n';
+    WebEngineInstrumentation::detach(&page);
+    return count == 1;
+}
+#endif
+
+#if defined(GUANCE_WINDOWS_QT_HAS_NETWORK)
+bool networkLifetime() {
+    QNetworkAccessManager manager;
+    auto count = [&] { return SignalCount::receiversOf(&manager, SIGNAL(destroyed(QObject*))); };
+    const auto initial = count();
+    for (int i = 0; i < 10; ++i) {
+        NetworkInstrumentation::attach(&manager);
+        NetworkInstrumentation::detach(&manager);
+    }
+    NetworkInstrumentation::install({});
+    NetworkInstrumentation::attach(&manager);
+    NetworkInstrumentation::uninstall();
+    std::cout << "network callbacks=" << count() - initial << '\n';
+    return count() == initial;
+}
+
+class LocalReply final : public QNetworkReply {
+public:
+    explicit LocalReply(QNetworkAccessManager* parent) : QNetworkReply(parent) {
+        setUrl(QUrl("https://app.example.com/data"));
+        setOperation(QNetworkAccessManager::GetOperation);
+        setAttribute(QNetworkRequest::HttpStatusCodeAttribute, 200);
+        setFinished(true);
+    }
+    void abort() override {}
+    qint64 readData(char*, qint64) override { return -1; }
+};
+
+bool finishedReplies() {
+    QTemporaryDir cache;
+    Config config;
+    config.datakitUrl = QStringLiteral("http://127.0.0.1:1");
+    config.rumAppId = QStringLiteral("qt-replies");
+    config.cachePath = cache.path();
+    auto& sdk = Sdk::instance();
+    if (!cache.isValid() || !sdk.initialize(config)) return false;
+    auto events = [&] { return sdk.diagnostics().value("rumEventsEnqueued").toLongLong(); };
+    QNetworkAccessManager manager;
+    for (int i = 0; i < 50; ++i) new LocalReply(&manager);
+    const auto initial = events();
+    NetworkInstrumentation::attach(&manager);
+    const auto completed = events() - initial;
+    NetworkInstrumentation::detach(&manager);
+    qDeleteAll(manager.findChildren<QNetworkReply*>(QString(), Qt::FindDirectChildrenOnly));
+    const auto total = events() - initial;
+    std::cout << "completed before destruction=" << completed << " total=" << total << '\n';
+    sdk.shutdown();
+    return completed == 50 && total == 50;
+}
+#endif
+
+bool windowLifetime() {
+    for (int i = 0; i < 20; ++i) {
+        QQuickWindow window;
+        window.show();
+        if (qmlWindowConnectionsForTest() < 1) return false;
+    }
+    std::cout << "subscriptions after closing 20 windows=" << qmlWindowConnectionsForTest() << '\n';
+    return qmlWindowConnectionsForTest() == 0;
+}
+
+bool privacy() {
+    auto& sdk = Sdk::instance();
+    QObject target;
+    auto count = [&]() { return SignalCount::receiversOf(&target, SIGNAL(destroyed(QObject*))); };
+    const int initial = count();
+    for (int i = 0; i < 10; ++i) {
+        sdk.setReplayTextPrivacy(&target, ReplayTextPrivacy::allow);
+        sdk.setReplayImagePrivacy(&target, ReplayImagePrivacy::maskNone);
+        sdk.setReplayTouchPrivacy(&target, ReplayTouchPrivacy::hide);
+        sdk.setReplayHidden(&target);
+    }
+    const int attached = count() - initial;
+    const bool hidden = sdk.resolvedReplayPrivacy(&target).hidden;
+    sdk.clearReplayPrivacy(&target);
+    const int cleared = count() - initial;
+    std::cout << "privacy callbacks attached=" << attached << " cleared=" << cleared << '\n';
+    return attached == 1 && cleared == 0 && hidden && !sdk.resolvedReplayPrivacy(&target).hidden;
+}
+} // namespace
+
+int main(int argc, char** argv) {
+    using namespace guance::qt;
+    QApplication app(argc, argv);
+    if (argc != 2) return 2;
+    const auto scenario = QByteArray(argv[1]);
+    if (scenario == "privacy") return privacy() ? 0 : 1;
+#if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
+    if (scenario == "polling") return polling() ? 0 : 1;
+    if (scenario == "page") return pageLifetime() ? 0 : 1;
+#endif
+#if defined(GUANCE_WINDOWS_QT_HAS_NETWORK)
+    if (scenario == "network") return networkLifetime() ? 0 : 1;
+    if (scenario == "finished") return finishedReplies() ? 0 : 1;
+#endif
+    AutomaticInstrumentationOptions options;
+    options.enableAutomaticViews = false;
+    for (int i = 0; i < 10; ++i) {
+        WidgetsInstrumentation::uninstall();
+        QmlInstrumentation::uninstall();
+        if (!WidgetsInstrumentation::install(options) || !QmlInstrumentation::install(options)) return 2;
+    }
+    const bool ok = scenario == "windows" ? windowLifetime()
+        : (timers(widgetsMonitorForTest()) & timers(qmlMonitorForTest()));
+    WidgetsInstrumentation::uninstall();
+    QmlInstrumentation::uninstall();
+    return ok ? 0 : 1;
+}

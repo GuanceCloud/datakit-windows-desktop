@@ -14,6 +14,153 @@ namespace Guance.Windows.Tests;
 public sealed class SessionReplayTests
 {
     [Theory]
+    [InlineData("navigation")]
+    [InlineData("session")]
+    [InlineData("view_end")]
+    [InlineData("dispose")]
+    public async Task BrowserReplaySequence_ReleasesObsoleteIds(string scenario)
+    {
+        var queue = new MemoryReplayQueue();
+        var manager = new SessionReplayManager(new GuanceConfig
+        {
+            RumAppId = "app", DatakitUrl = "http://127.0.0.1:1",
+            SessionReplay = new RumSessionReplayConfig { Enabled = true, SamplingRate = 100 }
+        }, queue, new SessionReplayPrivacyOverrides());
+        var previous = CaptureBrowserView(manager, scenario == "view_end");
+        if (scenario == "navigation")
+        {
+            for (int i = 0; i < 256; i++) CaptureBrowserView(manager, false);
+        }
+        if (scenario == "session") manager.HasReplay("next-session");
+        if (scenario == "dispose") await manager.DisposeAsync();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(previous.IsAlive);
+        GC.KeepAlive(manager);
+        if (scenario != "dispose") await manager.DisposeAsync();
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference CaptureBrowserView(SessionReplayManager manager, bool end)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var context = new SessionReplayContext("app", "session", id, "svc", "prod", "1", "sdk", "1");
+        using var record = JsonDocument.Parse("""{"type":2,"timestamp":100,"data":{}}""");
+        manager.CaptureWebViewRecord(context, "1", record.RootElement);
+        if (end) manager.CaptureViewEnd(context);
+        manager.FlushPendingRecordsAsync(default).GetAwaiter().GetResult();
+        return new WeakReference(id);
+    }
+
+    [Fact]
+    public async Task BrowserReplaySequence_PreservesInterleavedIndexesAndResetsForNewSession()
+    {
+        var queue = new MemoryReplayQueue();
+        await using var manager = new SessionReplayManager(new GuanceConfig
+        {
+            SessionReplay = new RumSessionReplayConfig { Enabled = true, SamplingRate = 100 }
+        }, queue, new SessionReplayPrivacyOverrides());
+        var context = new SessionReplayContext("app", "s1", "one", "svc", "prod", "1", "sdk", "1");
+        using var record = JsonDocument.Parse("""{"type":2,"timestamp":100,"data":{}}""");
+        foreach (var view in new[] { context, context with { ViewId = "two" }, context, context with { SessionId = "s2" } })
+        {
+            manager.CaptureWebViewRecord(view, "1", record.RootElement);
+            await manager.FlushPendingRecordsAsync(default);
+        }
+        Assert.Equal(new[] { 0, 0, 1, 0 }, queue.Items.Select(item =>
+        {
+            using var json = JsonDocument.Parse(ExtractAndDecompressSegment(item.Body));
+            return json.RootElement.GetProperty("index_in_view").GetInt32();
+        }));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ErrorReplay_StopAndDisposeDiscardHistoryAndIgnoreLaterErrors(bool dispose)
+    {
+        var queue = new MemoryReplayQueue();
+        var manager = CreateErrorReplay(queue);
+        var context = new SessionReplayContext("app", "session", "view", "svc", "prod", "1", "sdk", "1");
+        manager.CaptureIncrementalEvent(context, "click", "before-stop", 0, 0);
+        Assert.Equal(1, manager.GetPendingState().Records);
+        if (dispose) await manager.DisposeAsync();
+        else manager.Stop();
+        manager.NotifyError(context);
+        Assert.Empty(queue.Items);
+        Assert.False(manager.IsRecordingEnabled);
+        Assert.Equal(0, manager.GetPendingState().Records);
+
+        if (!dispose)
+        {
+            manager.Start();
+            manager.CaptureIncrementalEvent(context, "click", "after-restart", 0, 0);
+            await manager.FlushPendingRecordsAsync(default);
+            Assert.Empty(queue.Items);
+            manager.NotifyError(context);
+            var json = Encoding.UTF8.GetString(ExtractAndDecompressSegment(Assert.Single(queue.Items).Body));
+            Assert.Contains("after-restart", json);
+            Assert.DoesNotContain("before-stop", json);
+            await manager.DisposeAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(1100, 8, 1000)]
+    [InlineData(20, 524288, 16)]
+    public async Task ErrorReplay_EvictsOldestRecordsByCountAndBytes(int records, int size, int maximum)
+    {
+        var queue = new MemoryReplayQueue();
+        await using var manager = CreateErrorReplay(queue);
+        var context = new SessionReplayContext("app", "session", "view", "svc", "prod", "1", "sdk", "1");
+        var payload = new string('x', size);
+        for (var i = 1; i <= records; i++)
+        {
+            manager.CaptureIncrementalEvent(context, "click", $"item-{i}-{payload}", 0, 0);
+        }
+        Assert.InRange(manager.GetPendingState().Records, 1, maximum);
+        manager.NotifyError(context);
+        var json = string.Concat(queue.Items.Select(item => Encoding.UTF8.GetString(ExtractAndDecompressSegment(item.Body))));
+        Assert.DoesNotContain("item-1-", json);
+        Assert.Contains($"item-{records}-", json);
+    }
+
+    [Fact]
+    public async Task ErrorReplay_PersistsViewsInOrderAndDrainsBeforeDispose()
+    {
+        var append = new TaskCompletionSource<BatchAppendResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var queue = new MemoryReplayQueue { PendingAppend = append };
+        var manager = CreateErrorReplay(queue);
+        var first = new SessionReplayContext("app", "session", "first", "svc", "prod", "1", "sdk", "1");
+        var second = first with { ViewId = "second" };
+        manager.CaptureIncrementalEvent(first, "click", "one", 0, 0);
+        manager.CaptureIncrementalEvent(second, "click", "two", 0, 0);
+        manager.NotifyError(second);
+        var disposing = manager.DisposeAsync().AsTask();
+        var writesBeforeCompletion = queue.Items.Count;
+        var disposedEarly = disposing.IsCompleted;
+        append.SetResult(BatchAppendResult.Ready);
+        await disposing.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(disposedEarly);
+        Assert.Equal(1, writesBeforeCompletion);
+        Assert.Equal(new[] { "first", "second" }, queue.Items.Select(item =>
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(ExtractAndDecompressSegment(item.Body));
+            return json.RootElement.GetProperty("view").GetProperty("id").GetString();
+        }));
+        Assert.Equal((0, 0), manager.GetPendingState());
+    }
+
+    private static SessionReplayManager CreateErrorReplay(MemoryReplayQueue queue) => new(
+        new GuanceConfig
+        {
+            RumAppId = "app", DatakitUrl = "http://127.0.0.1:9529",
+            SessionReplay = new RumSessionReplayConfig { Enabled = true, SamplingRate = 0, OnErrorSamplingRate = 100 }
+        }, queue, new SessionReplayPrivacyOverrides());
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task ConsumedReplayKeepsSequenceOnlyWhileViewIsActive(bool stopBeforeEnd)

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Guance.Windows.SessionReplay;
 
 namespace Guance.Windows;
@@ -7,7 +8,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
 {
     private readonly GuanceClient client;
     private readonly object gate = new();
-    private readonly Dictionary<object, WebViewAttachment> attachments = new(ReferenceEqualityComparer.Instance);
+    private readonly ConditionalWeakTable<object, WebViewAttachment> attachments = new();
     private bool disposed;
 
     public WebViewInstrumentationManager(GuanceClient client)
@@ -25,7 +26,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
             {
                 throw new ObjectDisposedException(nameof(WebViewInstrumentationManager));
             }
-            if (attachments.ContainsKey(webView))
+            if (attachments.TryGetValue(webView, out _))
             {
                 return;
             }
@@ -42,7 +43,8 @@ internal sealed class WebViewInstrumentationManager : IDisposable
         {
             lock (gate)
             {
-                attachments.Remove(webView);
+                if (attachments.TryGetValue(webView, out var current) && ReferenceEquals(current, attachment))
+                    attachments.Remove(webView);
             }
             attachment.Dispose();
             throw;
@@ -55,10 +57,11 @@ internal sealed class WebViewInstrumentationManager : IDisposable
         WebViewAttachment? attachment;
         lock (gate)
         {
-            if (!attachments.Remove(webView, out attachment))
+            if (!attachments.TryGetValue(webView, out attachment))
             {
                 return;
             }
+            attachments.Remove(webView);
         }
 
         attachment.Dispose();
@@ -75,7 +78,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
             }
 
             disposed = true;
-            snapshot = attachments.Values.ToArray();
+            snapshot = attachments.Select(entry => entry.Value).ToArray();
             attachments.Clear();
         }
 
@@ -93,6 +96,8 @@ internal sealed class WebViewInstrumentationManager : IDisposable
         private readonly string token = Guid.NewGuid().ToString("N");
         private readonly string slotId;
         private readonly List<ReflectionEventSubscription> subscriptions = new();
+        private readonly SynchronizationContext? uiContext = SynchronizationContext.Current;
+        private readonly int uiThread = Environment.CurrentManagedThreadId;
         private object? coreWebView;
         private string? scriptId;
         private string? pendingNavigationUrl;
@@ -124,6 +129,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
             Subscribe(webView, "Disposed", OnControlDetached);
             Subscribe(webView, "Unloaded", OnControlDetached);
 
+            if (Volatile.Read(ref disposed) != 0) return;
             var existingCore = ReadProperty(webView, "CoreWebView2");
             if (existingCore is not null)
             {
@@ -136,7 +142,7 @@ internal sealed class WebViewInstrumentationManager : IDisposable
 
         private void OnControlDetached(object? sender, object? args)
         {
-            detach(webView);
+            if (Volatile.Read(ref disposed) == 0) detach(webView);
         }
 
         private void BeginEnsureCore()
@@ -222,17 +228,17 @@ internal sealed class WebViewInstrumentationManager : IDisposable
 
         private void InitializeCore(object core)
         {
-            if (Interlocked.Exchange(ref initialized, 1) != 0 || Volatile.Read(ref disposed) != 0)
+            lock (subscriptions)
             {
-                return;
+                if (initialized != 0 || disposed != 0) return;
+                initialized = 1;
+                coreWebView = core;
             }
-
-            coreWebView = core;
             Subscribe(core, "WebMessageReceived", OnWebMessageReceived);
             Subscribe(core, "ProcessFailed", OnProcessFailed);
             Subscribe(core, "NavigationStarting", OnNavigationStarting);
             Subscribe(core, "NavigationCompleted", OnNavigationCompleted);
-            _ = InstallBridgeAsync(core);
+            if (Volatile.Read(ref disposed) == 0) _ = InstallBridgeAsync(core);
         }
 
         private async Task InstallBridgeAsync(object core)
@@ -485,17 +491,25 @@ internal sealed class WebViewInstrumentationManager : IDisposable
 
         private void Subscribe(object target, string eventName, Action<object?, object?> callback)
         {
+            if (Volatile.Read(ref disposed) != 0) return;
+            // Event accessors may synchronously detach the control during subscription.
             var subscription = ReflectionEventSubscription.TryCreate(target, eventName, callback);
-            if (subscription is not null)
+            if (subscription is null) return;
+            lock (subscriptions)
             {
-                subscriptions.Add(subscription);
+                if (disposed == 0)
+                {
+                    subscriptions.Add(subscription);
+                    return;
+                }
             }
+            subscription.Dispose();
         }
 
         private void RemoveInjectedScript(object? registeredCore = null)
         {
             var core = registeredCore ?? coreWebView;
-            var id = scriptId;
+            var id = Interlocked.Exchange(ref scriptId, null);
             if (core is null || string.IsNullOrWhiteSpace(id))
             {
                 return;
@@ -510,10 +524,6 @@ internal sealed class WebViewInstrumentationManager : IDisposable
             catch
             {
                 // CoreWebView2 may already be disposed.
-            }
-            finally
-            {
-                scriptId = null;
             }
         }
 
@@ -557,11 +567,25 @@ internal sealed class WebViewInstrumentationManager : IDisposable
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref disposed, 1) != 0)
+            lock (subscriptions)
             {
-                return;
+                if (Interlocked.Exchange(ref disposed, 1) != 0) return;
             }
 
+            if (uiContext is not null && Environment.CurrentManagedThreadId != uiThread)
+            {
+                try
+                {
+                    uiContext.Post(_ => Cleanup(), null);
+                    return;
+                }
+                catch (InvalidOperationException) { /* Dispatcher has shut down. */ }
+            }
+            Cleanup();
+        }
+
+        private void Cleanup()
+        {
             CleanupCurrentDocument();
             RemoveInjectedScript();
             foreach (var subscription in subscriptions)

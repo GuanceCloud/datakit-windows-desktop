@@ -25,6 +25,8 @@ internal sealed class UploadScheduler : IAsyncDisposable
     private readonly SemaphoreSlim cycleGate = new(1, 1);
     private readonly CancellationTokenSource shutdown;
     private readonly Task worker;
+    private readonly object lifecycle = new();
+    private Task? disposal;
     private int cursor;
 
     public UploadScheduler(UploadOptions options, IEnumerable<UploadChannel> channels, CancellationToken shutdownToken)
@@ -38,9 +40,9 @@ internal sealed class UploadScheduler : IAsyncDisposable
 
     public void Wake()
     {
-        if (wakeSignal.CurrentCount == 0)
+        lock (lifecycle)
         {
-            wakeSignal.Release();
+            if (disposal is null && wakeSignal.CurrentCount == 0) wakeSignal.Release();
         }
     }
 
@@ -83,20 +85,31 @@ internal sealed class UploadScheduler : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        shutdown.Cancel();
-        Wake();
+        lock (lifecycle)
+        {
+            return new ValueTask(disposal ??= StopAsync());
+        }
+    }
+
+    private async Task StopAsync()
+    {
         try
         {
+            // The signal wait already observes this token. No extra Release is needed.
+            shutdown.Cancel();
             await worker.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
         }
-        shutdown.Dispose();
-        wakeSignal.Dispose();
-        cycleGate.Dispose();
+        finally
+        {
+            shutdown.Dispose();
+            wakeSignal.Dispose();
+            cycleGate.Dispose();
+        }
     }
 
     private async Task RunAsync()

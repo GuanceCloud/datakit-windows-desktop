@@ -183,6 +183,23 @@ if(WIN32 AND GUANCE_WINDOWS_NATIVE_BUILD_REPLAY)
         bcrypt winhttp version ole32 oleaut32 uiautomationcore)
     list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS guance_windows_replay)
     if(BUILD_TESTING)
+        add_executable(native_replay_buffer_smoke tests/native_replay_buffer_smoke.cpp)
+        target_include_directories(native_replay_buffer_smoke PRIVATE include src)
+        target_compile_features(native_replay_buffer_smoke PRIVATE cxx_std_17)
+        target_link_libraries(native_replay_buffer_smoke PRIVATE guance_windows_replay)
+        guance_enable_assertions(native_replay_buffer_smoke)
+        add_test(NAME native_replay_buffer_smoke COMMAND native_replay_buffer_smoke)
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_replay_buffer_smoke)
+
+        add_executable(native_replay_window_smoke tests/native_replay_window_smoke.cpp src/queue_store.cpp)
+        set_property(SOURCE tests/native_replay_window_smoke.cpp APPEND PROPERTY
+            OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/replay_module.cpp")
+        target_include_directories(native_replay_window_smoke PRIVATE include src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+        target_compile_features(native_replay_window_smoke PRIVATE cxx_std_17)
+        target_link_libraries(native_replay_window_smoke PRIVATE user32)
+        add_test(NAME native_replay_window_smoke COMMAND native_replay_window_smoke)
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_replay_window_smoke)
+
         add_executable(native_replay_optional_smoke tests/native_replay_optional_smoke.cpp)
         target_include_directories(native_replay_optional_smoke PRIVATE include)
         target_compile_features(native_replay_optional_smoke PRIVATE cxx_std_17)
@@ -385,6 +402,9 @@ if(BUILD_TESTING)
     target_compile_features(native_batch_queue_smoke PRIVATE cxx_std_17)
     guance_enable_assertions(native_batch_queue_smoke)
     add_test(NAME native_batch_queue_smoke COMMAND native_batch_queue_smoke)
+    foreach(scenario durability rename missing)
+        add_test(NAME native_queue_recovery_${scenario} COMMAND native_batch_queue_smoke ${scenario})
+    endforeach()
 
     add_executable(native_async_persistence_smoke
         tests/native_async_persistence_smoke.cpp

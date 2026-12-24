@@ -6,6 +6,8 @@ internal class ButtonBase
 
     public event EventHandler? Click;
 
+    public int ClickSubscriberCount => Click?.GetInvocationList().Length ?? 0;
+
     public event EventHandler? KeyDown;
 
     public event EventHandler? KeyUp;

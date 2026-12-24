@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <string>
 
 #if defined(_WIN32)
@@ -24,9 +25,54 @@ std::filesystem::path unique_cache_directory() {
         ("guance-native-batch-queue-" + std::to_string(suffix));
 }
 
+bool testPersistenceRecovery(const std::filesystem::path& root, bool blockRename) {
+    auto quota = std::make_shared<CacheQuota>(root, 64 * 1024, 2);
+    bool writable = false;
+    QueueStore queue(root, "rum", QueueStreamKind::rum, quota, 1, 4096, 3600, true, false,
+        [&](const auto&) { return blockRename || writable; });
+    const auto ready = root / "rum" / "ready";
+    if (blockRename) std::filesystem::remove(ready);
+    for (const auto* line : {"first\n", "second\n"}) {
+        const auto result = queue.enqueue(line);
+        if (!result.accepted || !result.persistence_failed || result.batch_became_ready) return false;
+    }
+    if (queue.acquire() || quota->file_count() != 2) return false;
+    if (blockRename) std::filesystem::create_directory(ready);
+    writable = true;
+    std::set<std::string> recovered;
+    while (auto batch = queue.acquire()) {
+        if (batch.lines.size() != 1 || !recovered.insert(batch.lines.front()).second) return false;
+        queue.complete(batch.lease_id);
+    }
+    std::cout << "recovered=" << recovered.size() << " files=" << quota->file_count() << '\n';
+    const auto next = queue.enqueue("third\n");
+    auto third = queue.acquire();
+    return recovered == std::set<std::string>{"first\n", "second\n"} &&
+           next.batch_became_ready && third && third.lines.front() == "third\n";
+}
+
+bool testMissingLease(const std::filesystem::path& root) {
+    auto quota = std::make_shared<CacheQuota>(root, 64 * 1024, 1);
+    QueueStore queue(root, "rum", QueueStreamKind::rum, quota, 1, 4096, 3600, true);
+    if (!queue.enqueue("first\n").batch_became_ready) return false;
+    const auto lease = queue.acquire();
+    if (!lease || !std::filesystem::remove(lease.lease_id)) return false;
+    queue.abandon(lease.lease_id);
+    queue.abandon(lease.lease_id);
+    std::cout << "after missing lease files=" << quota->file_count() << " bytes=" << quota->allocated_bytes() << '\n';
+    return quota->file_count() == 0 && quota->allocated_bytes() == 0 && queue.enqueue("second\n").accepted;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 2) {
+        const auto root = unique_cache_directory();
+        const std::string scenario(argv[1]);
+        const bool ok = scenario == "missing" ? testMissingLease(root) : testPersistenceRecovery(root, scenario == "rename");
+        std::filesystem::remove_all(root);
+        return ok ? 0 : 1;
+    }
     if (argc == 3 && std::string(argv[1]) == "--write-flushed-active") {
         const std::filesystem::path child_root(argv[2]);
         auto child_quota = std::make_shared<CacheQuota>(child_root, 64 * 1024, 8);

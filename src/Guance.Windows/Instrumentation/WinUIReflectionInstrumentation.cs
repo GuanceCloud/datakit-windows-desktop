@@ -1,46 +1,63 @@
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Guance.Windows;
 
-internal static class WinUIReflectionInstrumentation
+internal sealed class WinUIReflectionInstrumentation
 {
-    private static readonly ConditionalWeakTable<object, AttachmentMarker> WindowAttachments = new();
-    private static readonly ConditionalWeakTable<object, AttachmentMarker> ElementAttachments = new();
-    private static readonly object ActiveClientGate = new();
-    private static WeakReference<GuanceClient>? ActiveClient;
+    private static readonly ConditionalWeakTable<object, WinUIReflectionInstrumentation> WindowAttachments = new();
     [ThreadStatic]
     private static bool KeyboardInputActive;
 
+    private readonly WeakReference<GuanceClient> owner;
+    private readonly SynchronizationContext? uiContext = SynchronizationContext.Current;
+    private readonly int uiThread = Environment.CurrentManagedThreadId;
+    // A subscription references its target. Weak keys let removed controls leave the tree independently.
+    private readonly ConditionalWeakTable<object, List<ReflectionEventSubscription>> subscriptions = new();
+    private ReflectionEventSubscription? rendering;
+    private int detached;
+
+    private WinUIReflectionInstrumentation(GuanceClient client)
+    {
+        owner = new WeakReference<GuanceClient>(client);
+    }
+
     public static void Attach(GuanceClient client, object window, string? viewName)
     {
-        SetActiveClient(client);
-        var type = window.GetType();
-        var name = string.IsNullOrWhiteSpace(viewName) ? ReadTitle(window) ?? type.Name : viewName;
-        if (WindowAttachments.TryGetValue(window, out _))
+        if (WindowAttachments.TryGetValue(window, out var previous))
         {
-            AttachContentTree(client, window);
-            return;
-        }
-
-        WindowAttachments.Add(window, new AttachmentMarker());
-        client.MarkApplicationWindowCreated();
-        var started = 0;
-        var closed = 0;
-        AddEventHandler(window, "Activated", (_, args) =>
-        {
-            if (Volatile.Read(ref closed) != 0 || !TryGetActiveClient(out var active))
+            if (previous.TryGetActiveClient(out var active) && ReferenceEquals(active, client))
             {
+                previous.AttachContentTree(window);
                 return;
             }
+            previous.DetachWindow(window);
+        }
 
+        var attachment = new WinUIReflectionInstrumentation(client);
+        WindowAttachments.Add(window, attachment);
+        client.MarkApplicationWindowCreated();
+        attachment.AttachWindow(window, string.IsNullOrWhiteSpace(viewName) ? ReadTitle(window) ?? window.GetType().Name : viewName);
+    }
+
+    private void AttachWindow(object window, string name)
+    {
+        var started = 0;
+        AddEventHandler(window, "Activated", (_, args) =>
+        {
+            if (!TryGetActiveClient(out var active)) return;
             var activationState = args is null
                 ? null
                 : ReadProperty(args, "WindowActivationState")?.ToString();
             if (string.Equals(activationState, "Deactivated", StringComparison.OrdinalIgnoreCase))
             {
-                QueueBackgroundCheck(active);
+                PostToUi(client =>
+                {
+                    if (!WindowsApplicationActivation.IsCurrentProcessForeground())
+                    {
+                        client.NotifyApplicationBackgrounded();
+                    }
+                });
                 return;
             }
 
@@ -49,110 +66,97 @@ internal static class WinUIReflectionInstrumentation
             {
                 active.StartView(name);
                 active.CaptureSessionReplayFullSnapshot(window);
-                AttachContentTree(active, window);
+                AttachContentTree(window);
             }
 
-            QueueFrameCompletion(active, window);
+            QueueFrameCompletion(window);
         });
-        AddEventHandler(window, "SizeChanged", () =>
+        AddEventHandler(window, "SizeChanged", (_, _) =>
         {
-            if (Volatile.Read(ref closed) != 0 || !TryGetActiveClient(out var active))
-            {
-                return;
-            }
+            if (!TryGetActiveClient(out var active)) return;
             var (width, height) = ReadSize(window);
             active.CaptureSessionReplayResize(name, width, height);
-            AttachContentTree(active, window);
+            AttachContentTree(window);
         });
-        AddEventHandler(window, "Closed", () =>
+        AddEventHandler(window, "Closed", (_, _) =>
         {
-            if (Interlocked.Exchange(ref closed, 1) == 0 && TryGetActiveClient(out var active))
-            {
-                active.StopView();
-            }
+            DetachWindow(window);
+            if (owner.TryGetTarget(out var active)) active.StopView();
         });
-        AttachContentTree(client, window);
+        AttachContentTree(window);
     }
 
-    private static void QueueBackgroundCheck(GuanceClient client)
+    private void PostToUi(Action<GuanceClient> action)
     {
-        var context = SynchronizationContext.Current;
-        if (context is null)
+        void Invoke(object? _)
         {
-            if (!WindowsApplicationActivation.IsCurrentProcessForeground())
-            {
-                client.NotifyApplicationBackgrounded();
-            }
-            return;
+            if (TryGetActiveClient(out var active)) action(active);
         }
 
-        context.Post(static state =>
-        {
-            if (state is GuanceClient active &&
-                !WindowsApplicationActivation.IsCurrentProcessForeground())
-            {
-                active.NotifyApplicationBackgrounded();
-            }
-        }, client);
+        if (uiContext is null) Invoke(null);
+        else uiContext.Post(Invoke, null);
     }
 
-    private static void QueueFrameCompletion(GuanceClient client, object window)
+    private void QueueFrameCompletion(object window)
     {
-        var compositionTarget = window.GetType().Assembly.GetType(
-            "Microsoft.UI.Xaml.Media.CompositionTarget");
-        var renderingEvent = compositionTarget?.GetRuntimeEvent("Rendering");
-        var handlerType = renderingEvent?.EventHandlerType;
-        if (renderingEvent is not null && handlerType is not null)
+        if (rendering is not null) return;
+        var compositionTarget = window.GetType().Assembly.GetType("Microsoft.UI.Xaml.Media.CompositionTarget");
+        if (compositionTarget is not null)
         {
-            Delegate? handler = null;
-            handler = CreateEventHandler(handlerType, (_, _) =>
+            rendering = ReflectionEventSubscription.TryCreateStatic(compositionTarget, "Rendering", (_, _) =>
             {
-                renderingEvent.RemoveEventHandler(null, handler);
-                if (TryGetActiveClient(out var active))
-                {
-                    active.NotifyApplicationFrameRendered();
-                }
+                rendering?.Dispose();
+                rendering = null;
+                if (TryGetActiveClient(out var active)) active.NotifyApplicationFrameRendered();
             });
-            renderingEvent.AddEventHandler(null, handler);
-            return;
+            if (rendering is not null) return;
         }
 
-        var context = SynchronizationContext.Current;
-        if (context is null)
-        {
-            client.NotifyApplicationFrameRendered();
-            return;
-        }
-
-        context.Post(static state =>
-        {
-            if (state is GuanceClient active)
-            {
-                active.NotifyApplicationFrameRendered();
-            }
-        }, client);
+        PostToUi(client => client.NotifyApplicationFrameRendered());
     }
 
-    private static void SetActiveClient(GuanceClient client)
+    internal static void Detach(GuanceClient client)
     {
-        lock (ActiveClientGate)
+        foreach (var entry in WindowAttachments)
         {
-            ActiveClient = new WeakReference<GuanceClient>(client);
+            var attachment = entry.Value;
+            if (attachment.owner.TryGetTarget(out var active) && ReferenceEquals(active, client))
+            {
+                attachment.DetachWindow(entry.Key);
+            }
         }
     }
 
-    private static bool TryGetActiveClient(out GuanceClient client)
+    private void DetachWindow(object window)
     {
-        lock (ActiveClientGate)
+        lock (WindowAttachments)
         {
-            if (ActiveClient is not null && ActiveClient.TryGetTarget(out client!))
-            {
-                return true;
-            }
+            if (Interlocked.Exchange(ref detached, 1) != 0) return;
+            WindowAttachments.Remove(window);
         }
+        if (uiContext is not null && uiThread != Environment.CurrentManagedThreadId)
+        {
+            uiContext.Post(_ => Unsubscribe(), null);
+            return;
+        }
+        Unsubscribe();
+    }
 
+    private void Unsubscribe()
+    {
+        rendering?.Dispose();
+        rendering = null;
+        foreach (var entry in subscriptions)
+        {
+            foreach (var subscription in entry.Value) subscription.Dispose();
+        }
+        subscriptions.Clear();
+    }
+
+    private bool TryGetActiveClient(out GuanceClient client)
+    {
         client = null!;
-        return false;
+        return Volatile.Read(ref detached) == 0 && owner.TryGetTarget(out client!);
     }
 
     private static string? ReadTitle(object window)
@@ -160,92 +164,92 @@ internal static class WinUIReflectionInstrumentation
         return window.GetType().GetRuntimeProperty("Title")?.GetValue(window) as string;
     }
 
-    private static void AttachContentTree(GuanceClient client, object window)
+    private void AttachContentTree(object window)
     {
         var content = window.GetType().GetRuntimeProperty("Content")?.GetValue(window);
         if (content is not null)
         {
-            AttachElementTree(client, content, new HashSet<object>());
+            AttachElementTree(content, new HashSet<object>());
         }
     }
 
-    private static void AttachElementTree(GuanceClient client, object element, ISet<object> visited)
+    private void AttachElementTree(object element, ISet<object> visited)
     {
         if (!visited.Add(element))
         {
             return;
         }
 
-        AttachElement(client, element);
+        AttachElement(element);
         foreach (var child in EnumerateChildren(element))
         {
-            AttachElementTree(client, child, visited);
+            AttachElementTree(child, visited);
         }
     }
 
-    private static void AttachElement(GuanceClient client, object element)
+    private void AttachElement(object element)
     {
-        if (ElementAttachments.TryGetValue(element, out _))
+        if (subscriptions.TryGetValue(element, out _))
         {
             return;
         }
 
-        ElementAttachments.Add(element, new AttachmentMarker());
+        subscriptions.Add(element, new());
         AddEventHandler(element, "PointerPressed", (_, _) => KeyboardInputActive = false);
         AddEventHandler(element, "KeyDown", (_, _) => KeyboardInputActive = true);
         AddEventHandler(element, "KeyUp", (_, _) => QueueKeyboardInputReset());
-        if (IsWebViewCandidate(element))
+        if (IsWebViewCandidate(element) && TryGetActiveClient(out var client))
         {
             client.AttachDiscoveredWebView(element);
         }
         AddEventHandler(element, "Loaded", (_, _) =>
         {
-            if (IsWebViewCandidate(element))
+            if (IsWebViewCandidate(element) && TryGetActiveClient(out var active))
             {
-                client.AttachDiscoveredWebView(element);
+                active.AttachDiscoveredWebView(element);
             }
-            AttachElementTree(client, element, new HashSet<object>());
+            AttachElementTree(element, new HashSet<object>());
         });
 
         if (HasTypeName(element, "ButtonBase", "Button", "HyperlinkButton", "AppBarButton", "AppBarToggleButton", "CommandBarFlyoutCommandBar"))
         {
-            AddEventHandler(element, "Click", (_, _) => TrackWinUIAction(client, element, "click"));
+            AddEventHandler(element, "Click", (_, _) => TrackWinUIAction(element, "click"));
         }
 
         if (HasTypeName(element, "MenuFlyoutItem", "ToggleMenuFlyoutItem", "NavigationViewItem", "TreeViewItem"))
         {
-            AddEventHandler(element, "Click", (_, _) => TrackWinUIAction(client, element, "menu"));
-            AddEventHandler(element, "Invoked", (_, _) => TrackWinUIAction(client, element, "menu"));
+            AddEventHandler(element, "Click", (_, _) => TrackWinUIAction(element, "menu"));
+            AddEventHandler(element, "Invoked", (_, _) => TrackWinUIAction(element, "menu"));
         }
 
         if (HasTypeName(element, "TextBox", "RichEditBox"))
         {
-            AddEventHandler(element, "GotFocus", (_, _) => TrackWinUIInputFocus(client, element));
-            AddEventHandler(element, "TextChanged", (_, _) => CaptureWinUIInputChange(client, element));
+            AddEventHandler(element, "GotFocus", (_, _) => TrackWinUIInputFocus(element));
+            AddEventHandler(element, "TextChanged", (_, _) => CaptureWinUIInputChange(element));
         }
 
         if (HasTypeName(element, "PasswordBox"))
         {
-            AddEventHandler(element, "GotFocus", (_, _) => TrackWinUIInputFocus(client, element));
-            AddEventHandler(element, "PasswordChanged", (_, _) => CaptureWinUIInputChange(client, element));
+            AddEventHandler(element, "GotFocus", (_, _) => TrackWinUIInputFocus(element));
+            AddEventHandler(element, "PasswordChanged", (_, _) => CaptureWinUIInputChange(element));
         }
 
         if (HasTypeName(element, "Selector", "ComboBox", "ListBox", "ListViewBase", "ListView", "GridView", "NavigationView", "TreeView"))
         {
-            AddEventHandler(element, "SelectionChanged", (_, _) => TrackWinUIAction(client, element, "selection"));
-            AddEventHandler(element, "SelectionChanged", (_, _) => AttachElementTree(client, element, new HashSet<object>()));
-            AddEventHandler(element, "ItemInvoked", (_, _) => TrackWinUIAction(client, element, "selection"));
+            AddEventHandler(element, "SelectionChanged", (_, _) => TrackWinUIAction(element, "selection"));
+            AddEventHandler(element, "SelectionChanged", (_, _) => AttachElementTree(element, new HashSet<object>()));
+            AddEventHandler(element, "ItemInvoked", (_, _) => TrackWinUIAction(element, "selection"));
         }
 
         if (HasTypeName(element, "ToggleButton", "CheckBox", "RadioButton", "AppBarToggleButton"))
         {
-            AddEventHandler(element, "Checked", (_, _) => TrackWinUIAction(client, element, "toggle"));
-            AddEventHandler(element, "Unchecked", (_, _) => TrackWinUIAction(client, element, "toggle"));
+            AddEventHandler(element, "Checked", (_, _) => TrackWinUIAction(element, "toggle"));
+            AddEventHandler(element, "Unchecked", (_, _) => TrackWinUIAction(element, "toggle"));
         }
 
         if (HasTypeName(element, "ToggleSwitch"))
         {
-            AddEventHandler(element, "Toggled", (_, _) => TrackWinUIAction(client, element, "toggle"));
+            AddEventHandler(element, "Toggled", (_, _) => TrackWinUIAction(element, "toggle"));
         }
     }
 
@@ -277,13 +281,12 @@ internal static class WinUIReflectionInstrumentation
         }
     }
 
-    private static void TrackWinUIAction(
-        GuanceClient client,
+    private void TrackWinUIAction(
         object element,
         string replayInteractionType,
         bool replayAsInput = false)
     {
-        if (!TryGetActiveClient(out client))
+        if (!TryGetActiveClient(out var client))
         {
             return;
         }
@@ -312,17 +315,17 @@ internal static class WinUIReflectionInstrumentation
         context.Post(_ => KeyboardInputActive = false, null);
     }
 
-    private static void TrackWinUIInputFocus(GuanceClient client, object element)
+    private void TrackWinUIInputFocus(object element)
     {
         if (CanTrackWinUIInput(element))
         {
-            TrackWinUIAction(client, element, "input", replayAsInput: true);
+            TrackWinUIAction(element, "input", replayAsInput: true);
         }
     }
 
-    private static void CaptureWinUIInputChange(GuanceClient client, object element)
+    private void CaptureWinUIInputChange(object element)
     {
-        if (!CanTrackWinUIInput(element) || !IsWinUIInputFocused(element) || !TryGetActiveClient(out client))
+        if (!CanTrackWinUIInput(element) || !IsWinUIInputFocused(element) || !TryGetActiveClient(out var client))
         {
             return;
         }
@@ -459,44 +462,15 @@ internal static class WinUIReflectionInstrumentation
         };
     }
 
-    private static void AddEventHandler(object target, string eventName, Action action)
+    private void AddEventHandler(object target, string eventName, Action<object?, object?> action)
     {
-        AddEventHandler(target, eventName, (_, _) => action());
-    }
-
-    private static void AddEventHandler(object target, string eventName, Action<object?, object?> action)
-    {
-        var eventInfo = target.GetType().GetRuntimeEvent(eventName);
-        var handlerType = eventInfo?.EventHandlerType;
-        if (eventInfo is null || handlerType is null)
+        var subscription = ReflectionEventSubscription.TryCreate(target, eventName, (sender, args) =>
         {
-            return;
+            if (Volatile.Read(ref detached) == 0) action(sender, args);
+        });
+        if (subscription is not null)
+        {
+            subscriptions.GetOrCreateValue(target).Add(subscription);
         }
-
-        eventInfo.AddEventHandler(target, CreateEventHandler(handlerType, action));
-    }
-
-    private static Delegate CreateEventHandler(
-        Type handlerType,
-        Action<object?, object?> action)
-    {
-        var invoke = handlerType.GetRuntimeMethods().First(method => method.Name == "Invoke");
-        var parameters = invoke.GetParameters()
-            .Select(parameter => Expression.Parameter(parameter.ParameterType, parameter.Name))
-            .ToArray();
-
-        Expression sender = parameters.Length > 0 ? Expression.Convert(parameters[0], typeof(object)) : Expression.Constant(null, typeof(object));
-        Expression args = parameters.Length > 1 ? Expression.Convert(parameters[1], typeof(object)) : Expression.Constant(null, typeof(object));
-        var body = Expression.Call(
-            Expression.Constant(action),
-            typeof(Action<object?, object?>).GetRuntimeMethod(nameof(Action.Invoke), new[] { typeof(object), typeof(object) })!,
-            sender,
-            args);
-        var lambda = Expression.Lambda(handlerType, body, parameters);
-        return lambda.Compile();
-    }
-
-    private sealed class AttachmentMarker
-    {
     }
 }
