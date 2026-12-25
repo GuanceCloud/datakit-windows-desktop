@@ -1,11 +1,11 @@
 #include "guance_qt_qml.hpp"
 
 #include "guance_qt_internal.hpp"
+#include "guance_qt_replay_capture.hpp"
 #include "guance_qt_replay_style.hpp"
 #include "guance_qt_replay_scene.hpp"
 
 #include <QCoreApplication>
-#include <QBuffer>
 #include <QJSValue>
 #include <QQmlProperty>
 #include <QQmlListReference>
@@ -391,7 +391,7 @@ bool isolatedQuickSurface(QQuickItem* target, const QRectF& scene, const QRectF&
 
 // A styled header cell may use a gradient instead of its Rectangle.color.
 // Paint just the color stops; its label stays a separate, maskable text frame.
-QColor headerGradient(QQuickItem* cell, QJsonObject& frame, const ReplayPrivacy& privacy,
+QColor headerGradient(QQuickItem* cell, int id, detail::ReplayCapture& capture, const ReplayPrivacy& privacy,
     const ReplayOptions& options, const QColor& fallback) {
     const auto value = cell->property("gradient");
     auto* gradient = value.userType() == qMetaTypeId<QJSValue>()
@@ -417,14 +417,8 @@ QColor headerGradient(QQuickItem* cell, QJsonObject& frame, const ReplayPrivacy&
     QPainter painter(&pixels);
     painter.fillRect(pixels.rect(), brush);
     painter.end();
-    QByteArray png;
-    QBuffer buffer(&png);
-    if (!buffer.open(QIODevice::WriteOnly) || !pixels.save(&buffer, "PNG") || png.size() > options.maxImageBytes) return first;
-    frame.insert("type", "image");
-    frame.insert("mimeType", "png");
-    frame.insert("base64", QString::fromLatin1(png.toBase64()));
-    frame.insert("isEmpty", false);
-    return Qt::transparent;
+    capture.addImage(id, std::move(pixels), {}, true);
+    return first;
 }
 
 bool appendItem(
@@ -438,7 +432,8 @@ bool appendItem(
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
     const QRectF& parentViewport,
-    QJsonArray& frames, bool embeddedScene = false) {
+    detail::ReplayCapture& capture, bool embeddedScene = false) {
+    auto& frames = capture.frames;
     if (item == nullptr) return false;
     const QString typeName = QString::fromLatin1(item->metaObject()->className());
     const bool nativeStyleItem = typeName.contains(QStringLiteral("StyleItem"));
@@ -485,7 +480,7 @@ bool appendItem(
     for (auto* child : children) {
         if (child->z() >= 0) break;
         if (!appendItem(child, window, windowCapture, captureAttempted, depth + 1, ids,
-                nodes, elapsed, options, childViewport, frames, embeddedScene) &&
+                nodes, elapsed, options, childViewport, capture, embeddedScene) &&
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     QString rawText = item->property("text").toString();
@@ -518,7 +513,8 @@ bool appendItem(
             options.largeImagePrivacyThreshold * options.largeImagePrivacyThreshold;
         const bool allowImage = privacy.image == ReplayImagePrivacy::maskNone ||
             (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large);
-        bool emittedImage = false;
+        frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+        frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
         if (allowImage && window != nullptr && options.maxImageDimension > 0 && options.maxImageBytes > 0 &&
             ((!spriteOrEffect && !embeddedScene) || isolatedQuickSurface(item, scene, viewport, options, elapsed))) {
             if (!captureAttempted) {
@@ -542,23 +538,9 @@ bool appendItem(
                             Qt::KeepAspectRatio,
                             Qt::SmoothTransformation);
                     }
-                    QByteArray encoded;
-                    QBuffer buffer(&encoded);
-                    buffer.open(QIODevice::WriteOnly);
-                    image.save(&buffer, "PNG");
-                    if (encoded.size() <= options.maxImageBytes) {
-                        frame.insert(QStringLiteral("type"), QStringLiteral("image"));
-                        frame.insert(QStringLiteral("mimeType"), QStringLiteral("png"));
-                        frame.insert(QStringLiteral("base64"), QString::fromLatin1(encoded.toBase64()));
-                        frame.insert(QStringLiteral("isEmpty"), false);
-                        emittedImage = true;
-                    }
+                    capture.addImage(frame.value("id").toInt(), std::move(image));
                 }
             }
-        }
-        if (!emittedImage) {
-            frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
-            frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
         }
     } else if (!text.isEmpty()) {
         frame.insert(QStringLiteral("type"), QStringLiteral("text"));
@@ -592,7 +574,7 @@ bool appendItem(
     QColor background = nativeStyle ? nativeControlColor(item, nativeInput) : qvariant_cast<QColor>(item->property("color"));
     if (rowBackground.isValid()) background = rowBackground;
     if (headerCell && item->inherits("QQuickRectangle") && frame.value("type") == "shape")
-        background = headerGradient(item, frame, privacy, options, background);
+        background = headerGradient(item, frame.value("id").toInt(), capture, privacy, options, background);
     style.insert(
         QStringLiteral("backgroundColor"),
         delegatedText || frame.value(QStringLiteral("type")).toString() == QStringLiteral("text")
@@ -619,13 +601,13 @@ bool appendItem(
     if (item->inherits("QQuickWindowContainer")) {
         auto* embedded = qobject_cast<QQuickWindow*>(item->property("window").value<QObject*>());
         if (embedded && embedded != window && embedded->isVisible())
-            detail::appendEmbeddedQuickWindow(embedded, scene, viewport, privacy, options, ids, depth, nodes, elapsed, frames);
+            detail::appendEmbeddedQuickWindow(embedded, scene, viewport, privacy, options, ids, depth, nodes, elapsed, capture);
     }
     for (QQuickItem* child : children) {
         if (child->z() < 0) continue;
         if (!appendItem(
                 child, window, windowCapture, captureAttempted,
-                depth + 1, ids, nodes, elapsed, options, childViewport, frames, embeddedScene) &&
+                depth + 1, ids, nodes, elapsed, options, childViewport, capture, embeddedScene) &&
             (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
     }
     return true;
@@ -717,17 +699,17 @@ public:
         }
         bool truncated = false;
         collecting = true;
-        const QJsonArray frames = detail::collectQmlReplayScene(window, options.replay, ids, &truncated);
+        auto scene = detail::captureQmlScene(window, options.replay, ids, &truncated);
         if (identityEpoch != ids.epoch()) {
             identityEpoch = ids.epoch();
             detail::clearReplayScene(QStringLiteral("qt_qml"));
         }
         collecting = false;
         const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
-        if (!frames.isEmpty()) {
+        if (!scene.frames.isEmpty()) {
             detail::submitReplayScene(
                 QStringLiteral("qt_qml"),
-                frames,
+                std::move(scene),
                 timestamp, window);
         }
         if (truncated) {
@@ -978,7 +960,8 @@ void QmlInstrumentation::captureSnapshot(QQuickWindow* window) { QmlMonitor::ins
 namespace detail {
 void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const QRectF& clip,
     const ReplayPrivacy& inherited, const ReplayOptions& options, ReplayNodeIds& ids,
-    int depth, int& nodes, QElapsedTimer& elapsed, QJsonArray& frames) {
+    int depth, int& nodes, QElapsedTimer& elapsed, ReplayCapture& capture) {
+    auto& frames = capture.frames;
     if (!window || bounds.isEmpty() || depth >= options.maxTreeDepth || nodes >= options.maxNodeCount) return;
     const QRectF visible = bounds.intersected(clip);
     if (visible.isEmpty()) return;
@@ -994,32 +977,36 @@ void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const
     frames.append(background);
     ++nodes;
     if (nested.privacy.hidden) return;
-    QJsonArray local;
-    QImage capture;
+    const auto start = frames.size();
+    QImage windowCapture;
     bool attempted = false;
-    appendItem(window->contentItem(), window, capture, attempted, depth + 1, ids, nodes, elapsed, nested,
-        visible.translated(-bounds.topLeft()), local, true);
-    for (const auto part : local) {
-        auto frame = part.toObject();
+    appendItem(window->contentItem(), window, windowCapture, attempted, depth + 1, ids, nodes, elapsed, nested,
+        visible.translated(-bounds.topLeft()), capture, true);
+    for (auto i = start; i < frames.size(); ++i) {
+        auto frame = frames.at(i).toObject();
         frame.insert("x", frame.value("x").toDouble() + bounds.x());
         frame.insert("y", frame.value("y").toDouble() + bounds.y());
-        frames.append(frame);
+        frames.replace(i, frame);
     }
 }
 QJsonArray collectQmlReplayScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
-    QJsonArray frames;
+    return captureQmlScene(window, options, ids, truncated).finish();
+}
+
+ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+    ReplayCapture capture(options.maxImageBytes);
     if (truncated != nullptr) *truncated = false;
-    if (window == nullptr) return frames;
+    if (window == nullptr) return capture;
     ids.prune();
     QElapsedTimer elapsed;
     elapsed.start();
-    QImage capture;
+    QImage windowCapture;
     bool attempted = false;
     int nodes = 0;
-    appendItem(window->contentItem(), window, capture, attempted, 0, ids, nodes, elapsed, options,
-        QRectF(QPointF(0, 0), window->size()), frames);
+    appendItem(window->contentItem(), window, windowCapture, attempted, 0, ids, nodes, elapsed, options,
+        QRectF(QPointF(0, 0), window->size()), capture);
     if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
-    return frames;
+    return capture;
 }
 
 void setQmlInstrumentationEnabled(bool enabled, const AutomaticInstrumentationOptions& options) {

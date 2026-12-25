@@ -14,12 +14,15 @@ class QQuickWindow;
 
 namespace guance::qt::detail {
 class ReplayNodeIds;
+class ReplayCapture;
 struct ReplayPrivacyResolver {
     static ReplayPrivacy resolve(const QObject* object, ReplayPrivacy inherited);
 };
 void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const QRectF& clip,
     const ReplayPrivacy& inherited, const ReplayOptions& options, ReplayNodeIds& ids,
-    int depth, int& nodes, QElapsedTimer& elapsed, QJsonArray& frames);
+    int depth, int& nodes, QElapsedTimer& elapsed, ReplayCapture& capture);
+ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated);
+ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated);
 // Private capture seams used by the monitors and native integration tests.
 GUANCE_WINDOWS_QT_EXPORT QJsonArray collectWidgetsReplayScene(
     QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated = nullptr);
@@ -36,7 +39,7 @@ void submitReplaySnapshot(
     qint64 timestampMs,
     const QString& viewId = {},
     QObject* window = nullptr);
-void submitReplayScene(const QString& source, const QJsonArray& frames, qint64 timestamp, QObject* window);
+void submitReplayScene(const QString& source, ReplayCapture capture, qint64 timestamp, QObject* window);
 void clearReplayScene(const QString& source);
 QByteArray replayIncrementalRecord(
     const QString& eventType,

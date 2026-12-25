@@ -293,6 +293,42 @@ void testTableReplay(QApplication& app) {
     assert(!fallback.contains("first") && fallback.contains("model"));
 }
 
+// A detailed image can take longer to compress than the entire GUI capture
+// budget. Rejection by the encoded byte limit must not hide later controls.
+void testReplayImageBudget(QApplication& app) {
+    QWidget window;
+    window.resize(320, 140);
+    QLabel image(&window), tail(&window);
+    image.setGeometry(0, 0, 100, 100);
+    tail.setGeometry(110, 0, 200, 30);
+    tail.setText("after-image");
+    QImage pixels(1024, 1024, QImage::Format_RGB32);
+    quint32 seed = 42;
+    for (int y = 0; y < pixels.height(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(pixels.scanLine(y));
+        for (int x = 0; x < pixels.width(); ++x) {
+            seed = seed * 1664525u + 1013904223u;
+            row[x] = 0xff000000u | (seed >> 8);
+        }
+    }
+    image.setPixmap(QPixmap::fromImage(pixels));
+    auto& sdk = Sdk::instance();
+    sdk.setReplayTextPrivacy(&window, ReplayTextPrivacy::allow);
+    sdk.setReplayImagePrivacy(&window, ReplayImagePrivacy::maskNone);
+    window.show();
+    app.processEvents();
+    detail::ReplayNodeIds ids;
+    ReplayOptions options;
+    options.maxImageBytes = 32768;
+    bool truncated = false;
+    const auto frames = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
+    std::fprintf(stderr, "image budget: truncated=%d, frames=%d\n", int(truncated), int(frames.size()));
+    assert(!truncated && "PNG encoding consumed the GUI traversal budget");
+    const auto first = findFrame(frames, ids.get(&image));
+    assert(first["type"] == "placeholder" && !first.contains("base64"));
+    assert(findFrame(frames, ids.get(&tail))["text"] == "after-image");
+}
+
 void testCustomPainting(QApplication& app) {
     class Chart final : public QWidget {
     public:
@@ -323,14 +359,8 @@ void testCustomPainting(QApplication& app) {
     detail::ReplayNodeIds ids;
     ReplayOptions options;
     auto collect = [&] {
-        // Cold image encoding may consume the capture budget before the child is visited.
-        // Compare complete scenes; a missing frame in a complete capture must still fail.
-        QJsonArray frames;
         bool truncated = false;
-        for (int attempt = 0; attempt < 3; ++attempt) {
-            frames = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
-            if (!truncated) return frames;
-        }
+        const auto frames = detail::collectWidgetsReplayScene(&window, options, ids, &truncated);
         assert(!truncated && "Custom painting did not produce a complete capture");
         return frames;
     };
@@ -452,6 +482,7 @@ int main(int argc, char** argv) {
     testComboPopup(app);
     testWidgets(app);
     testTableReplay(app);
+    testReplayImageBudget(app);
     testCustomPainting(app);
 #if defined(GUANCE_WINDOWS_QT_TEST_QML)
     testQml(app);

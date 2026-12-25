@@ -17,6 +17,7 @@
 
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
 #include <QWindow>
+#include "guance_qt_replay_capture.hpp"
 #endif
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
 #include <QWidget>
@@ -38,6 +39,7 @@ namespace guance::qt {
 namespace {
 
 std::atomic<uint64_t> replayViewGeneration{0};
+std::atomic<uint64_t> replaySceneRevision{0};
 
 void writeReplayViewFocus(bool focused) {
     const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
@@ -902,11 +904,15 @@ void Sdk::addLongTask(qint64 durationMilliseconds, const QString& stack) {
         stackValue.constData());
 }
 void Sdk::startSessionReplay() { guance_rum_start_session_replay(nativeHandle()); }
-void Sdk::stopSessionReplay() { guance_rum_stop_session_replay(nativeHandle()); }
+void Sdk::stopSessionReplay() {
+    ++replaySceneRevision;
+    guance_rum_stop_session_replay(nativeHandle());
+}
 
 void Sdk::setReplayTextPrivacy(QObject* object, ReplayTextPrivacy privacy) {
     if (object == nullptr) return;
     d_->updateOverride(object, [&](Private::ReplayOverride& value) {
+        if (!value.hasText || value.text != privacy) ++replaySceneRevision;
         value.text = privacy;
         value.hasText = true;
     });
@@ -923,6 +929,7 @@ void Sdk::setReplayTouchPrivacy(QObject* object, ReplayTouchPrivacy privacy) {
 void Sdk::setReplayImagePrivacy(QObject* object, ReplayImagePrivacy privacy) {
     if (object == nullptr) return;
     d_->updateOverride(object, [&](Private::ReplayOverride& value) {
+        if (!value.hasImage || value.image != privacy) ++replaySceneRevision;
         value.image = privacy;
         value.hasImage = true;
     });
@@ -930,6 +937,7 @@ void Sdk::setReplayImagePrivacy(QObject* object, ReplayImagePrivacy privacy) {
 void Sdk::setReplayHidden(QObject* object, bool hidden) {
     if (object == nullptr) return;
     d_->updateOverride(object, [&](Private::ReplayOverride& value) {
+        if (!value.hasHidden || value.hidden != hidden) ++replaySceneRevision;
         value.hidden = hidden;
         value.hasHidden = true;
     });
@@ -939,7 +947,9 @@ void Sdk::clearReplayPrivacy(QObject* object) {
     QMetaObject::Connection connection;
     {
         QMutexLocker lock(&d_->mutex);
-        connection = d_->replayOverrides.take(object).destroyed;
+        const auto previous = d_->replayOverrides.take(object);
+        if (previous.hasText || previous.hasImage || previous.hasHidden) ++replaySceneRevision;
+        connection = previous.destroyed;
     }
     QObject::disconnect(connection);
     detail::syncNativeReplayPrivacy(object);
@@ -1192,50 +1202,53 @@ void submitReplaySnapshot(
         }));
 }
 
+#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
 namespace {
 struct SceneSubmission {
     QString source;
     QPointer<QObject> window;
     uint64_t generation = 0;
+    uint64_t revision = 0;
     QJsonArray previous;
-    QJsonArray pending;
+    ReplayCapture pending;
     QSize previousViewport;
     QSize pendingViewport;
     qint64 timestamp = 0;
     bool hasPending = false;
-    bool busy = false;
 };
 std::shared_ptr<SceneSubmission> activeSceneSubmission;
 bool sceneSerializationBusy = false;
 
 void dispatchReplayScene(const std::shared_ptr<SceneSubmission>& state) {
-    if (state != activeSceneSubmission || sceneSerializationBusy || state->busy || !state->hasPending) return;
+    if (state != activeSceneSubmission || sceneSerializationBusy || !state->hasPending) return;
     auto* app = QCoreApplication::instance();
     if (app == nullptr || state->window.isNull()) return;
-    state->busy = true;
     sceneSerializationBusy = true;
     state->hasPending = false;
-    const auto frames = state->pending;
     const auto viewport = state->pendingViewport;
     const auto previous = viewport == state->previousViewport ? state->previous : QJsonArray{};
     const auto timestamp = state->timestamp;
-    state->pending = {};
     const QPointer<QCoreApplication> application(app);
     // Independent of application worker pools, with one task and one replaceable
     // pending scene. Slow serialization cannot grow an unbounded task queue.
     static QThreadPool pool;
     pool.setMaxThreadCount(1);
-    pool.start(new FunctionRunnable([state, frames, previous, viewport, timestamp, application]() {
-        const auto bounded = boundReplayScene(frames);
+    // Replacing the active view must immediately release its pending pixels,
+    // even while the previous image is still being encoded.
+    const std::weak_ptr<SceneSubmission> owner = state;
+    pool.start(new FunctionRunnable([owner, capture = std::exchange(state->pending, ReplayCapture{}),
+                                      previous, viewport, timestamp, application]() mutable {
+        const auto bounded = boundReplayScene(std::move(capture).finish());
         bool full = false;
         const auto record = replaySceneChange(previous, bounded, timestamp, full);
         if (application.isNull()) return;
-        QMetaObject::invokeMethod(application.data(), [state, bounded, viewport, timestamp, record, full]() {
-            state->busy = false;
+        QMetaObject::invokeMethod(application.data(), [owner, bounded, viewport, timestamp, record, full]() {
             sceneSerializationBusy = false;
-            if (activeSceneSubmission != state || state->window.isNull() ||
-                state->generation != replayViewGeneration.load() ||
+            const auto state = owner.lock();
+            if (!state || activeSceneSubmission != state || state->window.isNull() ||
+                state->generation != replayViewGeneration.load() || state->revision != replaySceneRevision.load() ||
                 !isAutomaticViewWindow(state->window.data())) {
+                if (activeSceneSubmission == state) activeSceneSubmission.reset();
                 if (activeSceneSubmission) dispatchReplayScene(activeSceneSubmission);
                 return;
             }
@@ -1272,28 +1285,30 @@ void clearReplayScene(const QString& source) {
     if (activeSceneSubmission && activeSceneSubmission->source == source) activeSceneSubmission.reset();
 }
 
-void submitReplayScene(const QString& source, const QJsonArray& frames, qint64 timestamp, QObject* window) {
+void submitReplayScene(const QString& source, ReplayCapture capture, qint64 timestamp, QObject* window) {
     if (window == nullptr || !isAutomaticViewWindow(window)) return;
     const auto generation = replayViewGeneration.load();
+    const auto revision = replaySceneRevision.load();
     if (!activeSceneSubmission || activeSceneSubmission->window != window ||
-        activeSceneSubmission->generation != generation || activeSceneSubmission->source != source) {
+        activeSceneSubmission->generation != generation || activeSceneSubmission->source != source ||
+        activeSceneSubmission->revision != revision) {
         activeSceneSubmission = std::make_shared<SceneSubmission>();
         activeSceneSubmission->source = source;
         activeSceneSubmission->window = window;
         activeSceneSubmission->generation = generation;
+        activeSceneSubmission->revision = revision;
     }
     auto& state = activeSceneSubmission;
-    state->pending = frames;
+    state->pending = std::move(capture);
     state->timestamp = timestamp;
     state->hasPending = true;
 #if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS)
     if (auto* widget = qobject_cast<QWidget*>(window)) state->pendingViewport = widget->size();
 #endif
-#if defined(GUANCE_WINDOWS_QT_HAS_WIDGETS) || defined(GUANCE_WINDOWS_QT_HAS_QML)
     if (auto* nativeWindow = qobject_cast<QWindow*>(window)) state->pendingViewport = nativeWindow->size();
-#endif
     dispatchReplayScene(state);
 }
+#endif
 
 QByteArray replayIncrementalRecord(
     const QString& eventType,

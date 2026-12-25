@@ -2,13 +2,13 @@
 
 #include "guance_qt_internal.hpp"
 #include "guance_qt_delegate_replay.hpp"
+#include "guance_qt_replay_capture.hpp"
 #include "guance_qt_replay_scene.hpp"
 #include "guance_qt_replay_style.hpp"
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
-#include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDial>
@@ -45,9 +45,9 @@ class WidgetReplayMapper {
 public:
     WidgetReplayMapper(QWidget* widget, const QJsonObject& base, const QRectF& viewport,
         const ReplayPrivacy& privacy, const ReplayOptions& options, ReplayNodeIds& ids,
-        int& nodes, QElapsedTimer& elapsed, QJsonArray& frames)
+        int& nodes, QElapsedTimer& elapsed, ReplayCapture& capture)
         : widget(widget), base(base), viewport(viewport), privacy(privacy), options(options),
-          ids(ids), nodes(nodes), elapsed(elapsed), frames(frames) {}
+          ids(ids), nodes(nodes), elapsed(elapsed), capture(capture), frames(capture.frames) {}
 
     WidgetMapping collect() {
         if (auto* view = qobject_cast<QGraphicsView*>(widget->parentWidget()); view && view->viewport() == widget) {
@@ -188,13 +188,13 @@ public:
 
     // Called only for a fallback shape. A custom paintEvent can have no Qt
     // metaobject or child nodes, so look for actual drawing, not class names.
-    QJsonObject unmappedPainting() const {
+    void captureUnmappedPainting() const {
         if (privacy.text != ReplayTextPrivacy::allow || privacy.image == ReplayImagePrivacy::maskAll ||
             widget->isWindow() || widget->layout() || qobject_cast<QFrame*>(widget) ||
             widget->inherits("QTabBar") || widget->inherits("QSplitterHandle") ||
-            widget->testAttribute(Qt::WA_PaintOnScreen) || !available()) return {};
+            widget->testAttribute(Qt::WA_PaintOnScreen) || !available()) return;
         if (const auto* scroll = qobject_cast<QAbstractScrollArea*>(widget->parentWidget());
-            scroll && scroll->viewport() == widget) return {};
+            scroll && scroll->viewport() == widget) return;
         // Editors and foreign renderers own their privacy and content mappings,
         // including any private implementation widgets beneath them.
         for (auto* owner = widget; owner; owner = owner->parentWidget()) {
@@ -202,10 +202,10 @@ public:
                 owner->inherits("QWindowContainer") || qobject_cast<QLineEdit*>(owner) ||
                 qobject_cast<QAbstractSpinBox*>(owner) || qobject_cast<QComboBox*>(owner) ||
                 owner->inherits("QTextEdit") || owner->inherits("QPlainTextEdit") ||
-                qobject_cast<QAbstractItemView*>(owner)) return {};
+                qobject_cast<QAbstractItemView*>(owner)) return;
             if (owner->isWindow()) break;
         }
-        return paintedSurface({}, nullptr);
+        paintedSurface({}, nullptr);
     }
 
 private:
@@ -217,6 +217,7 @@ private:
     ReplayNodeIds& ids;
     int& nodes;
     QElapsedTimer& elapsed;
+    ReplayCapture& capture;
     QJsonArray& frames;
     bool rootEmitted = false;
 
@@ -308,16 +309,10 @@ private:
                     if (std::all_of(pixels + 1, end, [first = *pixels](QRgb pixel) { return pixel == first; }))
                         return {};
                 }
-                QByteArray bytes;
-                QBuffer buffer(&bytes);
-                if (buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG") && bytes.size() <= options.maxImageBytes) {
-                    frame.remove("label");
-                    frame.insert("type", "image");
-                    frame.insert("mimeType", "png");
-                    frame.insert("base64", QString::fromLatin1(bytes.toBase64()));
-                    frame.insert("isEmpty", false);
-                    return frame;
-                }
+                // A clipped custom painting replaces the original shape's
+                // geometry only if its PNG fits the encoded byte limit.
+                capture.addImage(base.value("id").toInt(), std::move(image),
+                    label.isEmpty() ? part(base.value("id").toInt(), source) : QJsonObject{});
             }
         }
         return fallback;
@@ -359,12 +354,10 @@ private:
         if (privacy.image == ReplayImagePrivacy::maskNone || (privacy.image == ReplayImagePrivacy::maskLargeOnly && !large)) {
             const int size = std::min(options.maxImageDimension, std::max(local.width(), local.height()));
             const QPixmap pixmap = source.pixmap(QSize(size, size), widget->isEnabled() ? QIcon::Normal : QIcon::Disabled);
-            QByteArray bytes; QBuffer buffer(&bytes); buffer.open(QIODevice::WriteOnly); pixmap.save(&buffer, "PNG");
-            if (!bytes.isEmpty() && bytes.size() <= options.maxImageBytes) {
-                frame.insert("type", "image"); frame.insert("mimeType", "png"); frame.insert("base64", QString::fromLatin1(bytes.toBase64())); frame.insert("isEmpty", false);
-            }
+            capture.addImage(frame.value("id").toInt(), pixmap.toImage().copy());
         }
-        if (!frame.contains("type")) { frame.insert("type", "placeholder"); frame.insert("label", "Image"); }
+        frame.insert("type", "placeholder");
+        frame.insert("label", "Image");
         appendFrame(frame);
     }
     void indicatorFrame(int slot, const QRectF& rect, Qt::CheckState state, bool radio, int firstId = 0, int secondId = 0) {

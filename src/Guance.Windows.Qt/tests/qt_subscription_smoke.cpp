@@ -1,5 +1,7 @@
 #include "guance_qt_widgets.hpp"
 #include "guance_qt_qml.hpp"
+#include "guance_qt_internal.hpp"
+#include "guance_qt_replay_capture.hpp"
 #if defined(GUANCE_WINDOWS_QT_HAS_NETWORK)
 #include "guance_qt_network.hpp"
 #include <QNetworkReply>
@@ -13,6 +15,8 @@
 #include <QApplication>
 #include <QEventLoop>
 #include <QQuickWindow>
+#include <QSemaphore>
+#include <QThread>
 #include <QTimer>
 #include <iostream>
 
@@ -27,6 +31,83 @@ QTimer* pollTimerForTest(QWebEnginePage* page);
 
 namespace {
 using namespace guance::qt;
+
+bool pixelBudget() {
+    detail::ReplayCapture capture(32768);
+    for (int id = 1; id <= 3; ++id) {
+        QImage image(1024, 1024, QImage::Format_ARGB32);
+        image.fill(id == 1 ? Qt::red : Qt::blue);
+        capture.addImage(id, std::move(image));
+        capture.frames.prepend(QJsonObject{{"id", id}, {"type", "placeholder"}, {"label", "Image"}});
+    }
+    const auto frames = std::move(capture).finish();
+    auto color = [&](int index) {
+        const auto data = frames.at(index).toObject().value("base64").toString().toLatin1();
+        return QImage::fromData(QByteArray::fromBase64(data), "PNG").pixelColor(0, 0);
+    };
+    // Two 4 MiB images fit. The third keeps its placeholder even though the
+    // PNG would be small. Reversing the frames must preserve node identity.
+    return frames.first().toObject().value("type") == "placeholder" &&
+        !frames.first().toObject().contains("base64") && color(1) == Qt::blue && color(2) == Qt::red;
+}
+
+// QImage invokes its cleanup function when its last owner releases the pixels.
+// Pause there to exercise backpressure without timing a particular PNG codec.
+struct PixelProbe {
+    QRgb pixel = qRgb(10, 20, 30);
+    bool worker = false;
+    QSemaphore released, resume;
+
+    static void cleanup(void* context) {
+        auto& probe = *static_cast<PixelProbe*>(context);
+        probe.worker = QThread::currentThread() != qApp->thread();
+        probe.released.release();
+        if (probe.worker) probe.resume.tryAcquire(1, 5000);
+    }
+
+    void submit(QQuickWindow& window, int timestamp) {
+        detail::ReplayCapture capture(32768);
+        capture.frames.append(QJsonObject{{"id", 1}, {"type", "placeholder"}});
+        capture.addImage(1, QImage(reinterpret_cast<uchar*>(&pixel), 1, 1, QImage::Format_RGB32, cleanup, this));
+        detail::submitReplayScene("qt_qml", std::move(capture), timestamp, &window);
+    }
+
+    bool wait() {
+        QElapsedTimer timer;
+        timer.start();
+        while (timer.elapsed() < 5000) {
+            QCoreApplication::processEvents();
+            if (released.tryAcquire(1, 5)) return true;
+        }
+        return false;
+    }
+};
+
+bool encoding() {
+    if (!pixelBudget()) return false;
+    QQuickWindow window;
+    detail::activateAutomaticView(&window, {}, false);
+    static PixelProbe first, superseded, oldView, latest, stale;
+    first.submit(window, 1);
+    bool ok = first.wait() && first.worker;
+    superseded.submit(window, 2);
+    oldView.submit(window, 3);
+    ok &= superseded.released.tryAcquire() && !superseded.worker;
+    QQuickWindow next;
+    detail::activateAutomaticView(&next, {}, false);
+    latest.submit(next, 4);
+    ok &= oldView.released.tryAcquire() && !oldView.worker;
+    first.resume.release();
+    ok &= latest.wait() && latest.worker;
+    stale.submit(next, 5);
+    Sdk::instance().setReplayImagePrivacy(&next, ReplayImagePrivacy::maskAll);
+    latest.resume.release();
+    ok &= stale.wait() && !stale.worker;
+    stale.resume.release();
+    detail::deactivateAutomaticView(&next);
+    detail::clearReplayScene("qt_qml");
+    return ok;
+}
 
 struct SignalCount : QObject {
     static int receiversOf(QObject* source, const char* signal) {
@@ -181,6 +262,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     if (argc != 2) return 2;
     const auto scenario = QByteArray(argv[1]);
+    if (scenario == "encoding") return encoding() ? 0 : 1;
     if (scenario == "privacy") return privacy() ? 0 : 1;
 #if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
     if (scenario == "polling") return polling() ? 0 : 1;

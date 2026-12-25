@@ -12,7 +12,6 @@
 #include <QAbstractSpinBox>
 #include <QAbstractScrollArea>
 #include <QApplication>
-#include <QBuffer>
 #include <QComboBox>
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -210,7 +209,8 @@ bool appendWidget(
     int& nodeCount,
     QElapsedTimer& elapsed,
     const ReplayOptions& options,
-    QJsonArray& wireframes) {
+    detail::ReplayCapture& capture) {
+    auto& wireframes = capture.frames;
     if (widget == nullptr || !widget->isVisible() ||
         depth > options.maxTreeDepth || nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50) {
         return false;
@@ -251,13 +251,13 @@ bool appendWidget(
     }
 
     auto mapping = detail::WidgetMapping::children;
-    detail::WidgetReplayMapper mapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, wireframes);
+    detail::WidgetReplayMapper mapper(widget, frame, viewport, privacy, options, ids, nodeCount, elapsed, capture);
 #if defined(GUANCE_WINDOWS_QT_HAS_QUICK_WIDGETS)
     if (widget->inherits("QQuickWidget")) {
         auto* quick = static_cast<QQuickWidget*>(widget)->quickWindow();
         frame.insert("type", "shape");
         wireframes.append(frame);
-        detail::appendEmbeddedQuickWindow(quick, bounds, viewport, privacy, options, ids, depth, nodeCount, elapsed, wireframes);
+        detail::appendEmbeddedQuickWindow(quick, bounds, viewport, privacy, options, ids, depth, nodeCount, elapsed, capture);
     } else
 #endif
     {
@@ -298,23 +298,11 @@ bool appendWidget(
                         Qt::KeepAspectRatio,
                         Qt::SmoothTransformation);
                 }
-                QByteArray encoded;
-                QBuffer buffer(&encoded);
-                buffer.open(QIODevice::WriteOnly);
-                pixmap.save(&buffer, "PNG");
-                if (encoded.size() <= options.maxImageBytes) {
-                    frame.insert(QStringLiteral("type"), QStringLiteral("image"));
-                    frame.insert(QStringLiteral("mimeType"), QStringLiteral("png"));
-                    frame.insert(QStringLiteral("base64"), QString::fromLatin1(encoded.toBase64()));
-                    frame.insert(QStringLiteral("isEmpty"), false);
-                    emittedImage = true;
-                }
+                capture.addImage(frame.value("id").toInt(), pixmap.toImage().copy());
             }
-            if (!emittedImage) {
-                frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
-                frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
-                emittedImage = true;
-            }
+            frame.insert(QStringLiteral("type"), QStringLiteral("placeholder"));
+            frame.insert(QStringLiteral("label"), QStringLiteral("Image"));
+            emittedImage = true;
         }
         if (!emittedImage && !text.isEmpty()) {
             frame.insert(QStringLiteral("type"), QStringLiteral("text"));
@@ -339,10 +327,7 @@ bool appendWidget(
                     {"right", padding}, {"bottom", padding}}}});
         } else if (!emittedImage) {
             frame.insert(QStringLiteral("type"), QStringLiteral("shape"));
-            if (textOwner == widget) {
-                const auto painting = mapper.unmappedPainting();
-                if (!painting.isEmpty()) frame = painting;
-            }
+            if (textOwner == widget) mapper.captureUnmappedPainting();
         }
         QJsonObject style;
         QColor background(Qt::transparent);
@@ -383,7 +368,7 @@ bool appendWidget(
     const auto children = widget->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget* child : children) {
         if (isPopupWindow(child)) continue;
-        if (!appendWidget(child, origin, viewSize, depth + 1, ids, nodeCount, elapsed, options, wireframes) &&
+        if (!appendWidget(child, origin, viewSize, depth + 1, ids, nodeCount, elapsed, options, capture) &&
             (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
             break;
         }
@@ -468,16 +453,16 @@ public:
             !detail::isAutomaticViewWindow(window)) return;
         QScopedValueRollback<bool> guard(capturing, true);
         bool truncated = false;
-        const QJsonArray wireframes = detail::collectWidgetsReplayScene(window, options.replay, ids, &truncated);
+        auto scene = detail::captureWidgetsScene(window, options.replay, ids, &truncated);
         if (identityEpoch != ids.epoch()) {
             identityEpoch = ids.epoch();
             detail::clearReplayScene(QStringLiteral("qt_widgets"));
         }
         const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
-        if (!wireframes.isEmpty()) {
+        if (!scene.frames.isEmpty()) {
             detail::submitReplayScene(
                 QStringLiteral("qt_widgets"),
-                wireframes,
+                std::move(scene),
                 timestamp, window);
         }
         if (truncated) {
@@ -762,15 +747,19 @@ void WidgetsInstrumentation::captureSnapshot(QWidget* window) { WidgetsMonitor::
 
 namespace detail {
 QJsonArray collectWidgetsReplayScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
-    QJsonArray frames;
+    return captureWidgetsScene(window, options, ids, truncated).finish();
+}
+
+ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+    ReplayCapture capture(options.maxImageBytes);
     if (truncated != nullptr) *truncated = false;
-    if (window == nullptr) return frames;
+    if (window == nullptr) return capture;
     ids.prune();
     QElapsedTimer elapsed;
     elapsed.start();
     int nodes = 0;
     const QPoint origin = window->mapToGlobal(QPoint(0, 0));
-    appendWidget(window, origin, window->size(), 0, ids, nodes, elapsed, options, frames);
+    appendWidget(window, origin, window->size(), 0, ids, nodes, elapsed, options, capture);
     // Qt popups paint above the owner and can extend beyond the opening control.
     auto* popup = QApplication::activePopupWidget();
     if (popup && popup != window && viewWindowFor(popup) == window) {
@@ -781,11 +770,11 @@ QJsonArray collectWidgetsReplayScene(QWidget* window, const ReplayOptions& optio
             popup = parent ? parent->window() : nullptr;
         }
         for (auto* overlay : overlays) {
-            appendWidget(overlay, origin, window->size(), 0, ids, nodes, elapsed, options, frames);
+            appendWidget(overlay, origin, window->size(), 0, ids, nodes, elapsed, options, capture);
         }
     }
     if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
-    return frames;
+    return capture;
 }
 
 void setWidgetsInstrumentationEnabled(bool enabled, const AutomaticInstrumentationOptions& options) {
