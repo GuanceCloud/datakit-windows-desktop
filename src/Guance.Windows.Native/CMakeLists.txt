@@ -436,6 +436,18 @@ if(BUILD_TESTING)
         set_tests_properties(native_context_concurrency_smoke PROPERTIES TIMEOUT 90)
         list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_context_concurrency_smoke)
 
+        # Exercise the internal diagnostics without adding test exports to the SDK DLL.
+        add_executable(native_resource_capacity_smoke
+            tests/native_resource_capacity_smoke.cpp $<TARGET_OBJECTS:guance_windows_native>)
+        target_include_directories(native_resource_capacity_smoke PRIVATE include src)
+        target_compile_features(native_resource_capacity_smoke PRIVATE cxx_std_17)
+        target_link_libraries(native_resource_capacity_smoke PRIVATE
+            $<TARGET_PROPERTY:guance_windows_native,LINK_LIBRARIES> psapi)
+        foreach(scenario growth oldest concurrent paired)
+            add_test(NAME native_resource_capacity_${scenario} COMMAND native_resource_capacity_smoke ${scenario})
+        endforeach()
+        list(APPEND GUANCE_WINDOWS_NATIVE_LOCAL_TARGETS native_resource_capacity_smoke)
+
         add_executable(
             native_application_launch_auto_smoke
             tests/native_application_launch_auto_smoke.cpp)

@@ -41,77 +41,72 @@ public sealed class WinFormsViewLifecycleTests
         using var first = new TestForm { Name = "FirstWindow", Text = "FirstWindow" };
         using var second = new TestForm { Name = "SecondWindow", Text = "SecondWindow" };
         using var inactive = new TestForm { Name = "InactiveWindow", Text = "InactiveWindow", ActivateOnShow = false };
-        using var timer = new Forms.Timer { Interval = 250 };
-        Exception? failure = null;
-        string? firstId = null;
-        string? secondId = null;
-        var stage = 0;
+
         // Exactly the sample's order: enable collection before the first Form is shown.
         client.EnableAutomaticInstrumentation(new AutomaticInstrumentationOptions
         {
             EnableWinForms = true, EnableWpf = false, EnableWinUI = false, EnableWebView = false,
             EnableAppLaunch = false, EnableHttpClient = false, EnableUiThreadBlock = false, EnableUnhandledException = false
         });
-        timer.Tick += (_, _) =>
+
+        async Task ExerciseWindowsAsync()
         {
             try
             {
-                if (stage == 0)
-                {
-                    Assert.True(client.GetDiagnosticsSnapshot().HasActiveView,
-                        $"First Idle failed to create the main window View. Visible={first.Visible}, active={Forms.Form.ActiveForm?.Name}, focused={first.ContainsFocus}");
-                    firstId = client.GetActiveViewCorrelation().Id;
-                    Assert.Equal("FirstWindow", client.GetActiveViewCorrelation().Name);
-                    first.RaiseActivation();
-                    first.RaiseActivation();
-                    Assert.Equal(firstId, client.GetActiveViewCorrelation().Id);
-                    second.Show();
-                    second.Activate();
-                }
-                else if (stage == 1)
-                {
-                    secondId = client.GetActiveViewCorrelation().Id;
-                    Assert.NotEqual(firstId, secondId);
-                    Assert.Equal("SecondWindow", client.GetActiveViewCorrelation().Name);
-                    second.RaiseActivation();
-                    Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
-                    inactive.Show();
-                }
-                else if (stage == 2)
-                {
-                    Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
-                    inactive.Close();
-                    Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
-                    first.Activate();
-                }
-                else if (stage == 3)
-                {
-                    var returnedId = client.GetActiveViewCorrelation().Id;
-                    Assert.NotEqual(firstId, returnedId);
-                    Assert.Equal("FirstWindow", client.GetActiveViewCorrelation().Name);
-                    second.Close();
-                    Assert.Equal(returnedId, client.GetActiveViewCorrelation().Id);
-                    first.RaiseActivation();
-                    Assert.Equal(returnedId, client.GetActiveViewCorrelation().Id);
-                    first.Close();
-                    Assert.False(client.GetDiagnosticsSnapshot().HasActiveView);
-                    timer.Stop();
-                }
-                stage++;
+                await NextIdleAsync();
+                first.AssertActive();
+                Assert.True(client.GetDiagnosticsSnapshot().HasActiveView);
+                var firstId = client.GetActiveViewCorrelation().Id;
+                Assert.Equal("FirstWindow", client.GetActiveViewCorrelation().Name);
+                first.Reactivate();
+                first.Reactivate();
+                Assert.Equal(firstId, client.GetActiveViewCorrelation().Id);
+
+                second.Show();
+                await NextIdleAsync();
+                second.AssertActive();
+                var secondId = client.GetActiveViewCorrelation().Id;
+                Assert.NotEqual(firstId, secondId);
+                Assert.Equal("SecondWindow", client.GetActiveViewCorrelation().Name);
+                second.Reactivate();
+                Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
+
+                inactive.Show();
+                await NextIdleAsync();
+                Assert.Equal(0, inactive.Activations);
+                Assert.False(inactive.ContainsFocus);
+                second.AssertActive();
+                Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
+                inactive.Close();
+                Assert.Equal(secondId, client.GetActiveViewCorrelation().Id);
+
+                first.SelectAndVerifyActivation();
+                await NextIdleAsync();
+                first.AssertActive();
+                var returnedId = client.GetActiveViewCorrelation().Id;
+                Assert.NotEqual(firstId, returnedId);
+                Assert.NotEqual(secondId, returnedId);
+                Assert.Equal("FirstWindow", client.GetActiveViewCorrelation().Name);
+                second.Close();
+                Assert.Equal(returnedId, client.GetActiveViewCorrelation().Id);
+                first.Reactivate();
+                Assert.Equal(returnedId, client.GetActiveViewCorrelation().Id);
             }
-            catch (Exception ex)
+            finally
             {
-                failure = ex;
-                timer.Stop();
                 first.Close();
             }
-        };
-        first.Shown += (_, _) => timer.Start();
+            Assert.False(client.GetDiagnosticsSnapshot().HasActiveView);
+        }
+
+        Task? scenario = null;
+        first.Shown += (_, _) => scenario = ExerciseWindowsAsync();
         try
         {
             Forms.Application.Run(first);
-            if (failure is not null) throw failure;
-            Assert.Equal(4, stage);
+            Assert.NotNull(scenario);
+            Assert.True(scenario.IsCompleted, "The message loop exited before the window scenario completed.");
+            scenario.GetAwaiter().GetResult();
             client.FlushAsync().GetAwaiter().GetResult();
             var views = queue.PeekAsync(100, CancellationToken.None).GetAwaiter().GetResult()
                 .Where(item => item.Line.StartsWith("view,")).ToArray();
@@ -119,12 +114,24 @@ public sealed class WinFormsViewLifecycleTests
             Assert.Equal(3, views.Count(item => item.Line.Contains("is_active=true")));
             Assert.Equal(3, views.Count(item => item.Line.Contains("is_active=false")));
             Assert.DoesNotContain(views, item => item.Line.Contains("view_name=InactiveWindow"));
+            Assert.DoesNotContain(views, item => item.Line.Contains("view_name=Transient"));
         }
         finally { client.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
     }
 
+    // The SDK discovers open forms on Application.Idle. Wait for that actual message-loop boundary.
+    private static async Task NextIdleAsync()
+    {
+        var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnIdle(object? sender, EventArgs args) => idle.TrySetResult();
+        Forms.Application.Idle += OnIdle;
+        try { await idle.Task.WaitAsync(TimeSpan.FromSeconds(4)); }
+        finally { Forms.Application.Idle -= OnIdle; }
+    }
+
     private sealed class TestForm : Forms.Form
     {
+        public int Activations { get; private set; }
         public bool ActivateOnShow { get; set; } = true;
         protected override bool ShowWithoutActivation => !ActivateOnShow;
         public TestForm()
@@ -132,8 +139,33 @@ public sealed class WinFormsViewLifecycleTests
             ShowInTaskbar = false;
             StartPosition = Forms.FormStartPosition.Manual;
             Location = new System.Drawing.Point(-30000, -30000);
+            Activated += (_, _) => Activations++;
         }
-        public void RaiseActivation() => OnActivated(EventArgs.Empty);
+
+        public void AssertActive()
+        {
+            Assert.True(ContainsFocus, $"{Name} did not receive focus on the UI thread.");
+            Assert.True(Activations > 0, $"{Name} did not receive Activated.");
+        }
+
+        public void SelectAndVerifyActivation()
+        {
+            // Select switches windows on this UI thread even when the desktop is disconnected.
+            var previous = Activations;
+            Select();
+            AssertActive();
+            Assert.True(Activations > previous, $"{Name} did not receive a new Activated event.");
+        }
+
+        public void Reactivate()
+        {
+            // Transfer focus and return before the next Idle, so no other tracked View starts.
+            using var transient = new TestForm { Name = "Transient" };
+            transient.Show();
+            Assert.True(transient.ContainsFocus);
+            Assert.False(ContainsFocus);
+            SelectAndVerifyActivation();
+        }
     }
 
     private sealed class RetryTransport : IDatawayTransport

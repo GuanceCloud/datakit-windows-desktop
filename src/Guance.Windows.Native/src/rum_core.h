@@ -14,6 +14,7 @@
 #include <array>
 #include <chrono>
 #include <condition_variable>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -65,6 +66,9 @@ struct Config {
 };
 
 struct NativeDiagnostics {
+    std::size_t active_resource_count = 0;
+    std::size_t active_resource_peak_count = 0;
+    uint64_t resource_capacity_eviction_count = 0;
     int64_t rum_events_enqueued = 0;
     int64_t rum_upload_success_count = 0;
     int64_t rum_upload_retry_count = 0;
@@ -285,7 +289,12 @@ private:
     Tags user_tags_;
     std::optional<View> active_view_;
     std::unordered_map<std::string, Action> active_actions_;
-    std::unordered_map<std::string, Resource> resources_;
+    // Both indexes are protected by mutex_. Stop unlinks the list node immediately.
+    std::list<Resource> resource_order_;
+    std::unordered_map<std::string, std::list<Resource>::iterator> resources_;
+    std::size_t active_resource_peak_count_ = 0;
+    uint64_t resource_capacity_eviction_count_ = 0;
+    std::chrono::steady_clock::time_point next_resource_capacity_log_{};
     // Destroy the Replay module before its host cache quota, including on construction failure.
     std::shared_ptr<CacheQuota> cache_quota_;
     std::unique_ptr<QueueStore> queue_;
@@ -303,7 +312,7 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable action_timeout_cv_;
     std::thread action_timeout_thread_;
-    bool action_timeout_stopping_ = false;
+    bool stopping_ = false;
     mutable std::mutex log_mutex_;
     mutable std::shared_mutex data_modifier_mutex_;
     mutable std::mutex upload_mutex_;

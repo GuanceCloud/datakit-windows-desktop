@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using Guance.Windows.Queue;
@@ -45,9 +45,7 @@ public sealed class GuanceClient : IAsyncDisposable
     private readonly INetworkStateProvider networkState;
     private readonly WebViewInstrumentationManager webViewInstrumentation;
     private readonly ApplicationLaunchTracker applicationLaunch;
-    private readonly ConcurrentDictionary<string, ActiveResource> resources = new(StringComparer.Ordinal);
-    // Diagnostic requests own their IDs. A missing Stop must not keep resource state alive.
-    private readonly ConditionalWeakTable<string, ActiveResource> observedResources = new();
+    private readonly ActiveResourceStore resources = new();
     private readonly ConcurrentDictionary<string, ActiveAction> actions = new(StringComparer.Ordinal);
     private readonly ActionTrackingTiming actionTiming;
     private readonly Dictionary<string, object?> globalContext = new(StringComparer.Ordinal);
@@ -228,7 +226,7 @@ public sealed class GuanceClient : IAsyncDisposable
                 session.IsErrorSampled,
                 activeView is not null,
                 actions.Count,
-                resources.Count + observedResources.Count(),
+                resources.Snapshot().ActiveResourceCount,
                 Interlocked.Read(ref rumEventsEnqueued),
                 Interlocked.Read(ref rumEventsDroppedBySampling),
                 Interlocked.Read(ref rumUploadSuccessCount),
@@ -582,27 +580,41 @@ public sealed class GuanceClient : IAsyncDisposable
 
     /// <summary>Starts a manually tracked RUM Resource and returns its identifier.</summary>
     public string StartResource(string url, string method, IReadOnlyDictionary<string, object?>? properties = null)
-        => StartResourceCore(url, method, properties, observed: false);
+    {
+        var resource = CreateResource(url, method, properties);
+        ReportResourceCapacity(resources.Add(resource));
+        return resource.Id;
+    }
 
-    internal string StartObservedResource(string url, string method)
-        => StartResourceCore(url, method, null, observed: true);
+    internal void StartObservedResource(HttpDiagnosticObserver owner, HttpRequestMessage request, string? traceId, string? spanId)
+    {
+        var resource = CreateResource(request.RequestUri?.ToString() ?? string.Empty, request.Method.Method, null);
+        ReportResourceCapacity(resources.Add(request, owner, new HttpDiagnosticObserver.ActiveHttpResource(
+            owner.Identity, resource, traceId, spanId, Stopwatch.GetTimestamp())));
+    }
 
-    private string StartResourceCore(string url, string method, IReadOnlyDictionary<string, object?>? properties, bool observed)
+    private ActiveResource CreateResource(string url, string method, IReadOnlyDictionary<string, object?>? properties)
     {
         session.Touch();
-        var resourceId = Guid.NewGuid().ToString("N");
-        var resource = new ActiveResource(resourceId, url, method, SnapshotView(), SnapshotAction(), Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), properties);
-        if (observed) observedResources.Add(resourceId, resource);
-        else resources[resourceId] = resource;
-        // A handler already in flight may start tracking after shutdown cleared the map.
-        if (Volatile.Read(ref shutdownCompletion) is not null) CancelResource(resourceId);
-        return resourceId;
+        return new ActiveResource(Guid.NewGuid().ToString("N"), url, method, SnapshotView(), SnapshotAction(),
+            Clock.UnixTimeNanoseconds(), Stopwatch.StartNew(), properties);
     }
 
-    internal void CancelResource(string resourceId)
+    internal ResourceStoreSnapshot ResourceDiagnostics => resources.Snapshot();
+
+    private void ReportResourceCapacity(ResourceStoreSnapshot? report)
     {
-        if (!resources.TryRemove(resourceId, out _)) observedResources.Remove(resourceId);
+        if (report is not { } snapshot) return;
+        EmitDiagnostic(RumDiagnosticLevel.Debug, "resource_capacity",
+            $"Resource capacity reached active={snapshot.ActiveResourceCount} peak={snapshot.ActiveResourcePeakCount} evictions={snapshot.ResourceCapacityEvictionCount}");
     }
+
+    internal void CancelResource(string resourceId) => resources.Remove(resourceId);
+
+    internal HttpDiagnosticObserver.ActiveHttpResource? TakeObservedResource(HttpRequestMessage request, HttpDiagnosticObserver owner)
+        => resources.Remove(request, owner);
+
+    internal void CancelObservedResources(HttpDiagnosticObserver owner) => resources.CancelObserved(owner);
 
     /// <summary>Stops a RUM Resource using explicit phase timing information.</summary>
     public void StopResource(
@@ -644,12 +656,23 @@ public sealed class GuanceClient : IAsyncDisposable
         string? errorMessage = null,
         IReadOnlyDictionary<string, object?>? properties = null)
     {
-        if (!resources.TryRemove(resourceId, out var resource) &&
-            (!observedResources.TryGetValue(resourceId, out resource) || !observedResources.Remove(resourceId)))
-        {
-            return;
-        }
+        if (resources.Remove(resourceId) is not { } resource) return;
+        CompleteResource(resource, statusCode, responseSize, requestSize, resourceType, requestHeader,
+            responseHeader, errorStack, errorMessage, properties);
+    }
 
+    internal void CompleteResource(
+        ActiveResource resource,
+        int statusCode,
+        long responseSize = -1,
+        long requestSize = -1,
+        string? resourceType = null,
+        string? requestHeader = null,
+        string? responseHeader = null,
+        string? errorStack = null,
+        string? errorMessage = null,
+        IReadOnlyDictionary<string, object?>? properties = null)
+    {
         var duration = GetInt64(properties, ResourceDurationOverride) ??
                        Clock.DurationNanoseconds(resource.Duration);
         var uri = TryCreateUri(resource.Url);
@@ -864,13 +887,13 @@ public sealed class GuanceClient : IAsyncDisposable
             catch (Exception ex) { failure ??= ex; }
         }
 
+        // Stop accepting late starts before detaching handlers that may still be running.
+        resources.Close();
         Run(() => automaticInstrumentation?.Dispose());
         automaticInstrumentation = null;
         Run(() => WinUIReflectionInstrumentation.Detach(this));
         Run(webViewInstrumentation.Dispose);
         Run(() => StopView());
-        resources.Clear();
-        observedResources.Clear();
         try
         {
             // Keep shutdown bounded. Older ready batches remain durable for the next process.
@@ -1960,7 +1983,7 @@ public sealed class GuanceClient : IAsyncDisposable
         public Dictionary<string, object?> Properties { get; } = new(StringComparer.Ordinal);
     }
 
-    private sealed record ActiveViewSnapshot(string Id, string Name, string? Referrer);
+    internal sealed record ActiveViewSnapshot(string Id, string Name, string? Referrer);
 
     private sealed record ActiveAction(string Id, string Name, string Type, ActiveViewSnapshot? View, long StartTime, Stopwatch Duration, bool NeedWait, IReadOnlyDictionary<string, object?>? InitialProperties)
     {
@@ -1975,9 +1998,9 @@ public sealed class GuanceClient : IAsyncDisposable
 
     private sealed record ActionTimeoutState(GuanceClient Client, string ActionId);
 
-    private sealed record ActiveActionSnapshot(string Id, string Name);
+    internal sealed record ActiveActionSnapshot(string Id, string Name);
 
-    private sealed record ActiveResource(
+    internal sealed record ActiveResource(
         string Id,
         string Url,
         string Method,

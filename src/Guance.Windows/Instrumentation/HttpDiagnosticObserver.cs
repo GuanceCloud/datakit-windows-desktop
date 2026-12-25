@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
@@ -9,9 +8,12 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
 {
     private readonly GuanceClient client;
     private readonly object gate = new();
-    private readonly ConditionalWeakTable<HttpRequestMessage, ActiveHttpResource> resources = new();
     private volatile bool disposed;
     private readonly List<IDisposable> subscriptions = new();
+
+    internal bool IsDisposed => disposed;
+    // A live request must not root the observer or its client through the dependent handle.
+    internal object Identity { get; } = new();
 
     public HttpDiagnosticObserver(GuanceClient client)
     {
@@ -55,19 +57,10 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
         {
             if (disposed) return;
             disposed = true;
-            foreach (var entry in resources) client.CancelResource(entry.Value.ResourceId);
-            resources.Clear();
         }
+        client.CancelObservedResources(this);
         foreach (var subscription in subscriptions) subscription.Dispose();
         subscriptions.Clear();
-    }
-
-    private bool TryTake(HttpRequestMessage request, out ActiveHttpResource resource)
-    {
-        lock (gate)
-        {
-            return resources.TryGetValue(request, out resource!) && resources.Remove(request);
-        }
     }
 
     private void OnRequestStart(object? payload)
@@ -83,29 +76,22 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
         {
             traceContext = null;
         }
-        lock (gate)
-        {
-            if (disposed || resources.TryGetValue(request, out _)) return;
-            var resourceId = client.StartObservedResource(request.RequestUri?.ToString() ?? string.Empty, request.Method.Method);
-            resources.Add(request, new ActiveHttpResource(
-                resourceId,
-                client.Config.Trace.EnableLinkRumData ? traceContext?.TraceId : null,
-                client.Config.Trace.EnableLinkRumData ? traceContext?.SpanId : null,
-                Stopwatch.GetTimestamp()));
-        }
+        client.StartObservedResource(this, request,
+            client.Config.Trace.EnableLinkRumData ? traceContext?.TraceId : null,
+            client.Config.Trace.EnableLinkRumData ? traceContext?.SpanId : null);
     }
 
     private void OnRequestStop(object? payload)
     {
         var request = GetProperty<HttpRequestMessage>(payload, "Request");
-        if (request is null || !TryTake(request, out var resource))
+        if (request is null || client.TakeObservedResource(request, this) is not { } resource)
         {
             return;
         }
 
         var response = GetProperty<HttpResponseMessage>(payload, "Response");
-        client.StopResource(
-            resource.ResourceId,
+        client.CompleteResource(
+            resource.Resource,
             response is null ? 0 : (int)response.StatusCode,
             responseSize: response?.Content.Headers.ContentLength ?? -1,
             requestSize: request.Content?.Headers.ContentLength ?? -1,
@@ -118,14 +104,14 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
     private void OnRequestException(object? payload)
     {
         var request = GetProperty<HttpRequestMessage>(payload, "Request");
-        if (request is null || ShouldSuppress(request) || !TryTake(request, out var resource))
+        if (request is null || ShouldSuppress(request) || client.TakeObservedResource(request, this) is not { } resource)
         {
             return;
         }
 
         var exception = GetProperty<Exception>(payload, "Exception");
-        client.StopResource(
-            resource.ResourceId,
+        client.CompleteResource(
+            resource.Resource,
             0,
             resourceType: DetectResourceType(request, null),
             errorStack: exception?.ToString(),
@@ -218,5 +204,6 @@ internal sealed class HttpDiagnosticObserver : IObserver<DiagnosticListener>, IO
         return "HttpClient";
     }
 
-    private sealed record ActiveHttpResource(string ResourceId, string? TraceId, string? SpanId, long StartTimestamp);
+    internal sealed record ActiveHttpResource(
+        object Owner, GuanceClient.ActiveResource Resource, string? TraceId, string? SpanId, long StartTimestamp);
 }

@@ -44,6 +44,7 @@ constexpr const char* kWindowsSdkVersion = GUANCE_WINDOWS_NATIVE_SDK_VERSION;
 constexpr const char* kWindowsLogSource = "df_rum_windows_log";
 constexpr std::size_t kMaxBridgeLineBytes = 1024 * 1024;
 constexpr std::size_t kMaxLogContentBytes = 30 * 1024;
+constexpr std::size_t kMaxActiveResources = 4096;
 constexpr int64_t kActionFrequentProtectionNanoseconds = 100'000'000;
 constexpr int64_t kActionMaxDurationNanoseconds = 5'000'000'000;
 
@@ -411,7 +412,7 @@ RumCore::RumCore(Config config)
         disable_automatic_app_launch();
         {
             std::lock_guard lock(mutex_);
-            action_timeout_stopping_ = true;
+            stopping_ = true;
         }
         action_timeout_cv_.notify_all();
         if (action_timeout_thread_.joinable()) {
@@ -435,7 +436,7 @@ RumCore::~RumCore() {
     stop_upload_worker();
     {
         std::lock_guard lock(mutex_);
-        action_timeout_stopping_ = true;
+        stopping_ = true;
     }
     action_timeout_cv_.notify_all();
     if (action_timeout_thread_.joinable()) {
@@ -632,7 +633,9 @@ void RumCore::shutdown() {
     {
         std::lock_guard lock(mutex_);
         close_current_action_locked(monotonic_time_nanoseconds());
-        action_timeout_stopping_ = true;
+        resources_.clear();
+        resource_order_.clear();
+        stopping_ = true;
     }
     action_timeout_cv_.notify_all();
     if (action_timeout_thread_.joinable()) {
@@ -682,6 +685,9 @@ void RumCore::disable_automatic_app_launch() {
 NativeDiagnostics RumCore::diagnostics() const {
     std::lock_guard lock(mutex_);
     NativeDiagnostics snapshot;
+    snapshot.active_resource_count = resources_.size();
+    snapshot.active_resource_peak_count = active_resource_peak_count_;
+    snapshot.resource_capacity_eviction_count = resource_capacity_eviction_count_;
     const auto replay_state = replay_ ? replay_->state() : ReplayModuleState{};
     snapshot.rum_events_enqueued = rum_events_enqueued_.load();
     snapshot.rum_upload_success_count = rum_upload_success_count_.load();
@@ -1100,7 +1106,7 @@ bool RumCore::close_current_action_locked(int64_t now_monotonic_ns) {
 
 void RumCore::action_timeout_loop() {
     std::unique_lock lock(mutex_);
-    while (!action_timeout_stopping_) {
+    while (!stopping_) {
         const auto current = current_action_locked();
         if (current) {
             const auto elapsed = elapsed_since(current->started_monotonic_ns);
@@ -1184,17 +1190,46 @@ std::string RumCore::start_resource_impl(
         monotonic_time_nanoseconds()
     };
 
-    std::lock_guard lock(mutex_);
-    if (active_view_) {
-        resource.view_id = active_view_->id;
-        resource.view_name = active_view_->name;
-    }
-    if (const auto action = current_action_locked()) {
-        resource.action_id = action->id;
-        resource.action_name = action->name;
-    }
     const auto id = resource.id;
-    resources_[id] = resource;
+    uint64_t report_evictions = 0;
+    {
+        std::lock_guard lock(mutex_);
+        if (stopping_) return {};
+        if (active_view_) {
+            resource.view_id = active_view_->id;
+            resource.view_name = active_view_->name;
+        }
+        if (const auto action = current_action_locked()) {
+            resource.action_id = action->id;
+            resource.action_name = action->name;
+        }
+        // Only discard tracking state. A late Stop follows the unknown-ID path.
+        if (resources_.size() == kMaxActiveResources) {
+            resources_.erase(resource_order_.front().id);
+            resource_order_.pop_front();
+            ++resource_capacity_eviction_count_;
+            if (config_.debug) {
+                const auto now = std::chrono::steady_clock::now();
+                if (now >= next_resource_capacity_log_) {
+                    report_evictions = resource_capacity_eviction_count_;
+                    next_resource_capacity_log_ = now + std::chrono::minutes(1);
+                }
+            }
+        }
+        const auto [entry, inserted] = resources_.try_emplace(id);
+        if (!inserted) return {};
+        try {
+            entry->second = resource_order_.insert(resource_order_.end(), std::move(resource));
+        } catch (...) {
+            resources_.erase(entry);
+            throw;
+        }
+        active_resource_peak_count_ = std::max(active_resource_peak_count_, resources_.size());
+    }
+    if (report_evictions) {
+        std::cout << "[Guance.RUM.Native] resource capacity reached active=" << kMaxActiveResources
+                  << " peak=" << kMaxActiveResources << " evictions=" << report_evictions << std::endl;
+    }
     return id;
 }
 
@@ -1438,7 +1473,8 @@ void RumCore::stop_resource_ext(const char* resource_id, int status_code, int64_
         if (it == resources_.end()) {
             return;
         }
-        resource = it->second;
+        resource = std::move(*it->second);
+        resource_order_.erase(it->second);
         resources_.erase(it);
         if (active_view_ && active_view_->id == resource.view_id) {
             active_view_->resource_count++;
