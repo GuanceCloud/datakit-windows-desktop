@@ -9,6 +9,24 @@
 
 using guance::rum::RumCore;
 
+namespace {
+const char* start_resource_id(
+    guance_sdk_handle handle, const char* url, const char* method, bool automatic) noexcept {
+    if (!handle) return "";
+    try {
+        // Each active Resource owns its immutable ID. Pin just the latest result
+        // per API on this thread so a concurrent eviction cannot race the
+        // caller's immediate copy. No request data is retained by these pins.
+        thread_local std::shared_ptr<const std::string> manual_id, automatic_id;
+        auto& latest = automatic ? automatic_id : manual_id;
+        latest = static_cast<RumCore*>(handle)->start_resource_id(url, method, automatic);
+        return latest ? latest->c_str() : "";
+    } catch (...) {
+        return "";
+    }
+}
+} // namespace
+
 extern "C" {
 
 const char* guance_sdk_get_version(void) {
@@ -570,34 +588,14 @@ void guance_rum_stop_action(guance_sdk_handle handle, const char* action_id) {
 }
 
 const char* guance_rum_start_resource(guance_sdk_handle handle, const char* url, const char* method) {
-    thread_local std::string last_id;
-    if (handle == nullptr) {
-        last_id.clear();
-        return last_id.c_str();
-    }
-    try {
-        last_id = static_cast<RumCore*>(handle)->start_resource(url, method);
-    } catch (...) {
-        last_id.clear();
-    }
-    return last_id.c_str();
+    return start_resource_id(handle, url, method, false);
 }
 
 const char* guance_rum_start_auto_resource(
     guance_sdk_handle handle,
     const char* url,
     const char* method) {
-    thread_local std::string last_id;
-    if (handle == nullptr) {
-        last_id.clear();
-        return last_id.c_str();
-    }
-    try {
-        last_id = static_cast<RumCore*>(handle)->start_auto_resource(url, method);
-    } catch (...) {
-        last_id.clear();
-    }
-    return last_id.c_str();
+    return start_resource_id(handle, url, method, true);
 }
 
 void guance_rum_stop_resource(guance_sdk_handle handle, const char* resource_id, int status_code, int64_t response_size) {

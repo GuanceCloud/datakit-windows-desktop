@@ -136,6 +136,7 @@ public:
     void stop_action(const char* action_id);
     std::string start_resource(const char* url, const char* method);
     std::string start_auto_resource(const char* url, const char* method);
+    std::shared_ptr<const std::string> start_resource_id(const char* url, const char* method, bool automatic);
     void stop_resource(const char* resource_id, int status_code, int64_t response_size);
     void stop_resource_ext(const char* resource_id, int status_code, int64_t response_size, int64_t request_size, const char* resource_type, const char* trace_id, const char* span_id, const char* http_protocol, const char* request_header = nullptr, const char* response_header = nullptr);
     bool configure_resource_collection(const guance_rum_resource_collection_config& config);
@@ -214,7 +215,7 @@ private:
     };
 
     struct Resource {
-        std::string id;
+        std::shared_ptr<const std::string> id;
         std::string url;
         std::string method;
         std::string view_id;
@@ -276,7 +277,6 @@ private:
     static int replay_reserve_cache(void* context, const char* path, int64_t bytes, int32_t stream, int discard_new);
     static void replay_move_cache(void* context, const char* source, const char* destination);
     static void replay_release_cache(void* context, const char* path);
-    std::string start_resource_impl(const char* url, const char* method, bool automatic);
 
     Config config_;
     int64_t sdk_initialized_unix_ns_ = 0;

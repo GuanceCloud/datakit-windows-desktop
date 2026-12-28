@@ -1155,14 +1155,16 @@ std::optional<RumCore::Action> RumCore::current_action_locked() const {
 }
 
 std::string RumCore::start_resource(const char* url, const char* method) {
-    return start_resource_impl(url, method, false);
+    const auto id = start_resource_id(url, method, false);
+    return id ? *id : std::string{};
 }
 
 std::string RumCore::start_auto_resource(const char* url, const char* method) {
-    return start_resource_impl(url, method, true);
+    const auto id = start_resource_id(url, method, true);
+    return id ? *id : std::string{};
 }
 
-std::string RumCore::start_resource_impl(
+std::shared_ptr<const std::string> RumCore::start_resource_id(
     const char* url,
     const char* method,
     bool automatic) {
@@ -1179,7 +1181,7 @@ std::string RumCore::start_resource_impl(
     }
 
     Resource resource{
-        uuid32(),
+        std::make_shared<const std::string>(uuid32()),
         original_url,
         resource_method,
         {},
@@ -1205,7 +1207,7 @@ std::string RumCore::start_resource_impl(
         }
         // Only discard tracking state. A late Stop follows the unknown-ID path.
         if (resources_.size() == kMaxActiveResources) {
-            resources_.erase(resource_order_.front().id);
+            resources_.erase(*resource_order_.front().id);
             resource_order_.pop_front();
             ++resource_capacity_eviction_count_;
             if (config_.debug) {
@@ -1216,7 +1218,7 @@ std::string RumCore::start_resource_impl(
                 }
             }
         }
-        const auto [entry, inserted] = resources_.try_emplace(id);
+        const auto [entry, inserted] = resources_.try_emplace(*id);
         if (!inserted) return {};
         try {
             entry->second = resource_order_.insert(resource_order_.end(), std::move(resource));
@@ -1490,7 +1492,7 @@ void RumCore::stop_resource_ext(const char* resource_id, int status_code, int64_
     }
 
     const auto path = path_from_url(resource.url);
-    event.tags["resource_id"] = resource.id;
+    event.tags["resource_id"] = *resource.id;
     event.tags["resource_url"] = resource.url;
     event.tags["resource_url_host"] = host_from_url(resource.url);
     event.tags["resource_url_path"] = path;

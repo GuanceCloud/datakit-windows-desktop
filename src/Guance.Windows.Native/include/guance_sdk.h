@@ -686,9 +686,22 @@ GUANCE_WINDOWS_NATIVE_EXPORT const char* guance_rum_start_action(guance_sdk_hand
 GUANCE_WINDOWS_NATIVE_EXPORT const char* guance_rum_start_action_ext(guance_sdk_handle handle, const char* name, const char* type, int need_wait);
 /** Stops an Action started with need_wait enabled. Other Actions ignore this call. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_stop_action(guance_sdk_handle handle, const char* action_id);
-/** Starts a manually collected Resource. The returned identifier remains SDK-owned. */
+/**
+ * Starts a manually collected Resource. Returns an empty string on failure.
+ * Each active Resource has its own immutable SDK-owned ID. It can be used
+ * across threads and survives other starts and the starting thread's exit.
+ * Do not free it. The borrowed pointer expires when the Resource is stopped,
+ * evicted (oldest of 4096 active Resources per SDK), or the SDK shuts down.
+ * For requests that may outlive eviction, copy the ID immediately. This is
+ * safe even during concurrent starts, until the next call to this same start
+ * function on the calling thread or until that thread exits.
+ */
 GUANCE_WINDOWS_NATIVE_EXPORT const char* guance_rum_start_resource(guance_sdk_handle handle, const char* url, const char* method);
-/** Starts an automatically classified Resource after collection policy is applied. */
+/**
+ * Starts an automatically classified Resource after collection policy is applied.
+ * Returns an empty string if filtered or on failure. The ID has the same
+ * lifetime and immediate-copy guarantee as guance_rum_start_resource.
+ */
 GUANCE_WINDOWS_NATIVE_EXPORT const char* guance_rum_start_auto_resource(guance_sdk_handle handle, const char* url, const char* method);
 /** Stops a Resource with status and response size; pass -1 when size is unknown. */
 GUANCE_WINDOWS_NATIVE_EXPORT void guance_rum_stop_resource(guance_sdk_handle handle, const char* resource_id, int status_code, int64_t response_size);
