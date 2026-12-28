@@ -3,6 +3,30 @@
 All notable changes to `Guance.Windows.Native`, distributed through the
 `guance-windows-native` vcpkg port, are recorded here.
 
+## [0.1.0-alpha.13]
+
+### Fixed
+
+- Overlapping requests now keep distinct, stable Resource IDs in the Native C API, including when a request finishes on a different thread.
+- The disk cache retries batches after transient write, flush or rename failures and recovers complete records from partially written batches.
+- Qt Widgets Replay improves table and calendar selection colors, header text and sort indicators. It also captures more custom cell content, including rich text, checkboxes and buttons.
+- Qt Widgets and Qt Quick Replay now encode PNGs off the GUI thread. If capture exceeds its time budget, the SDK discards the incomplete snapshot, keeps the previous scene and schedules one retry. This prevents a partial update from removing controls that are still visible.
+- Qt Network now completes Resource tracking for replies that finished before instrumentation attached. Qt Network and WebEngine also clean up subscriptions when managers or pages are detached or replaced.
+- Replay removes stale window registrations and privacy overrides for destroyed windows and Qt objects.
+
+### Changed
+
+- Each Native SDK instance tracks up to 4,096 active Resources across manual and automatic collection. Starting another Resource at capacity evicts the oldest active one. A later stop for an evicted Resource produces no event.
+- The in-memory Replay buffer for sessions sampled on error retains up to 60 seconds, 128 segments or 8 MiB, whichever limit is reached first. Older segments are discarded first.
+
+### Integration notes
+
+- The IDs returned by `guance_rum_start_resource` and `guance_rum_start_auto_resource` are SDK-owned. Copy the ID immediately if a request may outlive eviction. The borrowed pointer expires when the Resource stops, is evicted or the SDK shuts down.
+
+### Known limitations
+
+- Qt Replay remains experimental. A cold start can exceed the capture budget before a complete scene is available. A table sort indicator can appear vertically offset.
+
 ## [0.1.0-alpha.12]
 
 ### Added
