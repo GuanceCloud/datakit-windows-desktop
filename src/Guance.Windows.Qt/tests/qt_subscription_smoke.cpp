@@ -14,13 +14,17 @@
 
 #include <QApplication>
 #include <QEventLoop>
+#include <QPainter>
+#include <QQuickItem>
 #include <QQuickWindow>
+#include <QWidget>
 #include <QSemaphore>
 #include <QThread>
 #include <QTimer>
 #include <iostream>
 
 namespace guance::qt {
+namespace detail { bool hasReplaySceneForTest(); }
 QObject* widgetsMonitorForTest();
 QObject* qmlMonitorForTest();
 int qmlWindowConnectionsForTest();
@@ -31,6 +35,136 @@ QTimer* pollTimerForTest(QWebEnginePage* page);
 
 namespace {
 using namespace guance::qt;
+
+// Exercise real traversal and deliver timer ticks explicitly. No event loop
+// races with the automatic snapshots while we inspect the submission state.
+struct SlowRead {
+    mutable int visits = 0;
+    bool slow = false;
+    void visit() const {
+        ++visits;
+        if (slow) QThread::msleep(65);
+    }
+};
+
+struct SlowWidget : QWidget, SlowRead {
+    using QWidget::QWidget;
+    void paintEvent(QPaintEvent*) override {
+        visit();
+        QPainter p(this);
+        p.fillRect(rect(), Qt::blue);
+        p.fillRect(0, 0, 5, 5, Qt::white);
+    }
+};
+
+class SlowItem : public QQuickItem, public SlowRead {
+    Q_OBJECT
+    Q_PROPERTY(QString text READ text)
+public:
+    using QQuickItem::QQuickItem;
+    QString text() const { visit(); return QStringLiteral("price"); }
+};
+
+template<class Monitor, class Window, class Child>
+bool timeoutCases(Window& window, Child& child, QObject* monitor, const QString& source) {
+    window.resize(240, 160);
+    window.show();
+    QCoreApplication::processEvents();
+    AutomaticInstrumentationOptions options;
+    options.enableAutomaticViews = false;
+    options.replay.privacy.text = ReplayTextPrivacy::allow;
+    options.replay.privacy.image = ReplayImagePrivacy::maskNone;
+    // Widgets resolves privacy through the SDK. Enable painting explicitly
+    // for this synthetic window even when no SDK session was initialized.
+    auto& sdk = Sdk::instance();
+    sdk.setReplayTextPrivacy(&window, ReplayTextPrivacy::allow);
+    sdk.setReplayImagePrivacy(&window, ReplayImagePrivacy::maskNone);
+    if (!Monitor::install(options)) return false;
+    detail::activateAutomaticView(&window, {}, false);
+    QTimer* timer = nullptr;
+    for (auto* t : monitor->findChildren<QTimer*>())
+        if (t->interval() == 100) timer = t;
+    if (!timer) return false;
+    auto tick = [&] {
+        child.visits = 0;
+        QMetaObject::invokeMethod(timer, "timeout", Qt::DirectConnection);
+        return child.visits > 0;
+    };
+    auto capture = [&] { Monitor::captureSnapshot(&window); };
+    tick();
+    detail::clearReplayScene(source);
+    child.slow = true;
+    child.visits = 0;
+    capture();
+    const int visits = child.visits;
+    const bool submitted = detail::hasReplaySceneForTest();
+    bool ok = visits > 0 && !submitted;
+    const bool retried = tick();
+    ok &= retried && !detail::hasReplaySceneForTest();
+    ok &= !tick();
+    capture(); // Normal triggers must not rearm a continuous timeout.
+    ok &= !tick() && !detail::hasReplaySceneForTest();
+    child.slow = false;
+    capture();
+    ok &= detail::hasReplaySceneForTest();
+    detail::clearReplayScene(source);
+
+    // A successful retry starts a new streak. A normal capture arriving
+    // before the tick consumes that retry instead of causing a duplicate.
+    child.slow = true;
+    capture();
+    child.slow = false;
+    ok &= tick() && detail::hasReplaySceneForTest();
+    ok &= !tick();
+    child.slow = true;
+    capture();
+    child.slow = false;
+    capture();
+    ok &= !tick();
+
+    child.slow = true;
+    detail::clearReplayScene(source);
+    capture();
+    detail::deactivateAutomaticView(&window);
+    detail::activateAutomaticView(&window, {}, false);
+    ok &= !tick();
+    capture();
+    sdk.setReplayImagePrivacy(&window, ReplayImagePrivacy::maskAll);
+    ok &= !tick() && !detail::hasReplaySceneForTest();
+    sdk.clearReplayPrivacy(&window);
+    Monitor::uninstall();
+
+    // A configured node cap is deterministic. Keep bounded output without
+    // spending another GUI tick on a scene that cannot grow.
+    child.slow = false;
+    options.replay.maxNodeCount = 1;
+    if (!Monitor::install(options)) return false;
+    detail::activateAutomaticView(&window, {}, false);
+    capture();
+    ok &= detail::hasReplaySceneForTest();
+    detail::clearReplayScene(source);
+    tick();
+    ok &= !detail::hasReplaySceneForTest();
+    Monitor::uninstall();
+    std::cout << source.toStdString() << " visits=" << visits << " timeout submitted=" << submitted
+              << " retried=" << retried << " ok=" << ok << '\n';
+    return ok;
+}
+
+bool timeoutWidgets() {
+    QWidget window;
+    SlowWidget child(&window);
+    child.resize(120, 80);
+    return timeoutCases<WidgetsInstrumentation>(window, child, widgetsMonitorForTest(), "qt_widgets");
+}
+
+bool timeoutQml() {
+    QQuickWindow window;
+    SlowItem child(window.contentItem());
+    child.setSize(QSizeF(120, 80));
+    return timeoutCases<QmlInstrumentation>(window, child, qmlMonitorForTest(), "qt_qml");
+}
+
 
 bool pixelBudget() {
     detail::ReplayCapture capture(32768);
@@ -262,6 +396,8 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     if (argc != 2) return 2;
     const auto scenario = QByteArray(argv[1]);
+    if (scenario == "timeout_widgets") return timeoutWidgets() ? 0 : 1;
+    if (scenario == "timeout_qml") return timeoutQml() ? 0 : 1;
     if (scenario == "encoding") return encoding() ? 0 : 1;
     if (scenario == "privacy") return privacy() ? 0 : 1;
 #if defined(GUANCE_WINDOWS_QT_HAS_WEBENGINE)
@@ -285,3 +421,5 @@ int main(int argc, char** argv) {
     QmlInstrumentation::uninstall();
     return ok ? 0 : 1;
 }
+
+#include "qt_subscription_smoke.moc"

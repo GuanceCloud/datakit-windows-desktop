@@ -31,6 +31,7 @@
 #include <QQuickWindow>
 #include <QResizeEvent>
 #include <QShortcutEvent>
+#include <QScopedValueRollback>
 #include <QThread>
 #include <QTextDocument>
 #include <QTimer>
@@ -378,7 +379,7 @@ bool isolatedQuickSurface(QQuickItem* target, const QRectF& scene, const QRectF&
     int inspected = 0;
     while (!pending.isEmpty()) {
         auto* item = pending.takeLast();
-        if (++inspected > options.maxNodeCount || elapsed.elapsed() > 50) return false;
+        if (++inspected > options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs) return false;
         if (!item->isVisible() || item->opacity() == 0) continue;
         if (item != target && item->flags().testFlag(QQuickItem::ItemHasContents) &&
             item->mapRectToScene(item->boundingRect()).intersects(scene)) {
@@ -438,7 +439,7 @@ bool appendItem(
     const QString typeName = QString::fromLatin1(item->metaObject()->className());
     const bool nativeStyleItem = typeName.contains(QStringLiteral("StyleItem"));
     if ((!item->isVisible() && !nativeStyleItem) ||
-        depth > options.maxTreeDepth || nodes >= options.maxNodeCount || elapsed.elapsed() > 50) {
+        depth > options.maxTreeDepth || nodes >= options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs) {
         return false;
     }
     const QRectF scene = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
@@ -481,7 +482,7 @@ bool appendItem(
         if (child->z() >= 0) break;
         if (!appendItem(child, window, windowCapture, captureAttempted, depth + 1, ids,
                 nodes, elapsed, options, childViewport, capture, embeddedScene) &&
-            (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
+            (nodes >= options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs)) break;
     }
     QString rawText = item->property("text").toString();
     // MonthGrid exposes the formatted month for optional labels. Its grid paints only day delegates.
@@ -608,7 +609,7 @@ bool appendItem(
         if (!appendItem(
                 child, window, windowCapture, captureAttempted,
                 depth + 1, ids, nodes, elapsed, options, childViewport, capture, embeddedScene) &&
-            (nodes >= options.maxNodeCount || elapsed.elapsed() > 50)) break;
+            (nodes >= options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs)) break;
     }
     return true;
 }
@@ -621,7 +622,7 @@ public:
         changeTimer.setParent(this);
         changeTimer.setInterval(100);
         QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
-            if (!dirty) return;
+            if (!sceneGuard.takeRetry() && !dirty) return;
             dirty = false;
             captureAll();
         });
@@ -635,6 +636,7 @@ public:
     bool install(const AutomaticInstrumentationOptions& value) {
         auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance());
         if (app == nullptr) return false;
+        sceneGuard = {};
         options = value;
         options.replay.snapshotIntervalMs = std::clamp(options.replay.snapshotIntervalMs, 1'000, 10'000);
         options.replay.maxNodeCount = std::clamp(options.replay.maxNodeCount, 1, 2'000);
@@ -680,13 +682,14 @@ public:
         }
         connections.clear();
         ids = {};
+        sceneGuard = {};
         dirty = false;
         detail::clearReplayScene(QStringLiteral("qt_qml"));
         installed = false;
     }
 
     void capture(QQuickWindow* window) {
-        if (!installed || window == nullptr || !window->isVisible() ||
+        if (collecting || !installed || window == nullptr || !window->isVisible() ||
             !detail::isAutomaticViewWindow(window)) return;
         // A synchronous capture immediately after resize can precede the
         // content item's resize/anchor updates. Wait for the GUI event to finish.
@@ -697,26 +700,9 @@ public:
             });
             return;
         }
-        bool truncated = false;
-        collecting = true;
-        auto scene = detail::captureQmlScene(window, options.replay, ids, &truncated);
-        if (identityEpoch != ids.epoch()) {
-            identityEpoch = ids.epoch();
-            detail::clearReplayScene(QStringLiteral("qt_qml"));
-        }
-        collecting = false;
-        const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
-        if (!scene.frames.isEmpty()) {
-            detail::submitReplayScene(
-                QStringLiteral("qt_qml"),
-                std::move(scene),
-                timestamp, window);
-        }
-        if (truncated) {
-            emit Sdk::instance().diagnosticMessage(
-                QStringLiteral("qt_replay"),
-                QStringLiteral("Qt Quick Replay snapshot was truncated by its capture budget."));
-        }
+        QScopedValueRollback<bool> guard(collecting, true);
+        auto scene = detail::captureQmlScene(window, options.replay, ids);
+        sceneGuard.submit(QStringLiteral("qt_qml"), window, ids.epoch(), std::move(scene));
     }
 
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -873,7 +859,7 @@ private:
     QTimer timer;
     QTimer changeTimer;
     detail::ReplayNodeIds ids;
-    unsigned int identityEpoch = 0;
+    detail::ReplaySceneGuard sceneGuard;
     struct WindowConnections {
         QMetaObject::Connection animation;
         QMetaObject::Connection destroyed;
@@ -990,12 +976,11 @@ void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const
     }
 }
 QJsonArray collectQmlReplayScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
-    return captureQmlScene(window, options, ids, truncated).finish();
+    return captureQmlScene(window, options, ids).finish(truncated);
 }
 
-ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids) {
     ReplayCapture capture(options.maxImageBytes);
-    if (truncated != nullptr) *truncated = false;
     if (window == nullptr) return capture;
     ids.prune();
     QElapsedTimer elapsed;
@@ -1005,7 +990,7 @@ ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options
     int nodes = 0;
     appendItem(window->contentItem(), window, windowCapture, attempted, 0, ids, nodes, elapsed, options,
         QRectF(QPointF(0, 0), window->size()), capture);
-    if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
+    capture.endTraversal(elapsed.elapsed(), nodes, options.maxNodeCount);
     return capture;
 }
 

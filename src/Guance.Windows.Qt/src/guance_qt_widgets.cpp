@@ -212,7 +212,7 @@ bool appendWidget(
     detail::ReplayCapture& capture) {
     auto& wireframes = capture.frames;
     if (widget == nullptr || !widget->isVisible() ||
-        depth > options.maxTreeDepth || nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50) {
+        depth > options.maxTreeDepth || nodeCount >= options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs) {
         return false;
     }
     ++nodeCount;
@@ -345,7 +345,7 @@ bool appendWidget(
         wireframes.append(frame);
 
         if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
-            for (int index = 0; index < tabs->count() && nodeCount < options.maxNodeCount && elapsed.elapsed() <= 50; ++index) {
+            for (int index = 0; index < tabs->count() && nodeCount < options.maxNodeCount && elapsed.elapsed() <= detail::replayCaptureBudgetMs; ++index) {
                 if (!tabs->isTabVisible(index)) continue;
                 const QRectF tabBounds = QRectF(tabs->tabRect(index)).translated(bounds.topLeft());
                 const QString label = applyTextPrivacy(tabs, tabs->tabText(index).remove(QLatin1Char('&')), privacy).left(options.maxTextLength);
@@ -369,7 +369,7 @@ bool appendWidget(
     for (QWidget* child : children) {
         if (isPopupWindow(child)) continue;
         if (!appendWidget(child, origin, viewSize, depth + 1, ids, nodeCount, elapsed, options, capture) &&
-            (nodeCount >= options.maxNodeCount || elapsed.elapsed() > 50)) {
+            (nodeCount >= options.maxNodeCount || elapsed.elapsed() > detail::replayCaptureBudgetMs)) {
             break;
         }
     }
@@ -384,7 +384,7 @@ public:
         changeTimer.setParent(this);
         changeTimer.setInterval(100);
         QObject::connect(&changeTimer, &QTimer::timeout, this, [this]() {
-            if (!dirty) return;
+            if (!sceneGuard.takeRetry() && !dirty) return;
             dirty = false;
             captureAll();
         });
@@ -398,6 +398,7 @@ public:
     bool install(const AutomaticInstrumentationOptions& value) {
         auto* app = qobject_cast<QApplication*>(QCoreApplication::instance());
         if (app == nullptr) return false;
+        sceneGuard = {};
         options = value;
         options.replay.snapshotIntervalMs = std::clamp(options.replay.snapshotIntervalMs, 1'000, 10'000);
         options.replay.maxNodeCount = std::clamp(options.replay.maxNodeCount, 1, 2'000);
@@ -444,6 +445,7 @@ public:
         changeTimer.stop();
         dirty = false;
         ids = {};
+        sceneGuard = {};
         detail::clearReplayScene(QStringLiteral("qt_widgets"));
         installed = false;
     }
@@ -452,24 +454,8 @@ public:
         if (capturing || !installed || window == nullptr || !window->isVisible() ||
             !detail::isAutomaticViewWindow(window)) return;
         QScopedValueRollback<bool> guard(capturing, true);
-        bool truncated = false;
-        auto scene = detail::captureWidgetsScene(window, options.replay, ids, &truncated);
-        if (identityEpoch != ids.epoch()) {
-            identityEpoch = ids.epoch();
-            detail::clearReplayScene(QStringLiteral("qt_widgets"));
-        }
-        const qint64 timestamp = QDateTime::currentMSecsSinceEpoch();
-        if (!scene.frames.isEmpty()) {
-            detail::submitReplayScene(
-                QStringLiteral("qt_widgets"),
-                std::move(scene),
-                timestamp, window);
-        }
-        if (truncated) {
-            emit Sdk::instance().diagnosticMessage(
-                QStringLiteral("qt_replay"),
-                QStringLiteral("Qt Widgets Replay snapshot was truncated by its capture budget."));
-        }
+        auto scene = detail::captureWidgetsScene(window, options.replay, ids);
+        sceneGuard.submit(QStringLiteral("qt_widgets"), window, ids.epoch(), std::move(scene));
     }
 
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -725,7 +711,7 @@ private:
     QTimer snapshotTimer;
     QTimer changeTimer;
     detail::ReplayNodeIds ids;
-    unsigned int identityEpoch = 0;
+    detail::ReplaySceneGuard sceneGuard;
     bool capturing = false;
     bool dirty = false;
 };
@@ -747,12 +733,11 @@ void WidgetsInstrumentation::captureSnapshot(QWidget* window) { WidgetsMonitor::
 
 namespace detail {
 QJsonArray collectWidgetsReplayScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
-    return captureWidgetsScene(window, options, ids, truncated).finish();
+    return captureWidgetsScene(window, options, ids).finish(truncated);
 }
 
-ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated) {
+ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids) {
     ReplayCapture capture(options.maxImageBytes);
-    if (truncated != nullptr) *truncated = false;
     if (window == nullptr) return capture;
     ids.prune();
     QElapsedTimer elapsed;
@@ -773,7 +758,7 @@ ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options,
             appendWidget(overlay, origin, window->size(), 0, ids, nodes, elapsed, options, capture);
         }
     }
-    if (truncated != nullptr) *truncated = elapsed.elapsed() > 50 || nodes >= options.maxNodeCount;
+    capture.endTraversal(elapsed.elapsed(), nodes, options.maxNodeCount);
     return capture;
 }
 

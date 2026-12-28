@@ -221,7 +221,7 @@ private:
     QJsonArray& frames;
     bool rootEmitted = false;
 
-    bool available() const { return nodes < options.maxNodeCount && elapsed.elapsed() <= 50; }
+    bool available() const { return nodes < options.maxNodeCount && elapsed.elapsed() <= replayCaptureBudgetMs; }
     QColor color(QPalette::ColorRole role) const { return widget->palette().color(widget->isEnabled() ? QPalette::Active : QPalette::Disabled, role); }
     static qreal fraction(int value, int minimum, int maximum) {
         return maximum > minimum ? std::clamp((static_cast<qreal>(value) - minimum) / (static_cast<qreal>(maximum) - minimum), qreal(0), qreal(1)) : 0;

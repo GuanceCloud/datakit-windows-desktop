@@ -1281,8 +1281,48 @@ void dispatchReplayScene(const std::shared_ptr<SceneSubmission>& state) {
 }
 } // namespace
 
+#if defined(GUANCE_QT_SUBSCRIPTION_TEST)
+bool hasReplaySceneForTest() { return activeSceneSubmission != nullptr; }
+#endif
+
 void clearReplayScene(const QString& source) {
     if (activeSceneSubmission && activeSceneSubmission->source == source) activeSceneSubmission.reset();
+}
+
+bool ReplaySceneGuard::takeRetry() {
+    return std::exchange(pending, false) && isAutomaticViewWindow(timeoutWindow.data()) &&
+        generation == replayViewGeneration.load() && revision == replaySceneRevision.load();
+}
+
+void ReplaySceneGuard::submit(const QString& source, QObject* window, unsigned int epoch, ReplayCapture capture) {
+    const auto limit = capture.limit;
+    if (limit == ReplayCapture::Limit::time) {
+        // A partial walk cannot prove that any missing node was removed. Keep
+        // both the accepted baseline and any complete pending scene untouched.
+        const auto view = replayViewGeneration.load();
+        const auto policy = replaySceneRevision.load();
+        pending = timeoutWindow != window || generation != view || revision != policy;
+        timeoutWindow = window;
+        generation = view;
+        revision = policy;
+        emit Sdk::instance().diagnosticMessage(QStringLiteral("qt_replay"),
+            QStringLiteral("%1 snapshot discarded after exceeding its capture time budget.").arg(source));
+        return;
+    }
+
+    timeoutWindow.clear();
+    pending = false;
+    if (identityEpoch != epoch) {
+        identityEpoch = epoch;
+        clearReplayScene(source);
+    }
+    if (!capture.frames.isEmpty()) {
+        submitReplayScene(source, std::move(capture), QDateTime::currentMSecsSinceEpoch(), window);
+    }
+    if (limit == ReplayCapture::Limit::nodes) {
+        emit Sdk::instance().diagnosticMessage(QStringLiteral("qt_replay"),
+            QStringLiteral("%1 snapshot reached its node limit.").arg(source));
+    }
 }
 
 void submitReplayScene(const QString& source, ReplayCapture capture, qint64 timestamp, QObject* window) {

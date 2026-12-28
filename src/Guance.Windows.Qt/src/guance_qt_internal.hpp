@@ -7,6 +7,7 @@
 #include <QRectF>
 #include <QJsonObject>
 #include <QPointF>
+#include <QPointer>
 #include <QSizeF>
 
 class QWidget;
@@ -21,8 +22,24 @@ struct ReplayPrivacyResolver {
 void appendEmbeddedQuickWindow(QQuickWindow* window, const QRectF& bounds, const QRectF& clip,
     const ReplayPrivacy& inherited, const ReplayOptions& options, ReplayNodeIds& ids,
     int depth, int& nodes, QElapsedTimer& elapsed, ReplayCapture& capture);
-ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated);
-ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated);
+ReplayCapture captureWidgetsScene(QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids);
+ReplayCapture captureQmlScene(QQuickWindow* window, const ReplayOptions& options, ReplayNodeIds& ids);
+
+// GUI thread only. The existing change timer consumes the retry, so an
+// intervening normal snapshot can satisfy it without queuing another task.
+class ReplaySceneGuard {
+public:
+    bool takeRetry();
+    void submit(const QString& source, QObject* window, unsigned int epoch, ReplayCapture capture);
+
+private:
+    QPointer<QObject> timeoutWindow;
+    uint64_t generation = 0;
+    uint64_t revision = 0;
+    unsigned int identityEpoch = 0;
+    bool pending = false;
+};
+
 // Private capture seams used by the monitors and native integration tests.
 GUANCE_WINDOWS_QT_EXPORT QJsonArray collectWidgetsReplayScene(
     QWidget* window, const ReplayOptions& options, ReplayNodeIds& ids, bool* truncated = nullptr);

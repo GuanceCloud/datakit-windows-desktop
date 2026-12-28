@@ -190,7 +190,7 @@ if(BUILD_TESTING)
         target_compile_definitions(qt_subscription_smoke PRIVATE
             GUANCE_WINDOWS_QT_STATIC=1 GUANCE_QT_SUBSCRIPTION_TEST=1 ${GUANCE_WINDOWS_QT_DEFINITIONS})
         target_link_libraries(qt_subscription_smoke PRIVATE guance_windows_native ${GUANCE_WINDOWS_QT_PRIVATE_LIBRARIES})
-        set(subscription_scenarios timers windows privacy encoding)
+        set(subscription_scenarios timers windows privacy encoding timeout_widgets timeout_qml)
         if(GUANCE_WINDOWS_NATIVE_BUILD_QT_NETWORK)
             list(APPEND subscription_scenarios network finished)
         endif()
